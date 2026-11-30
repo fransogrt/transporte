@@ -1,0 +1,53 @@
+name: Branch Policy
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    branches:
+      - develop
+      - release
+      - main
+jobs:
+  validate-branch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate branch flow
+        env:
+          SOURCE: ${{ github.head_ref }}
+          TARGET: ${{ github.base_ref }}
+          SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          TARGET_REPO: ${{ github.repository }}
+        run: |
+          if [[ "$SOURCE_REPO" != "$TARGET_REPO" ]]; then
+            echo "Las solicitudes desde repositorios externos no están permitidas."
+            exit 1
+          fi
+          case "$TARGET" in
+            main)
+              if [[ "$SOURCE" != "release" ]]; then
+                echo "Main solo acepta cambios desde release."
+                exit 1
+              fi
+              ;;
+
+            release)
+              if [[ "$SOURCE" != "develop" ]]; then
+                echo "Release solo acepta cambios desde develop."
+                exit 1
+              fi
+              ;;
+
+            develop)
+              case "$SOURCE" in
+                feature/*|feat/*|fix/*|bugfix/*|hotfix/*|refactor/*|chore/*|docs/*|test/*|style/*|perf/*|build/*|ci/*|revert/*|security/*|deps/*|release)
+                  ;;
+                *)
+                  echo "Rama de origen no permitida: $SOURCE"
+                  exit 1
+                  ;;
+              esac
+              ;;
+          esac
+
+          echo "Flujo de ramas correcto: $SOURCE -> $TARGET"
