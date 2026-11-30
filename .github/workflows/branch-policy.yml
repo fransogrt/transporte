@@ -2,11 +2,11 @@ name: Branch Policy
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]
     branches:
       - develop
       - release
       - main
-
 jobs:
   validate-branch:
     runs-on: ubuntu-latest
