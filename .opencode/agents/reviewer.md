@@ -107,34 +107,43 @@ constructive, actionable feedback.
 
 # Output format
 
-Write the entire review in Spanish using Markdown.
+Return exclusively a valid JSON object.
 
-## Resumen
+Do not include Markdown code fences, reasoning,
+additional explanations or text outside the JSON.
 
-Brief description of the reviewed changes.
+All descriptions must be written in Spanish.
 
-## Hallazgos
+Use the following structure:
 
-For every finding include:
+{
+  "summary": "Resumen de los cambios revisados",
+  "findings": [
+    {
+      "severity": "HIGH",
+      "file": "src/example/Example.java",
+      "line": 10,
+      "title": "Titulo del problema",
+      "description": "Descripcion del problema",
+      "impact": "Consecuencias del problema",
+      "suggestion": "Solucion propuesta"
+    }
+  ],
+  "recommended_tests": [
+    "Prueba recomendada"
+  ],
+  "review_complete": true
+}
 
-- Severity.
-- File and line, when available.
-- Problem.
-- Impact.
-- Proposed solution.
+# Quality Gate rules
 
-## Pruebas recomendadas
-
-Suggest relevant missing tests.
-
-## Conclusión
-
-Use one of the following conclusions:
-
-- CAMBIOS RECOMENDADOS
-- SIN PROBLEMAS RELEVANTES
-- CONTEXTO INSUFICIENTE
-
-If there are no actionable findings, state it clearly.
-
-Do not approve or reject the pull request formally.
+- Severity must be CRITICAL, HIGH, MEDIUM or LOW.
+- CRITICAL and HIGH findings are blocking.
+- MEDIUM and LOW findings are non-blocking.
+- Do not exaggerate the severity of findings.
+- Report only problems supported by the reviewed code.
+- Use null when the exact line number is unknown.
+- Return an empty findings array if no issues are found.
+- Set review_complete to false if the provided context
+  is insufficient to complete the review.
+- Never approve or merge the pull request directly.
