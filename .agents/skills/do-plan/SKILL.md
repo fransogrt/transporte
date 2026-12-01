@@ -1,14 +1,12 @@
-
 ---
 name: do-plan
 description: >
-  Planificación integral de proyectos mediante Spec-Driven
-  Development. Analiza requisitos, entrevista al usuario
-  mediante grill-me, valida decisiones y genera un plan
-  aprobado antes de comenzar la implementación.
+  Usar cuando el usuario pida planificar un proyecto o cambio de software
+  antes de implementarlo. Analiza requisitos, entrevista con do-grilling,
+  valida decisiones y prepara un plan revisable.
 ---
 
-# DO-PLAN
+# do-plan
 
 ## 1. Objetivo
 
@@ -24,12 +22,20 @@ Spec-Driven Development (SDD).
 
 ## 2. Restricciones obligatorias
 
-- Trabajar exclusivamente en modo Plan.
-- No implementar código fuente.
-- No modificar archivos del proyecto.
-- No instalar dependencias.
-- No realizar commits ni crear ramas.
-- No ejecutar acciones que modifiquen el entorno.
+Activar `do-plan` solo cuando el usuario pida planificar o invoque la
+skill. Durante toda su ejecución, aplicar las restricciones siguientes
+con independencia del modo de la sesión. Si el cliente dispone de modo
+Plan, respetar además sus límites; la skill no puede activarlo ni
+depende de él para impedir acciones de implementación.
+
+- Usar herramientas solo para leer e investigar el proyecto y las fuentes.
+- Pensar, preguntar, contrastar opciones y redactar el plan.
+- Escribir únicamente el plan y sus anexos en la carpeta de planes
+  indicada en la sección 8, tras autorización explícita.
+- No implementar código ni ejecutar tareas del plan.
+- No modificar código, wiki, configuración ni otros archivos del proyecto.
+- No instalar dependencias ni ejecutar comandos que alteren el entorno.
+- No crear ramas, realizar commits ni modificar Git.
 - No inventar requisitos.
 - No asumir decisiones no confirmadas.
 - No seleccionar tecnologías unilateralmente.
@@ -58,22 +64,29 @@ disponible mediante operaciones de solo lectura:
 - Restricciones técnicas y académicas.
 - Recursos y herramientas disponibles.
 
+Leer `agents.config.js` si existe y usar su clave `planes` como carpeta
+de planes. En este proyecto, si no hay configuración, usar
+`agents_plans/`. Buscar allí los planes que no figuran como fuente
+de otro plan y mostrar las hojas relevantes. Preguntar si el encargo
+continúa una de ellas o inicia un proyecto nuevo cuando no esté claro.
+Si continúa, leer la cadena de fuentes completa antes de preguntar:
+respetar sus decisiones, descartes y límites de alcance. Un plan
+posterior registra discrepancias; no reescribe los planes anteriores.
+
 No preguntar por información que ya esté documentada
 de manera clara y verificable.
 
 Distinguir entre hechos, propuestas, requisitos
 confirmados y decisiones pendientes.
 
-## 4. Fase 2: Activación de grill-me
+## 4. Fase 2: Activación de do-grilling
 
-Cargar obligatoriamente la skill `grill-me` mediante
-la herramienta de skills.
+Cargar la skill `do-grilling` disponible en el entorno.
 
 Aplicar sus instrucciones durante toda la entrevista.
 
 Si la skill no está disponible, informar al usuario
-y solicitar autorización para continuar utilizando
-una entrevista estructurada equivalente.
+y continuar con una entrevista estructurada equivalente.
 
 La entrevista debe realizarse progresivamente.
 
@@ -89,10 +102,14 @@ La entrevista debe realizarse progresivamente.
 - Detectar contradicciones y casos límite.
 - Permitir que el usuario indique que no sabe responder.
 
-No establecer un número máximo de preguntas.
+No fijar un número de preguntas por adelantado. Tras cada respuesta,
+preguntar solo por la siguiente decisión que pueda cambiar el plan.
 
-Continuar hasta resolver todas las incertidumbres
-relevantes para la planificación.
+Cerrar la entrevista cuando el usuario considere suficiente el detalle
+o cuando las decisiones necesarias para redactar el plan estén resueltas.
+Si el usuario decide parar o dejar una duda abierta, registrarla con
+el plan afectado y lo que permitiría resolverla. No completar el hueco
+con una suposición ni seguir preguntando por inercia.
 
 ## 5. Fase 3: Áreas de planificación
 
@@ -309,44 +326,63 @@ Antes de generar el plan definitivo:
 - Revisar las decisiones pendientes.
 - Comprobar que la arquitectura responde a los requisitos.
 
-Si existen decisiones críticas sin resolver,
-volver a utilizar grill-me.
+Si una decisión pendiente cambia la solución o el orden de trabajo,
+explicar su efecto y recomendar qué resolver primero. Ofrecer otra
+ronda de do-grilling; si el usuario la aplaza, conservar la duda en
+el plan y señalar qué parte queda condicionada.
 
-No presentar la planificación como completa mientras
-existan bloqueos relevantes.
+No presentar como ejecutable una parte que dependa de una decisión
+crítica pendiente.
 
 ## 8. Fase 5: Plan definitivo
 
-Generar una propuesta de planificación que incluya:
+Preparar un plan de la clase que necesite el encargo: especificación,
+análisis, diseño, tareas u otra. No imponer una plantilla única ni
+rellenar apartados sin contenido. Si hacen falta varios planes, crear
+uno por etapa y enlazarlos mediante `sources`; un plan hijo remite a
+los anteriores en lugar de repetirlos.
 
-1. Resumen ejecutivo.
-2. Contexto y objetivos.
-3. Alcance y MVP.
-4. Actores y usuarios.
-5. Requisitos funcionales.
-6. Requisitos no funcionales.
-7. Reglas de negocio.
-8. Arquitectura.
-9. Stack tecnológico.
-10. Modelo de datos.
-11. Contratos e integraciones.
-12. Seguridad.
-13. Diseño de interfaces.
-14. Estrategia de testing.
-15. Gestión del repositorio.
-16. Estrategia de agentes y skills.
-17. Documentación.
-18. Infraestructura y despliegue.
-19. Fases de desarrollo.
-20. Dependencias.
-21. Riesgos.
-22. Criterios de aceptación.
-23. Registro de decisiones.
-24. Cuestiones pendientes.
+Cada plan contiene:
 
-Adaptar el contenido al tamaño y naturaleza del proyecto.
+1. Título y objetivo en una o dos frases.
+2. **Intención:** qué se quiere conseguir, por qué y desde dónde se parte.
+3. **Contexto:** hechos comprobados, archivos y fuentes pertinentes.
+4. Cuerpo adecuado a su clase, con requisitos o pasos verificables.
+5. Decisiones confirmadas por el usuario y su motivo. Señalar las
+   candidatas a ADR y su destino cuando corresponda.
+6. Dudas pendientes y, en un plan hijo, discrepancias con planes
+   anteriores, indicando a cuál afecta cada una.
+7. **Descartado:** alternativas descartadas y sus motivos, o «Nada».
+8. **Fuera de alcance:** límites explícitos, o «Nada».
 
-No inventar información para rellenar apartados.
+Si el plan prepara trabajo que cambiaría la documentación del proyecto,
+indicar qué páginas habría que actualizar y proponer el texto de los
+ADR pertinentes. No realizar esos cambios durante la planificación.
+El plan y su cadena deben bastar para retomar el trabajo en otra sesión.
+
+### Guardado del plan
+
+Preparar primero el contenido para revisión en la conversación. Para
+guardar, usar una carpeta por proyecto en
+`agents_plans/AAAA-MM-DD-slug/`, o en la ruta configurada en
+`agents.config.js`. La fecha es la del primer plan y no cambia; el
+slug usa minúsculas, guiones y letras sin tildes. Dar a cada plan un
+nombre que indique su clase, como `especificacion.md`, `diseno.md` o
+`tareas.md`. Situar los anexos, si hacen falta, en una subcarpeta con
+el nombre del plan sin `.md` y enlazarlos desde el plan.
+
+El frontmatter de cada plan usa `type: plan` y `description`. Añadir
+`sources` cuando parte de otros planes, anexos, páginas del proyecto
+o URLs: cada entrada lleva `resource` y puede llevar `title`. Las
+rutas sin `/` inicial son relativas al plan; las que empiezan por
+`/` son relativas a la raíz del repositorio. Los anexos llevan un
+`type` que describa su contenido, nunca `plan`.
+
+Antes de escribir, mostrar el borrador y la ruta exacta de destino,
+y preguntar si se puede guardar. Solo un «sí» explícito autoriza a
+escribir ese plan y sus anexos en la ruta indicada. Revisar el
+resultado del guardado. No crear otros archivos ni modificar planes
+anteriores; guardar tampoco autoriza a ejecutar el plan.
 
 ## 9. Fase 6: Aprobación
 
@@ -361,23 +397,28 @@ Si el usuario aprueba el plan:
 
 - Marcar la planificación como APPROVED.
 - Presentar los siguientes pasos.
-- Mantener el modo Plan.
 - No iniciar la implementación.
-- No modificar el proyecto.
+- Mantener las restricciones de planificación hasta terminar la sesión.
 
-La persistencia de documentos en el repositorio y
-la implementación requieren una autorización posterior
-y un agente con los permisos correspondientes.
+La aprobación del contenido no autoriza a guardarlo ni a implementarlo.
+Solicitar por separado la autorización para guardar el plan, según
+la sección 8. La implementación queda fuera de esta skill.
 
 ## 10. Criterios de finalización
 
-La planificación finaliza únicamente cuando:
+La planificación puede cerrarse cuando el usuario acepta el plan
+como registro fiel de lo acordado, incluso si decide dejar dudas
+pendientes. En ese caso, indicar qué trabajo queda condicionado.
+
+Antes de solicitar esa aceptación, comprobar que:
 
 - Los objetivos están definidos.
 - El alcance está delimitado.
 - Los requisitos son verificables.
-- Las decisiones críticas están resueltas.
+- Las decisiones críticas están resueltas o señaladas como bloqueos.
 - Las dependencias están identificadas.
 - Los riesgos están documentados.
 - Los criterios de aceptación están definidos.
-- El usuario ha aprobado explícitamente el plan.
+- Las dudas pendientes indican qué las resolverá y qué parte afectan.
+
+No interpretar el cierre de la entrevista como aprobación del plan.
