@@ -1,11 +1,9 @@
-
 ---
 name: do-plan
 description: >
-  Planificación integral de proyectos mediante Spec-Driven
-  Development. Analiza requisitos, entrevista al usuario
-  mediante grill-me, valida decisiones y genera un plan
-  aprobado antes de comenzar la implementación.
+  Usar cuando el usuario pida planificar un proyecto o cambio de software
+  antes de implementarlo. Analiza requisitos, entrevista con do-grilling,
+  valida decisiones y prepara un plan revisable.
 ---
 
 # DO-PLAN
@@ -64,16 +62,14 @@ de manera clara y verificable.
 Distinguir entre hechos, propuestas, requisitos
 confirmados y decisiones pendientes.
 
-## 4. Fase 2: Activación de grill-me
+## 4. Fase 2: Activación de do-grilling
 
-Cargar obligatoriamente la skill `grill-me` mediante
-la herramienta de skills.
+Cargar la skill `do-grilling` disponible en el entorno.
 
 Aplicar sus instrucciones durante toda la entrevista.
 
 Si la skill no está disponible, informar al usuario
-y solicitar autorización para continuar utilizando
-una entrevista estructurada equivalente.
+y continuar con una entrevista estructurada equivalente.
 
 La entrevista debe realizarse progresivamente.
 
@@ -310,7 +306,7 @@ Antes de generar el plan definitivo:
 - Comprobar que la arquitectura responde a los requisitos.
 
 Si existen decisiones críticas sin resolver,
-volver a utilizar grill-me.
+volver a utilizar do-grilling.
 
 No presentar la planificación como completa mientras
 existan bloqueos relevantes.
