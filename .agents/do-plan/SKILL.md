@@ -22,12 +22,18 @@ Spec-Driven Development (SDD).
 
 ## 2. Restricciones obligatorias
 
-- Trabajar exclusivamente en modo Plan.
-- No implementar código fuente.
-- No modificar archivos del proyecto.
-- No instalar dependencias.
-- No realizar commits ni crear ramas.
-- No ejecutar acciones que modifiquen el entorno.
+Actuar como en un modo de planificación aunque el cliente no ofrezca
+un modo Plan. Esta regla limita las acciones del agente durante `do-plan`;
+no intenta cambiar el modo de la sesión.
+
+- Usar herramientas solo para leer e investigar el proyecto y las fuentes.
+- Pensar, preguntar, contrastar opciones y redactar el plan.
+- Escribir únicamente el plan y sus anexos en `agents_plans/`,
+  tras la autorización explícita indicada en la sección 8.
+- No implementar código ni ejecutar tareas del plan.
+- No modificar código, wiki, configuración ni otros archivos del proyecto.
+- No instalar dependencias ni ejecutar comandos que alteren el entorno.
+- No crear ramas, realizar commits ni modificar Git.
 - No inventar requisitos.
 - No asumir decisiones no confirmadas.
 - No seleccionar tecnologías unilateralmente.
@@ -357,13 +363,12 @@ Si el usuario aprueba el plan:
 
 - Marcar la planificación como APPROVED.
 - Presentar los siguientes pasos.
-- Mantener el modo Plan.
 - No iniciar la implementación.
-- No modificar el proyecto.
+- Mantener las restricciones de planificación hasta terminar la sesión.
 
-La persistencia de documentos en el repositorio y
-la implementación requieren una autorización posterior
-y un agente con los permisos correspondientes.
+La aprobación del contenido no autoriza a guardarlo ni a implementarlo.
+Solicitar por separado la autorización para guardar el plan, según
+la sección 8. La implementación queda fuera de esta skill.
 
 ## 10. Criterios de finalización
 
