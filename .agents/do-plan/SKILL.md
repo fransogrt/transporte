@@ -91,10 +91,14 @@ La entrevista debe realizarse progresivamente.
 - Detectar contradicciones y casos límite.
 - Permitir que el usuario indique que no sabe responder.
 
-No establecer un número máximo de preguntas.
+No fijar un número de preguntas por adelantado. Tras cada respuesta,
+preguntar solo por la siguiente decisión que pueda cambiar el plan.
 
-Continuar hasta resolver todas las incertidumbres
-relevantes para la planificación.
+Cerrar la entrevista cuando el usuario considere suficiente el detalle
+o cuando las decisiones necesarias para redactar el plan estén resueltas.
+Si el usuario decide parar o dejar una duda abierta, registrarla con
+el plan afectado y lo que permitiría resolverla. No completar el hueco
+con una suposición ni seguir preguntando por inercia.
 
 ## 5. Fase 3: Áreas de planificación
 
@@ -311,11 +315,13 @@ Antes de generar el plan definitivo:
 - Revisar las decisiones pendientes.
 - Comprobar que la arquitectura responde a los requisitos.
 
-Si existen decisiones críticas sin resolver,
-volver a utilizar do-grilling.
+Si una decisión pendiente cambia la solución o el orden de trabajo,
+explicar su efecto y recomendar qué resolver primero. Ofrecer otra
+ronda de do-grilling; si el usuario la aplaza, conservar la duda en
+el plan y señalar qué parte queda condicionada.
 
-No presentar la planificación como completa mientras
-existan bloqueos relevantes.
+No presentar como ejecutable una parte que dependa de una decisión
+crítica pendiente.
 
 ## 8. Fase 5: Plan definitivo
 
@@ -372,13 +378,19 @@ la sección 8. La implementación queda fuera de esta skill.
 
 ## 10. Criterios de finalización
 
-La planificación finaliza únicamente cuando:
+La planificación puede cerrarse cuando el usuario acepta el plan
+como registro fiel de lo acordado, incluso si decide dejar dudas
+pendientes. En ese caso, indicar qué trabajo queda condicionado.
+
+Antes de solicitar esa aceptación, comprobar que:
 
 - Los objetivos están definidos.
 - El alcance está delimitado.
 - Los requisitos son verificables.
-- Las decisiones críticas están resueltas.
+- Las decisiones críticas están resueltas o señaladas como bloqueos.
 - Las dependencias están identificadas.
 - Los riesgos están documentados.
 - Los criterios de aceptación están definidos.
-- El usuario ha aprobado explícitamente el plan.
+- Las dudas pendientes indican qué las resolverá y qué parte afectan.
+
+No interpretar el cierre de la entrevista como aprobación del plan.
