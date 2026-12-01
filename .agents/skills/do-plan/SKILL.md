@@ -22,9 +22,11 @@ Spec-Driven Development (SDD).
 
 ## 2. Restricciones obligatorias
 
-Actuar como en un modo de planificación aunque el cliente no ofrezca
-un modo Plan. Esta regla limita las acciones del agente durante `do-plan`;
-no intenta cambiar el modo de la sesión.
+Activar `do-plan` solo cuando el usuario pida planificar o invoque la
+skill. Durante toda su ejecución, aplicar las restricciones siguientes
+con independencia del modo de la sesión. Si el cliente dispone de modo
+Plan, respetar además sus límites; la skill no puede activarlo ni
+depende de él para impedir acciones de implementación.
 
 - Usar herramientas solo para leer e investigar el proyecto y las fuentes.
 - Pensar, preguntar, contrastar opciones y redactar el plan.
