@@ -6,7 +6,7 @@ description: >
   valida decisiones y prepara un plan revisable.
 ---
 
-# DO-PLAN
+# do-plan
 
 ## 1. Objetivo
 
@@ -28,8 +28,8 @@ no intenta cambiar el modo de la sesión.
 
 - Usar herramientas solo para leer e investigar el proyecto y las fuentes.
 - Pensar, preguntar, contrastar opciones y redactar el plan.
-- Escribir únicamente el plan y sus anexos en `agents_plans/`,
-  tras la autorización explícita indicada en la sección 8.
+- Escribir únicamente el plan y sus anexos en la carpeta de planes
+  indicada en la sección 8, tras autorización explícita.
 - No implementar código ni ejecutar tareas del plan.
 - No modificar código, wiki, configuración ni otros archivos del proyecto.
 - No instalar dependencias ni ejecutar comandos que alteren el entorno.
