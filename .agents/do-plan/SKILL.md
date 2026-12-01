@@ -62,6 +62,15 @@ disponible mediante operaciones de solo lectura:
 - Restricciones técnicas y académicas.
 - Recursos y herramientas disponibles.
 
+Leer `agents.config.js` si existe y usar su clave `planes` como carpeta
+de planes. En este proyecto, si no hay configuración, usar
+`agents_plans/`. Buscar allí los planes que no figuran como fuente
+de otro plan y mostrar las hojas relevantes. Preguntar si el encargo
+continúa una de ellas o inicia un proyecto nuevo cuando no esté claro.
+Si continúa, leer la cadena de fuentes completa antes de preguntar:
+respetar sus decisiones, descartes y límites de alcance. Un plan
+posterior registra discrepancias; no reescribe los planes anteriores.
+
 No preguntar por información que ya esté documentada
 de manera clara y verificable.
 
@@ -325,36 +334,53 @@ crítica pendiente.
 
 ## 8. Fase 5: Plan definitivo
 
-Generar una propuesta de planificación que incluya:
+Preparar un plan de la clase que necesite el encargo: especificación,
+análisis, diseño, tareas u otra. No imponer una plantilla única ni
+rellenar apartados sin contenido. Si hacen falta varios planes, crear
+uno por etapa y enlazarlos mediante `sources`; un plan hijo remite a
+los anteriores en lugar de repetirlos.
 
-1. Resumen ejecutivo.
-2. Contexto y objetivos.
-3. Alcance y MVP.
-4. Actores y usuarios.
-5. Requisitos funcionales.
-6. Requisitos no funcionales.
-7. Reglas de negocio.
-8. Arquitectura.
-9. Stack tecnológico.
-10. Modelo de datos.
-11. Contratos e integraciones.
-12. Seguridad.
-13. Diseño de interfaces.
-14. Estrategia de testing.
-15. Gestión del repositorio.
-16. Estrategia de agentes y skills.
-17. Documentación.
-18. Infraestructura y despliegue.
-19. Fases de desarrollo.
-20. Dependencias.
-21. Riesgos.
-22. Criterios de aceptación.
-23. Registro de decisiones.
-24. Cuestiones pendientes.
+Cada plan contiene:
 
-Adaptar el contenido al tamaño y naturaleza del proyecto.
+1. Título y objetivo en una o dos frases.
+2. **Intención:** qué se quiere conseguir, por qué y desde dónde se parte.
+3. **Contexto:** hechos comprobados, archivos y fuentes pertinentes.
+4. Cuerpo adecuado a su clase, con requisitos o pasos verificables.
+5. Decisiones confirmadas por el usuario y su motivo. Señalar las
+   candidatas a ADR y su destino cuando corresponda.
+6. Dudas pendientes y, en un plan hijo, discrepancias con planes
+   anteriores, indicando a cuál afecta cada una.
+7. **Descartado:** alternativas descartadas y sus motivos, o «Nada».
+8. **Fuera de alcance:** límites explícitos, o «Nada».
 
-No inventar información para rellenar apartados.
+Si el plan prepara trabajo que cambiaría la documentación del proyecto,
+indicar qué páginas habría que actualizar y proponer el texto de los
+ADR pertinentes. No realizar esos cambios durante la planificación.
+El plan y su cadena deben bastar para retomar el trabajo en otra sesión.
+
+### Guardado del plan
+
+Preparar primero el contenido para revisión en la conversación. Para
+guardar, usar una carpeta por proyecto en
+`agents_plans/AAAA-MM-DD-slug/`, o en la ruta configurada en
+`agents.config.js`. La fecha es la del primer plan y no cambia; el
+slug usa minúsculas, guiones y letras sin tildes. Dar a cada plan un
+nombre que indique su clase, como `especificacion.md`, `diseno.md` o
+`tareas.md`. Situar los anexos, si hacen falta, en una subcarpeta con
+el nombre del plan sin `.md` y enlazarlos desde el plan.
+
+El frontmatter de cada plan usa `type: plan` y `description`. Añadir
+`sources` cuando parte de otros planes, anexos, páginas del proyecto
+o URLs: cada entrada lleva `resource` y puede llevar `title`. Las
+rutas sin `/` inicial son relativas al plan; las que empiezan por
+`/` son relativas a la raíz del repositorio. Los anexos llevan un
+`type` que describa su contenido, nunca `plan`.
+
+Antes de escribir, mostrar el borrador y la ruta exacta de destino,
+y preguntar si se puede guardar. Solo un «sí» explícito autoriza a
+escribir ese plan y sus anexos en la ruta indicada. Revisar el
+resultado del guardado. No crear otros archivos ni modificar planes
+anteriores; guardar tampoco autoriza a ejecutar el plan.
 
 ## 9. Fase 6: Aprobación
 
