@@ -24,3 +24,21 @@ description: Decisiones vigentes que afectan a todo el proyecto.
 **Alternativas descartadas.** Merge local seguido de push directo y adopción del flujo docente de dos ramas: ambos contradicen las reglas solicitadas para este proyecto. Rebase de promoción: no conserva la ascendencia exigida.
 
 **Consecuencias.** Los scripts deben detener la promoción si el método de merge es incompatible con los rulesets. Un issue no se cierra ni se marca `Done` hasta verificar su integración.
+
+## ADR 3 — Consultar la wiki y delegar el análisis y la verificación en do-code
+
+**Contexto.** Los cambios directos y los planes aprobados comparten reglas
+del proyecto que conviene consultar antes de editar y comprobar al terminar.
+
+**Decisión.** `do-code` recibe una tarea directa o un plan aprobado con un
+paso opcional. Consulta la wiki local en cada ejecución y usa dos subagentes
+de solo lectura para analizar el impacto y revisar el cambio. El agente
+principal implementa y ejecuta las pruebas.
+
+**Alternativas descartadas.** Hacer optativa la wiki dejaría su consulta
+sujeta a cada ejecución. Delegar también la edición dificultaría mantener
+el alcance y coordinar cambios sobre los mismos archivos.
+
+**Consecuencias.** Cada ejecución identifica las fuentes aplicadas y deja
+constancia de la verificación. El flujo requiere acceso a la wiki y
+capacidad de delegación.
