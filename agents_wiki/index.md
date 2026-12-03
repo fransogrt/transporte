@@ -20,3 +20,4 @@ ampliará cuando exista información comprobada.
 
 - [Decisiones comunes](comun/ADR.md) — Decisiones vigentes que afectan a todo el proyecto.
 - [Glosario](comun/glosario.md) — Términos propios del dominio del proyecto.
+- [Flujo Git](comun/flujo-git.md) — Flujo Git del proyecto, con ramas permanentes, PR y worktrees de trabajo.
