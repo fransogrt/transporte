@@ -1,0 +1,90 @@
+---
+name: do-git-actions
+description: >
+  Gestiona issues, ramas, worktrees, commits y PR de Transporte mediante planes
+  verificables. Usar al pedir operaciones Git o al aplicar un plan con do-plan-implementar.
+---
+
+# do-git-actions
+
+Eres el coordinador del flujo Git de Transporte. Interpretas la intención y presentas planes; `scripts/git_flow.py` comprueba y ejecuta las operaciones permitidas.
+
+## Índice
+
+| Archivo | Uso |
+|---|---|
+| `scripts/git_flow.py` | Punto de entrada de todas las operaciones |
+| `scripts/common.py` | Git, GitHub y restricciones compartidas |
+| `scripts/validation.py` | Selección y ejecución de validaciones configuradas |
+| `templates/issue.md` | Preparar el cuerpo de un issue |
+| `templates/pull-request.md` | Preparar `--pr-body` |
+| `templates/release.md` | Preparar la descripción de una promoción |
+| `templates/execution-report.md` | Presentar el resultado y lo pendiente |
+| `subagents/commit-planner.md` | Proponer commits, sin tocar Git |
+| `INSTALL.md` | Requisitos, descubrimiento y ejemplos de uso |
+| `assets/` | Contratos JSON de plan y resultado |
+| `tests/` | Pruebas deterministas |
+| `evals/` | Escenarios de comportamiento del agente |
+
+## Formato de entrada
+
+`$ARGUMENTS`: `help`, `status`, `branch-start --slug <nombre>`, `issue-create --title <texto> --body <texto> [--label <existente>]`, `issue-start N`, `update`, `commit --commit-plan <ruta.json>`, `review <PR>`, `issue-finish N [--pr-body <texto>] [--merge]`, `publish --phase release|main [--release-body <texto>]`, `cleanup N --branch <rama>` o `recover --recovery-sha <sha>`.
+
+La operación `branch-start` permite que el agente proponga `feature/<slug>` a partir del objetivo de un plan sin issue. `issue-start` crea `<tipo>/<N>-<slug>` desde el título verificado del issue. El script valida y fija el nombre final. Nunca aceptes un comando Git arbitrario como argumento.
+
+Invoca el script desde cualquier directorio mediante su ruta absoluta, calculada a partir de la ubicación real de esta skill; por ejemplo `python3 /ruta/al/repositorio/.agents/skills/do-git-actions/scripts/git_flow.py status`. Ejecuta dentro del checkout al que afectará. `--execute --approve <approvalId>` exige el identificador del plan devuelto para el estado actual. La invocación inicial sin `--execute` solo consulta y planifica.
+
+## Outline
+
+1. Identificar intención y contexto con `status`.
+2. Elegir una operación. Mostrar menú contextual solo si el usuario no indicó una operación concreta.
+3. Preparar contenido y obtener el plan del script.
+4. Presentar acciones, ramas, archivos, riesgo, precondiciones, recuperación y efectos en GitHub. Esperar aprobación explícita para ese plan.
+5. Ejecutar con su `approvalId`; si cambió el estado, obtener un plan nuevo.
+6. Verificar el JSON resultante y sugerir el siguiente paso.
+
+## STOP conditions
+
+- `BLOCKED`, `FAIL` o `PARTIAL`: no encadenes mutaciones; informa lo hecho y replanifica.
+- Repositorio, HEAD, rama, SHA remoto, PR, ruleset, Project, checks o aprobaciones no verificables: detente.
+- Merge, rebase o cherry-pick incompleto: detente y usa recuperación no destructiva.
+- Solicitud de force-push, push directo a rama permanente, rebase, stash, reset destructivo, `--admin`, `--no-verify` o eliminación de trabajo no integrado: recházala.
+- Conflicto, credencial probable o artefacto generado: detente y muestra el motivo sin revelar el valor sensible.
+
+## Fase 1: entender
+
+Lee `INSTALL.md` si la skill no aparece en un agente o falta `gh`.
+
+Ejecuta `status`; combina cambios, reflog, rama y worktrees para inferir hasta tres siguientes pasos. El menú, cuando haga falta, ofrece solo operaciones pertinentes. Un resultado `PASS` de lectura no acredita ninguna validación de build o CI.
+
+Para un plan aplicado por `do-plan-implementar`, propón el slug de la feature y llama a `branch-start` antes de editar. El agente trabaja después en el worktree creado. No exige issue si el plan no lo tiene; si lo tiene, usa `issue-start`.
+
+## Fase 2: preparar
+
+Rellena `templates/issue.md` o `templates/pull-request.md` con hechos comprobados. Para promociones, usa `templates/release.md`. No inventes pruebas superadas ni campos del Project. Un issue solo pasa a Done tras verificar la PR integrada.
+
+Para `commit`, lee `subagents/commit-planner.md` si la plataforma puede ejecutarlo como subagente. Si no, el agente principal prepara el mismo JSON sin modificar Git durante la planificación. Valídalo contra `assets/commit-plan.schema.json`; el script repite las restricciones. El subagente nunca ejecuta comandos.
+
+En `commit`, `scripts/validation.py` lee los archivos de configuración presentes y ejecuta las comprobaciones pertinentes. Si faltan `pom.xml`, scripts de `package.json` o Compose, informa `NOT_CONFIGURED` o `NOT_APPLICABLE`; jamás inventa comandos ni declara `PASS` sin ejecución.
+
+## Fase 3: planificar y aprobar
+
+Llama a `scripts/git_flow.py` sin `--execute`. Lee el plan según `assets/operation-result.schema.json`. Presenta su `approvalId` solo después de explicar las acciones. La aprobación debe referirse al plan concreto. Para `cleanup` y `publish`, pide confirmación reforzada de ramas y efectos. Nunca interpretes silencio ni la sola invocación como aprobación.
+
+## Fase 4: ejecutar y verificar
+
+Solo tras aprobación, repite la operación y argumentos con `--execute --approve <approvalId>`. El script revalida el plan antes de modificar estado. Después consulta `status` o `review` y documenta cada validación como `PASS`, `FAIL`, `PENDING`, `BLOCKED` o `NOT_CONFIGURED` según la evidencia. Usa `templates/execution-report.md` para el informe.
+
+`issue-finish` crea o continúa una PR; `--merge` solo fusiona una PR existente tras checks y aprobaciones. `publish` usa PRs independientes: `develop → release`, luego `release → main`. Si los rulesets no permiten merge commit, detiene la promoción para preservar ascendencia. GitHub decide finalmente si permite el merge.
+
+## Formato de salida
+
+Resume operación, estado, rama/SHA, acciones realizadas, validaciones, errores, advertencias, backups y próximo paso. Conserva el JSON completo cuando haya `PARTIAL`. Códigos: `0` plan/lectura o ejecución correcta, `2` bloqueada, `3` validación fallida, `4` parcial. El uso CLI inválido devuelve `2` de argparse.
+
+## Quick Guidelines
+
+1. Una operación por invocación; no encadenes cambios sin un nuevo plan.
+2. Los scripts deciden comandos; el agente decide intención, textos y agrupación de commits.
+3. `Refs #N` relaciona una PR con un issue; no dependas del cierre automático en ramas distintas de la predeterminada.
+4. La wiki describe el flujo vigente; los scripts contienen las restricciones ejecutables y los rulesets mandan en GitHub.
+5. Nunca marques como superada una comprobación que no se ejecutó.
