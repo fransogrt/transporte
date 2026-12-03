@@ -73,11 +73,12 @@ bloqueo antes de editar código.
 
 ## 4. Documentar y entregar
 
-Si existe `agents_wiki/`, usa su estructura y convenciones para actualizar
-las páginas afectadas, los ADR pertinentes y el índice según los cambios
-reales. Si falta la carpeta, deja pendiente la documentación que requiera
-la wiki. Mantén el trabajo sobre la wiki existente y los documentos que
-el plan incluya expresamente en su alcance.
+Si existe la wiki indicada en `agents.config.js`, lee primero su `index.md`,
+`wiki-read.md`, `wiki-update.md` y `OKF.md`. Usa su estructura y convenciones
+para actualizar las páginas afectadas, los ADR pertinentes y el índice según
+los cambios reales. Si falta la carpeta, deja pendiente la documentación
+que requiera la wiki. Mantén el trabajo sobre la wiki existente y los
+documentos que el plan incluya expresamente en su alcance.
 
 Entrega un resumen con el plan ejecutado, los cambios realizados, las
 pruebas ejecutadas y su resultado, las desviaciones y su motivo, y el
