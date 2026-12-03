@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Git operation result or plan",
+  "type": "object",
+  "required": ["operation", "status", "repository", "branch", "sha", "actions", "validations", "errors", "warnings", "backups", "nextStep"],
+  "properties": {
+    "operation": {"enum": ["help", "status", "branch-start", "issue-create", "issue-start", "update", "commit", "review", "issue-finish", "publish", "cleanup", "recover"]},
+    "status": {"enum": ["PASS", "FAIL", "BLOCKED", "PENDING", "PARTIAL"]},
+    "repository": {"type": ["string", "null"]},
+    "branch": {"type": ["string", "null"]},
+    "sha": {"type": ["string", "null"]},
+    "actions": {"type": "array", "items": {"type": "string"}},
+    "validations": {"type": "array", "items": {"type": "object", "required": ["name", "status"], "properties": {"name": {"type": "string"}, "status": {"enum": ["PASS", "FAIL", "BLOCKED", "PENDING", "NOT_CONFIGURED", "NOT_APPLICABLE"]}}}},
+    "errors": {"type": "array", "items": {"type": "string"}},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "backups": {"type": "array", "items": {"type": "string"}},
+    "nextStep": {"type": ["string", "null"]},
+    "approvalId": {"type": "string", "pattern": "^[0-9a-f]{20}$"},
+    "risk": {"enum": ["L0", "L1", "L2"]},
+    "commands": {"type": "array", "items": {"type": "string"}},
+    "affectedBranches": {"type": "array", "items": {"type": "string"}},
+    "affectedFiles": {"type": "array", "items": {"type": "string"}},
+    "preconditions": {"type": "array", "items": {"type": "string"}},
+    "recovery": {"type": "string"},
+    "githubEffects": {"type": "array", "items": {"type": "string"}}
+  },
+  "additionalProperties": true
+}
