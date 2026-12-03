@@ -147,12 +147,22 @@ def merge_gate(cwd: Path, number: int, expected_sha: str, base: str) -> dict:
     if not isinstance(rules, list):
         raise Blocked("Rulesets de la rama no verificables")
     approvals = 0
+    required_checks = set()
     for rule in rules:
         if rule.get("type") == "pull_request":
             count = rule.get("parameters", {}).get("required_approving_review_count")
             if not isinstance(count, int) or count < 0:
                 raise Blocked("Número de aprobaciones no verificable")
             approvals = max(approvals, count)
+        elif rule.get("type") == "required_status_checks":
+            contexts = rule.get("parameters", {}).get("required_status_checks")
+            if not isinstance(contexts, list):
+                raise Blocked("Checks obligatorios no verificables")
+            for check in contexts:
+                context = check.get("context") if isinstance(check, dict) else None
+                if not isinstance(context, str) or not context:
+                    raise Blocked("Check obligatorio no verificable")
+                required_checks.add(context)
     data = gh_json(cwd, "pr", "view", str(number), "--repo", f"{OWNER}/{REPO}",
                    "--json", "headRefOid,mergeStateStatus,reviewDecision,statusCheckRollup,isDraft,baseRefName")
     if data.get("headRefOid") != expected_sha or data.get("baseRefName") != base or data.get("isDraft"):
@@ -161,16 +171,16 @@ def merge_gate(cwd: Path, number: int, expected_sha: str, base: str) -> dict:
         raise Blocked("Faltan aprobaciones requeridas")
     if data.get("reviewDecision") == "CHANGES_REQUESTED" or data.get("mergeStateStatus") != "CLEAN":
         raise Blocked("GitHub no declara la PR lista")
-    checks = data.get("statusCheckRollup") or []
-    if not checks:
+    checks = data.get("statusCheckRollup")
+    if not isinstance(checks, list):
         raise Blocked("Checks no verificables")
-    ai = False
+    observed = {}
     for item in checks:
         name = item.get("context") or item.get("name")
         state = item.get("state") or item.get("conclusion")
-        ai |= name == "ai-review/quality-gate"
-        if state not in {"SUCCESS", "success"}:
-            raise Blocked(f"Check no superado: {name or 'desconocido'}")
-    if base == "develop" and not ai:
-        raise Blocked("AI Code Review no verificada en HEAD")
+        if name in required_checks:
+            observed[name] = state
+    for name in required_checks:
+        if observed.get(name) not in {"SUCCESS", "success"}:
+            raise Blocked(f"Check obligatorio no superado: {name}")
     return data

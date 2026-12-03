@@ -113,15 +113,17 @@ class GitFlowTests(unittest.TestCase):
     def test_pending_check_blocks_merge(self):
         response = dict(headRefOid="a", baseRefName="develop", isDraft=False,
                         reviewDecision="APPROVED", mergeStateStatus="CLEAN",
-                        statusCheckRollup=[{"context": "ai-review/quality-gate", "state": "PENDING"}])
-        with patch.object(common, "gh_json", side_effect=[[{"type": "pull_request", "parameters": {"required_approving_review_count": 1}}], response]):
+                        statusCheckRollup=[{"context": "validate-branch", "state": "PENDING"}])
+        rules = [{"type": "pull_request", "parameters": {"required_approving_review_count": 1}},
+                 {"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "validate-branch"}]}}]
+        with patch.object(common, "gh_json", side_effect=[rules, response]):
             with self.assertRaises(common.Blocked):
                 common.merge_gate(self.repo, 1, "a", "develop")
 
     def test_missing_approval_blocks_merge(self):
         response = dict(headRefOid="a", baseRefName="develop", isDraft=False,
                         reviewDecision="REVIEW_REQUIRED", mergeStateStatus="CLEAN",
-                        statusCheckRollup=[{"context": "ai-review/quality-gate", "state": "SUCCESS"}])
+                        statusCheckRollup=[{"context": "validate-branch", "state": "SUCCESS"}])
         with patch.object(common, "gh_json", side_effect=[[{"type": "pull_request", "parameters": {"required_approving_review_count": 1}}], response]):
             with self.assertRaises(common.Blocked):
                 common.merge_gate(self.repo, 1, "a", "develop")
@@ -129,26 +131,37 @@ class GitFlowTests(unittest.TestCase):
     def test_old_review_sha_blocks_merge(self):
         response = dict(headRefOid="old", baseRefName="develop", isDraft=False,
                         reviewDecision="APPROVED", mergeStateStatus="CLEAN",
-                        statusCheckRollup=[{"context": "ai-review/quality-gate", "state": "SUCCESS"}])
+                        statusCheckRollup=[{"context": "validate-branch", "state": "SUCCESS"}])
         with patch.object(common, "gh_json", side_effect=[[{"type": "pull_request", "parameters": {"required_approving_review_count": 1}}], response]):
             with self.assertRaises(common.Blocked):
                 common.merge_gate(self.repo, 1, "new", "develop")
 
-    def test_high_finding_failure_blocks_merge(self):
+    def test_failed_required_check_blocks_merge(self):
         response = dict(headRefOid="a", baseRefName="develop", isDraft=False,
                         reviewDecision="APPROVED", mergeStateStatus="CLEAN",
-                        statusCheckRollup=[{"context": "ai-review/quality-gate", "state": "FAILURE"}])
-        with patch.object(common, "gh_json", side_effect=[[{"type": "pull_request", "parameters": {"required_approving_review_count": 1}}], response]):
+                        statusCheckRollup=[{"context": "validate-branch", "state": "FAILURE"}])
+        rules = [{"type": "pull_request", "parameters": {"required_approving_review_count": 1}},
+                 {"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "validate-branch"}]}}]
+        with patch.object(common, "gh_json", side_effect=[rules, response]):
             with self.assertRaises(common.Blocked):
                 common.merge_gate(self.repo, 1, "a", "develop")
 
     def test_zero_required_approvals_accepts_clean_pr(self):
         response = dict(headRefOid="a", baseRefName="develop", isDraft=False,
                         reviewDecision=None, mergeStateStatus="CLEAN",
-                        statusCheckRollup=[{"context": "ai-review/quality-gate", "state": "SUCCESS"}])
-        rules = [{"type": "pull_request", "parameters": {"required_approving_review_count": 0}}]
+                        statusCheckRollup=[{"context": "validate-branch", "state": "SUCCESS"}])
+        rules = [{"type": "pull_request", "parameters": {"required_approving_review_count": 0}},
+                 {"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "validate-branch"}]}}]
         with patch.object(common, "gh_json", side_effect=[rules, response]):
             self.assertEqual(common.merge_gate(self.repo, 1, "a", "develop"), response)
+
+    def test_missing_required_check_blocks_merge(self):
+        response = dict(headRefOid="a", baseRefName="develop", isDraft=False,
+                        reviewDecision=None, mergeStateStatus="CLEAN", statusCheckRollup=[])
+        rules = [{"type": "required_status_checks", "parameters": {"required_status_checks": [{"context": "validate-branch"}]}}]
+        with patch.object(common, "gh_json", side_effect=[rules, response]):
+            with self.assertRaises(common.Blocked):
+                common.merge_gate(self.repo, 1, "a", "develop")
 
     def test_linear_history_blocks_promotion(self):
         with patch.object(flow, "gh_json", return_value=[{"type": "required_linear_history"}]):
