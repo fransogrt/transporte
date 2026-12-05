@@ -64,7 +64,7 @@ disponible mediante operaciones de solo lectura:
 - Restricciones técnicas y académicas.
 - Recursos y herramientas disponibles.
 
-Leer `agents.config.js` si existe y usar su clave `planes` como carpeta
+Leer `agents.config.json` si existe y usar su clave `planes` como carpeta
 de planes. En este proyecto, si no hay configuración, usar
 `agents_plans/`. Buscar allí los planes que no figuran como fuente
 de otro plan y mostrar las hojas relevantes. Preguntar si el encargo
@@ -365,18 +365,18 @@ El plan y su cadena deben bastar para retomar el trabajo en otra sesión.
 Preparar primero el contenido para revisión en la conversación. Para
 guardar, usar una carpeta por proyecto en
 `agents_plans/AAAA-MM-DD-slug/`, o en la ruta configurada en
-`agents.config.js`. La fecha es la del primer plan y no cambia; el
+`agents.config.json`. La fecha es la del primer plan y no cambia; el
 slug usa minúsculas, guiones y letras sin tildes. Dar a cada plan un
 nombre que indique su clase, como `especificacion.md`, `diseno.md` o
 `tareas.md`. Situar los anexos, si hacen falta, en una subcarpeta con
 el nombre del plan sin `.md` y enlazarlos desde el plan.
 
-El frontmatter de cada plan usa `type: plan` y `description`. Añadir
-`sources` cuando parte de otros planes, anexos, páginas del proyecto
-o URLs: cada entrada lleva `resource` y puede llevar `title`. Las
-rutas sin `/` inicial son relativas al plan; las que empiezan por
-`/` son relativas a la raíz del repositorio. Los anexos llevan un
-`type` que describa su contenido, nunca `plan`.
+El frontmatter de cada plan lleva `description` y, cuando parte de otros
+planes, anexos o páginas del proyecto, `sources`: cada entrada es un objeto
+con `resource` obligatorio y `title` opcional. Las rutas sin `/` inicial son
+relativas a la carpeta del plan; las que empiezan por `/` son relativas a la
+raíz del repositorio. Los anexos van en una subcarpeta con el nombre del
+plan sin `.md`; lo que es cada fichero lo dicen su nombre y su carpeta.
 
 Antes de escribir, mostrar el borrador y la ruta exacta de destino,
 y preguntar si se puede guardar. Solo un «sí» explícito autoriza a

@@ -49,7 +49,7 @@ después de ejecutar las comprobaciones y antes de entregar.
   petición directa equivale a este argumento.
 - `--plan <ruta>` para un plan aprobado. Resuelve la ruta desde la raíz del
   repositorio. Usa el alcance, los criterios y la cadena de `sources`
-  revisada que entrega `do-plan-implementar`. Revisa cualquier fuente
+  revisada que entrega `do-plan-aplicar`. Revisa cualquier fuente
   pendiente que afecte al alcance antes de editar.
 - `--paso "<identificador>"` restringe la ejecución a un paso del plan
   identificado por su identificador o título exacto. Requiere `--plan`.
@@ -64,18 +64,21 @@ $do-code --plan agents_plans/calculo-expediciones.md --paso "ruta-provincial"
 
 ### Wiki obligatoria
 
-Lee `agents.config.js` como texto y localiza la wiki con la clave `wiki`.
-Lee su `index.md`, `wiki-read.md` y las páginas pertinentes. Extrae reglas
-y decisiones aplicables con sus rutas. Si la wiki no es accesible, informa
-del bloqueo antes de editar. Si discrepa del código, comprueba el código.
+Antes de leer o modificar la wiki, carga la skill local
+`.agents/skills/wiki/SKILL.md`. Lee `agents.config.json` como texto y
+localiza la wiki con la clave `wiki`; usa `agents_wiki/` si no está
+configurada. Empieza por su `index.md` y abre las páginas pertinentes.
+Extrae reglas y decisiones aplicables con sus rutas. Si la wiki no es
+accesible, informa del bloqueo antes de editar. Si discrepa del código,
+comprueba el código.
 
 Si falta una regla de producto o técnica, consulta el
 [enunciado de Transporte](https://logongas.es/doku.php?id=clase:daw:daw-proyecto:aplicaciones:transporte)
 o los [requisitos no funcionales](https://logongas.es/doku.php?id=clase:daw:daw-proyecto:aplicaciones:requisitos-no-funcionales)
 y atribuye cada regla a su fuente. En la entrega indica qué páginas de la
 wiki consultaste y qué aplicaste de ellas. Si el cambio deja documentación
-vigente desactualizada, sigue `wiki-update.md` y `OKF.md` para corregirla.
-Cuando ejecutes un plan, coordina esa actualización con `do-plan-implementar`.
+vigente desactualizada, corrígela siguiendo la skill de la wiki. Cuando
+ejecutes un plan, coordina esa actualización con `do-plan-aplicar`.
 
 ### Subagentes
 
