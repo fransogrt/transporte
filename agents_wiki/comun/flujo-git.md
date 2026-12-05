@@ -1,5 +1,4 @@
 ---
-type: tecnico
 description: Flujo Git del proyecto, con ramas permanentes, PR y worktrees de trabajo.
 ---
 

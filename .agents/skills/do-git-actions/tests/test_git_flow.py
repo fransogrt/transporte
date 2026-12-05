@@ -13,6 +13,7 @@ SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import common  # noqa: E402
 import git_flow as flow  # noqa: E402
+import validation  # noqa: E402
 
 
 def args(**values):
@@ -39,7 +40,28 @@ class GitFlowTests(unittest.TestCase):
 
     def git(self, *parts):
         return subprocess.run(["git", *parts], cwd=self.repo, text=True,
-                              capture_output=True, check=True).stdout.strip()
+                               capture_output=True, check=True).stdout.strip()
+
+    def test_wiki_frontmatter_matches_current_model(self):
+        wiki = self.repo / "agents_wiki"
+        wiki.mkdir()
+        page = wiki / "ADR.md"
+        index = wiki / "index.md"
+        page.write_text("---\ndescription: Decisiones vigentes.\n---\n\n# Decisiones\n")
+        index.write_text("# Wiki\n")
+        files = ["agents_wiki/ADR.md", "agents_wiki/index.md"]
+        self.assertEqual(validation.check_frontmatter(self.repo, files)["status"], "PASS")
+        for invalid in (
+            "---\ntype: decision\ndescription: Decisiones.\n---\n\n# Decisiones\n",
+            "---\ndescription: Razón: decisiones.\n---\n\n# Decisiones\n",
+            "---\ndescription: Decisiones.\ndescription: Duplicada.\n---\n\n# Decisiones\n",
+        ):
+            page.write_text(invalid)
+            self.assertEqual(validation.check_frontmatter(self.repo, files)["status"], "FAIL")
+        page.write_text("---\ndescription: 'Razón: decisiones.'\n---\n\n# Decisiones\n")
+        self.assertEqual(validation.check_frontmatter(self.repo, files)["status"], "PASS")
+        index.write_text("---\ndescription: No va aquí.\n---\n\n# Wiki\n")
+        self.assertEqual(validation.check_frontmatter(self.repo, files)["status"], "FAIL")
 
     def test_branch_name(self):
         self.assertEqual(common.work_branch("feature", "Calcular rutas", 12), "feature/12-calcular-rutas")

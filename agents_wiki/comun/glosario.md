@@ -1,5 +1,4 @@
 ---
-type: glossary
 description: Términos propios del dominio del proyecto.
 ---
 

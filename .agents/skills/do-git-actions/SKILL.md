@@ -2,7 +2,7 @@
 name: do-git-actions
 description: >
   Gestiona issues, ramas, worktrees, commits y PR de Transporte mediante planes
-  verificables. Usar al pedir operaciones Git o al aplicar un plan con do-plan-implementar.
+  verificables. Usar al pedir operaciones Git o al aplicar un plan con do-plan-aplicar.
 ---
 
 # do-git-actions
@@ -57,7 +57,7 @@ Lee `INSTALL.md` si la skill no aparece en un agente o falta `gh`.
 
 Ejecuta `status`; combina cambios, reflog, rama y worktrees para inferir hasta tres siguientes pasos. El menú, cuando haga falta, ofrece solo operaciones pertinentes. Un resultado `PASS` de lectura no acredita ninguna validación de build o CI.
 
-Para un plan aplicado por `do-plan-implementar`, propón el slug de la feature y llama a `branch-start` antes de editar. El agente trabaja después en el worktree creado. No exige issue si el plan no lo tiene; si lo tiene, usa `issue-start`.
+Para un plan aplicado por `do-plan-aplicar`, propón el slug de la feature y llama a `branch-start` antes de editar. El agente trabaja después en el worktree creado. No exige issue si el plan no lo tiene; si lo tiene, usa `issue-start`.
 
 ## Fase 2: preparar
 

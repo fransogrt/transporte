@@ -1,5 +1,5 @@
 ---
-name: do-plan-implementar
+name: do-plan-aplicar
 description: >
   Aplica un plan guardado por do-plan. Valida su cadena y vigencia, usa
   do-git-actions para preparar el trabajo, do-code para implementar y
@@ -7,7 +7,7 @@ description: >
   solo cuando esté autorizado.
 ---
 
-# do-plan-implementar
+# do-plan-aplicar
 
 Coordina un plan de principio a fin. `do-git-actions` se ocupa del estado
 Git y de la publicación; `do-code`, del código, las pruebas y la revisión;
@@ -17,17 +17,17 @@ una skill ausente por una secuencia improvisada de comandos.
 
 ## 1. Elegir el plan
 
-Invoca `/do-plan-implementar` sin argumentos.
+Invoca `/do-plan-aplicar` sin argumentos.
 
-Desde la raíz del proyecto, lee sus instrucciones y busca `agents.config.js`.
+Desde la raíz del proyecto, lee sus instrucciones y busca `agents.config.json`.
 Usa su clave `planes` cuando esté configurada y `agents_plans/` como ruta
 predeterminada. Lee la configuración como texto.
 
 - Si la conversación identifica un único plan activo, usa ese plan.
 - Si el contexto no identifica el plan, muestra los planes finales
   disponibles con su ruta y descripción y espera la elección. Un plan
-  final es un archivo con `type: plan` al que ningún otro plan de la
-  colección apunta en `sources`. Puede tener decisiones pendientes.
+  final es un plan al que ningún otro plan de la colección apunta en su
+  `sources`. Puede tener decisiones pendientes.
 - Si la carpeta está vacía o la ruta no identifica un plan, pide el
   archivo correcto o indica que primero hace falta guardarlo con `do-plan`.
 
@@ -37,10 +37,10 @@ Lee el plan seleccionado y recorre su cadena de `sources`. Las rutas de
 archivo sin barra inicial se resuelven desde el plan que las declara. Las
 que empiezan por `/` se resuelven desde la raíz del repositorio. Usa las
 URL como fuentes de contexto. Lee también los anexos y páginas pertinentes.
-Sigue recursivamente los archivos con `type: plan`, distingue referencias
-repetidas de ciclos y comunica las referencias ausentes o inaccesibles y
-los ciclos con su cadena. Si falta respaldo para parte del alcance, resuelve
-ese problema antes de implementar esa parte.
+Sigue recursivamente los planes declarados en `sources`, distingue
+referencias repetidas de ciclos y comunica las referencias ausentes o
+inaccesibles y los ciclos con su cadena. Si falta respaldo para parte del
+alcance, resuelve ese problema antes de implementar esa parte.
 
 Comprueba que la intención, los requisitos, las decisiones, los descartes,
 los límites y los criterios de aceptación siguen siendo válidos. Registra
@@ -51,7 +51,7 @@ resuelva.
 
 Empieza cuando el alcance del plan elegido esté claro, las decisiones
 bloqueantes estén resueltas y el usuario haya autorizado implementarlo.
-Invocar `/do-plan-implementar` sobre un plan ya identificado y aclarado
+Invocar `/do-plan-aplicar` sobre un plan ya identificado y aclarado
 cuenta como autorización. Si el plan se elige o su alcance cambia después
 de la invocación, confirma ese alcance cuando aún falte autorización.
 
@@ -73,13 +73,14 @@ a `do-code`; no implementes desde una copia incompleta del plan.
 
 ## 4. Implementar y verificar con do-code
 
-Carga `do-code` y activa su flujo `impl <ruta-del-plan>` con la ruta del
+Carga `do-code` y usa su entrada `--plan <ruta-del-plan>` con la ruta del
 plan en el worktree preparado. Entrégale la cadena de fuentes revisada,
 el alcance autorizado, las decisiones vigentes y los criterios de
 aceptación. `do-code` es el único responsable de implementar y revisar
-el código conforme a su contrato; no dupliques su implementador, sus
-tres revisores ni sus ciclos de corrección. Su informe es la entrada de
-la fase siguiente. Si falta la skill, informa del bloqueo antes de editar.
+el código conforme a su contrato; no dupliques su implementación, sus
+dos subagentes de solo lectura ni sus ciclos de corrección. Su informe es
+la entrada de la fase siguiente. Si falta la skill, informa del bloqueo
+antes de editar.
 
 Si `do-code` devuelve `NEEDS_INPUT` o `FAIL`, conserva el worktree y los
 cambios parciales, informa de lo ocurrido y no publiques el resultado
@@ -89,12 +90,13 @@ anexos originales.
 
 ## 5. Actualizar la wiki con el resultado
 
-Usa la ruta `wiki` de `agents.config.js` cuando esté configurada y
-`agents_wiki/` como ruta predeterminada. Si existe, lee su `index.md`,
-`wiki-read.md`, `wiki-update.md` y `OKF.md`, además de las páginas
-pertinentes. Usa el código y el diff que han quedado, junto con el
-informe de `do-code`, para actualizar las páginas afectadas, los ADR y
-el índice. Si `do-code` ya modificó alguna página, revisa su contenido
+Antes de leer o modificar la wiki, carga la skill local
+`.agents/skills/wiki/SKILL.md`. Usa la ruta `wiki` de `agents.config.json`
+cuando esté configurada y `agents_wiki/` como ruta predeterminada. Si
+existe, lee su `index.md`, además de las páginas pertinentes. Usa el código
+y el diff que han quedado, junto con el informe de `do-code`, para
+actualizar las páginas afectadas, los ADR y el índice. Si `do-code` ya
+modificó alguna página, revisa su contenido
 en vez de sobrescribirla. Verifica los enlaces y que la wiki describa
 solo el estado vigente, sin remitir a los planes.
 
