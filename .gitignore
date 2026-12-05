@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+.AppleDouble
+._*
+.LSOverride
+
+# IDEs and editors
+# JetBrains: local generated state
+.idea/workspace.xml
+.idea/tasks.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+*.iml
+*.ipr
+*.iws
+
+# VS Code: local extension cache
+.vscode/.browse.VC.db
+.vscode/.browse.VC.db.*
+.vscode/ipch/
+
+# Python: bytecode, test caches and local environments
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
