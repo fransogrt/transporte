@@ -112,6 +112,16 @@ como autorización automática para abrir un PR, hacer un merge o desplegar.
 Si la finalización falla, conserva el worktree y comunica el estado real;
 no repitas a ciegas una publicación de resultado incierto.
 
+Al solicitar `commit`, exige un plan de commits atómicos. Cada commit debe
+contener un único cambio coherente y completo, incluir las pruebas o
+documentación inseparables de ese cambio y no mezclar trabajo ajeno ni
+intenciones independientes. Usa mensajes Conventional Commits que cumplan
+el esquema de `do-git-actions` (`tipo(scope): resumen`, con el `scope`
+opcional) y comprueba que cada grupo de archivos corresponde solo a ese
+mensaje. Si el diff no permite una separación atómica segura, vuelve a
+`do-code` para desacoplarlo o deja el motivo explícito en el plan de
+commits; no fuerces un commit amplio.
+
 Entrega el plan ejecutado y su cadena, la rama y el worktree, el dictamen
 de `do-code`, los cambios y pruebas, las páginas y ADR actualizados, las
 desviaciones justificadas y las acciones de Git realizadas. Indica el PR
