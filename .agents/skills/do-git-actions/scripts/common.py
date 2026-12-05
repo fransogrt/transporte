@@ -31,7 +31,7 @@ def command(argv: list[str], cwd: Path, timeout: int = 45) -> str:
     if process.returncode:
         # stderr can include credentials. Never include it in structured output.
         raise Blocked(f"{argv[0]} terminó con código {process.returncode}")
-    return process.stdout.strip()
+    return process.stdout.rstrip()
 
 
 def git(root: Path, *args: str) -> str:
