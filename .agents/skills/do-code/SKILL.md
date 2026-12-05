@@ -91,3 +91,47 @@ ejecutes un plan, coordina esa actualización con `do-plan-aplicar`.
 Ambos roles trabajan en solo lectura. El agente principal edita y ejecuta
 las pruebas. Si el entorno no permite delegar, informa del bloqueo antes
 de editar.
+
+## Informe terminal
+
+Al terminar, entrega un único informe para `do-plan-aplicar` o para quien
+solicitó la tarea. Su **primera línea** debe ser literalmente uno de estos
+tres valores, sin título, prefijo ni texto adicional: `PASS`, `NEEDS_INPUT`
+o `FAIL`. El resto del informe explica el dictamen con evidencia; no uses
+`PASS` para un resultado parcial.
+
+- `PASS`: el alcance autorizado está completado y todos los criterios de
+  aceptación y comprobaciones obligatorias aplicables han sido superados.
+  No quedan fallos atribuibles al cambio ni hallazgos bloqueantes sin
+  resolver. Una comprobación obligatoria no ejecutada o un criterio sin
+  verificar impide `PASS`. Este estado no implica commit, PR, publicación
+  ni que la actualización posterior de la wiki por `do-plan-aplicar` esté
+  terminada.
+- `NEEDS_INPUT`: una decisión, aclaración o autorización del usuario
+  cambiaría el alcance o el comportamiento esperado. Formula las preguntas
+  concretas, indica qué queda detenido y detén de forma segura la parte
+  afectada hasta recibir respuesta. No lo uses para fallos técnicos.
+- `FAIL`: un fallo técnico, una verificación fallida o un bloqueo operativo
+  impide completar o comprobar el alcance y no se resuelve con una respuesta
+  sobre requisitos. Incluye diagnóstico, evidencia y pasos de recuperación
+  posibles; no conviertas una prueba fallida en `PASS` por haberla informado.
+
+Tras la primera línea, incluye siempre, de forma explícita:
+
+1. Alcance ejecutado, plan y paso si los hay, y estado de cada criterio de
+   aceptación, incluidos los no verificados y su motivo.
+2. Rama y worktree del estado informado; archivos cambiados y cambios
+   parciales, distinguiendo lo realizado aquí de los cambios preexistentes.
+3. Fuentes y páginas de wiki consultadas, reglas aplicadas y documentación
+   modificada o pendiente.
+4. Comprobaciones ejecutadas con comando y resultado; comprobaciones no
+   ejecutadas con su motivo.
+5. Resultado del análisis de impacto y de la verificación delegados,
+   hallazgos resueltos y pendientes, con su impacto sobre los criterios.
+6. Siguiente acción necesaria: continuar con la wiki, responder preguntas
+   concretas o recuperar el bloqueo, según corresponda.
+
+En `NEEDS_INPUT` y `FAIL`, conserva el worktree y todos los cambios
+parciales; ninguno de esos estados autoriza publicar el trabajo como
+terminado. El informe debe corresponder al estado actual que recibirá
+`do-plan-aplicar`, no a un diff anterior a las correcciones.
