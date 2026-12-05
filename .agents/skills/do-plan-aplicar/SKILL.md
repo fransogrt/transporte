@@ -39,8 +39,8 @@ que empiezan por `/` se resuelven desde la raíz del repositorio. Usa las
 URL como fuentes de contexto. Lee también los anexos y páginas pertinentes.
 Sigue recursivamente los planes declarados en `sources`, distingue
 referencias repetidas de ciclos y comunica las referencias ausentes o
-inaccesibles y los ciclos con su cadena. Si falta respaldo para parte del alcance, resuelve
-ese problema antes de implementar esa parte.
+inaccesibles y los ciclos con su cadena. Si falta respaldo para parte del
+alcance, resuelve ese problema antes de implementar esa parte.
 
 Comprueba que la intención, los requisitos, las decisiones, los descartes,
 los límites y los criterios de aceptación siguen siendo válidos. Registra
@@ -73,13 +73,14 @@ a `do-code`; no implementes desde una copia incompleta del plan.
 
 ## 4. Implementar y verificar con do-code
 
-Carga `do-code` y activa su flujo `impl <ruta-del-plan>` con la ruta del
+Carga `do-code` y usa su entrada `--plan <ruta-del-plan>` con la ruta del
 plan en el worktree preparado. Entrégale la cadena de fuentes revisada,
 el alcance autorizado, las decisiones vigentes y los criterios de
 aceptación. `do-code` es el único responsable de implementar y revisar
-el código conforme a su contrato; no dupliques su implementador, sus
-tres revisores ni sus ciclos de corrección. Su informe es la entrada de
-la fase siguiente. Si falta la skill, informa del bloqueo antes de editar.
+el código conforme a su contrato; no dupliques su implementación, sus
+dos subagentes de solo lectura ni sus ciclos de corrección. Su informe es
+la entrada de la fase siguiente. Si falta la skill, informa del bloqueo
+antes de editar.
 
 Si `do-code` devuelve `NEEDS_INPUT` o `FAIL`, conserva el worktree y los
 cambios parciales, informa de lo ocurrido y no publiques el resultado
@@ -92,9 +93,10 @@ anexos originales.
 Antes de leer o modificar la wiki, carga la skill local
 `.agents/skills/wiki/SKILL.md`. Usa la ruta `wiki` de `agents.config.json`
 cuando esté configurada y `agents_wiki/` como ruta predeterminada. Si
-existe, lee su `index.md`, además de las páginas pertinentes. Usa el código y el diff que han quedado, junto con el
-informe de `do-code`, para actualizar las páginas afectadas, los ADR y
-el índice. Si `do-code` ya modificó alguna página, revisa su contenido
+existe, lee su `index.md`, además de las páginas pertinentes. Usa el código
+y el diff que han quedado, junto con el informe de `do-code`, para
+actualizar las páginas afectadas, los ADR y el índice. Si `do-code` ya
+modificó alguna página, revisa su contenido
 en vez de sobrescribirla. Verifica los enlaces y que la wiki describa
 solo el estado vigente, sin remitir a los planes.
 

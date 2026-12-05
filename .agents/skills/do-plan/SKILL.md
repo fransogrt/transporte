@@ -372,8 +372,8 @@ nombre que indique su clase, como `especificacion.md`, `diseno.md` o
 el nombre del plan sin `.md` y enlazarlos desde el plan.
 
 El frontmatter de cada plan lleva `description` y, cuando parte de otros
-planes, anexos o páginas del proyecto, `sources`: cada entrada es un objeto
-con `resource` obligatorio y `title` opcional. Las rutas sin `/` inicial son
+planes, anexos, páginas del proyecto o URLs, `sources`: cada entrada es
+un objeto con `resource` obligatorio y `title` opcional. Las rutas sin `/` inicial son
 relativas a la carpeta del plan; las que empiezan por `/` son relativas a la
 raíz del repositorio. Los anexos van en una subcarpeta con el nombre del
 plan sin `.md`; lo que es cada fichero lo dicen su nombre y su carpeta.

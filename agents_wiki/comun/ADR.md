@@ -35,7 +35,7 @@ capacidad de delegación.
 
 ## ADR-04 · La wiki sigue el modelo docente actual y sus reglas viven en una skill local
 
-**Contexto:** La wiki usaba el formato OKF 0.3, con metadatos `type` y tres páginas de normativa dentro de la propia wiki (`OKF.md`, `wiki-read.md` y `wiki-update.md`). El modelo docente actual no usa esas convenciones: la estructura de carpetas y los nombres expresan el tipo de documentación, y las reglas para leer y escribir la wiki van en una skill.
-**Decisión:** La wiki sigue el modelo docente actual y sus reglas están en la skill local `.agents/skills/wiki/SKILL.md`, que se carga antes de leerla o modificarla. La configuración del proyecto pasa de `agents.config.js` a `agents.config.json`.
-**Alternativas descartadas:** Mantener las páginas de normativa en la wiki: duplican reglas que deben vivir en la skill y pertenecen al modelo anterior. Instalar `agent-kit` y enlazar su skill global `k-wiki`: se decidió no instalarlo; las reglas se versionan en este repositorio.
-**Consecuencias:** Se retiran `OKF.md`, `wiki-read.md` y `wiki-update.md`; el índice solo lista páginas vigentes; las skills del repositorio consultan la wiki cargando la skill local en lugar de las páginas retiradas.
+**Contexto:** La documentación del proyecto necesita separar el estado vigente de las reglas que indican a los agentes cómo mantenerlo. El modelo docente identifica las páginas por su carpeta y nombre, sin metadatos de tipo ni normativa dentro de la wiki.
+**Decisión:** La wiki sigue el modelo docente actual y sus reglas están en la skill local `.agents/skills/wiki/SKILL.md`, que se carga antes de leerla o modificarla. Las rutas de wiki y planes se declaran en `agents.config.json`.
+**Alternativas descartadas:** Mantener normativa de agentes en páginas de la wiki duplicaría reglas y mezclaría instrucciones con documentación vigente. Instalar `agent-kit` y enlazar su skill global `k-wiki` se descartó en favor de versionar las reglas en este repositorio.
+**Consecuencias:** El índice solo lista páginas vigentes y las skills del repositorio consultan la wiki cargando la skill local.

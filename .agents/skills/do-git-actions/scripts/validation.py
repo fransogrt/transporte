@@ -27,18 +27,37 @@ def check_frontmatter(root: Path, paths: list[str]) -> dict:
         file = root / path
         if not file.exists() or file.suffix != ".md" or not path.startswith("agents_wiki/"):
             continue
-        if file.name == "index.md":
-            continue
         try:
             text = file.read_text(encoding="utf-8")
         except OSError:
-            return {"name": "okf-frontmatter", "status": "FAIL"}
-        if not text.startswith("---\n"):
-            return {"name": "okf-frontmatter", "status": "FAIL"}
-        front = text.split("---", 2)[1]
-        if not re.search(r"(?m)^type:\s*\S+", front) or not re.search(r"(?m)^description:\s*\S+", front):
-            return {"name": "okf-frontmatter", "status": "FAIL"}
-    return {"name": "okf-frontmatter", "status": "PASS"} if any(p.startswith("agents_wiki/") for p in paths) else {"name": "okf-frontmatter", "status": "NOT_APPLICABLE"}
+            return {"name": "wiki-frontmatter", "status": "FAIL"}
+        if path == "agents_wiki/index.md":
+            if text.startswith("---\n"):
+                return {"name": "wiki-frontmatter", "status": "FAIL"}
+            continue
+        match = re.match(r"\A---\n(.*?)\n---\n(?:\n|# )", text, re.S)
+        if not match:
+            return {"name": "wiki-frontmatter", "status": "FAIL"}
+        lines = match.group(1).splitlines()
+        if len(lines) != 1 or not lines[0].startswith("description: "):
+            return {"name": "wiki-frontmatter", "status": "FAIL"}
+        value = lines[0].removeprefix("description: ").strip()
+        # A single scalar is the only YAML form allowed here. Quote values
+        # containing YAML syntax rather than accepting a mapping or comment.
+        if not value or (not value.startswith(("'", '"')) and
+                         (re.search(r":\s|(?:^|\s)#", value) or value[0] in "-?:,[]{}#&*!|>'\"%@`")):
+            return {"name": "wiki-frontmatter", "status": "FAIL"}
+        if value.startswith(("'", '"')) and (len(value) < 2 or value[-1] != value[0]):
+            return {"name": "wiki-frontmatter", "status": "FAIL"}
+        if value.startswith('"'):
+            try:
+                if not isinstance(json.loads(value), str):
+                    return {"name": "wiki-frontmatter", "status": "FAIL"}
+            except json.JSONDecodeError:
+                return {"name": "wiki-frontmatter", "status": "FAIL"}
+        elif value.startswith("'") and "'" in value[1:-1].replace("''", ""):
+            return {"name": "wiki-frontmatter", "status": "FAIL"}
+    return {"name": "wiki-frontmatter", "status": "PASS"} if any(p.startswith("agents_wiki/") for p in paths) else {"name": "wiki-frontmatter", "status": "NOT_APPLICABLE"}
 
 
 def checks(root: Path, paths: list[str]) -> list[dict]:
