@@ -49,6 +49,13 @@ Aprovecha los acuerdos previos de la conversación. Si una contradicción o
 una decisión pendiente bloquea la ejecución, pide al usuario que la
 resuelva.
 
+Si el plan contiene la línea `**Aprobación previa:** <ámbitos>`, reconstruye y
+comunica sus ámbitos efectivos canónicos (`decisions`, `save`, `plan` o
+`ninguna`), junto con las revocaciones o limitaciones registradas. Esa
+delegación solo acredita las decisiones, el guardado o la aprobación del plan
+que declare: nunca autoriza su implementación ni ninguna operación Git,
+publicación o despliegue.
+
 Empieza cuando el alcance del plan elegido esté claro, las decisiones
 bloqueantes estén resueltas y el usuario haya autorizado implementarlo.
 Invocar `/do-plan-aplicar` sobre un plan ya identificado y aclarado
