@@ -1,12 +1,36 @@
 # Transporte
 
 Proyecto del curso de Spec-Driven Development. Todavía no contiene una
-aplicación ni requisitos de producto documentados: esta wiki cuenta el
-estado vigente del proyecto y por qué es así, y se ampliará cuando exista
-información comprobada en el código.
+aplicación; la terminología de producto parte de la especificación unificada
+conservada en `fuentes/`. Esta wiki cuenta el estado vigente del proyecto y
+se ampliará conforme se concrete en el código.
+
+## Dominio
+
+- [Glosario del dominio](dominio/glosario.md) — Términos funcionales de la contratación, el transporte y la facturación.
+- [Usuarios y actores](dominio/usuarios.md) — Actores de la plataforma y las capacidades funcionales que les corresponden.
+- [Geografía y rutas](dominio/geografia-y-rutas.md) — Cobertura territorial, catálogo logístico y reglas deterministas para construir rutas.
+- [Cotización](dominio/cotizacion.md) — Clasificación de mercancía y cálculo de precio y plazo de una expedición.
+- [Pedidos y expediciones](dominio/pedidos.md) — Contratación, pagos, estados y conservación histórica de pedidos y expediciones.
+- [Seguimiento de expediciones](dominio/seguimiento.md) — Estados logísticos, historial y privacidad del seguimiento de una expedición.
+- [Facturación y contabilidad](dominio/facturacion-y-contabilidad.md) — Cobros, facturas emitidas, albaranes, gastos y consultas contables.
+
+## Backend
+
+- [Arquitectura del backend](backend/arquitectura.md) — Organización propuesta del backend como monolito modular y sus límites de responsabilidad.
+- [Persistencia](backend/persistencia.md) — Datos históricos, integridad y migraciones previstas para la persistencia relacional.
+- [API e integraciones](backend/api-e-integraciones.md) — Contratos HTTP, mensajería y reglas de idempotencia para sistemas externos.
+- [Seguridad](backend/seguridad.md) — Autenticación y autorización de clientes, trabajadores y aplicaciones integradas.
+
+## Frontend
+
+- [Experiencia de usuario](frontend/experiencia.md) — Experiencias de usuario, navegación y reglas de interacción para la web, clientes y trabajadores.
+- [Mapa de seguimiento](frontend/mapa-de-seguimiento.md) — Representación animada y accesible de una ruta de expedición autorizada por el backend.
 
 ## Común
 
 - [Decisiones comunes](comun/ADR.md) — Decisiones vigentes que afectan a todo el proyecto.
-- [Glosario](comun/glosario.md) — Términos propios del dominio del proyecto.
+- [Glosario común](comun/glosario.md) — Términos técnicos compartidos entre las partes del proyecto.
+- [Calidad y pruebas](comun/calidad.md) — Estrategia de pruebas, verificación de contratos y controles de calidad del proyecto.
+- [Despliegue](comun/despliegue.md) — Tecnologías previstas y topología de despliegue reproducible de la aplicación.
 - [Flujo Git](comun/flujo-git.md) — Flujo Git del proyecto, con ramas permanentes, PR y worktrees de trabajo.
