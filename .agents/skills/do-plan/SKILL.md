@@ -13,12 +13,46 @@ description: >
 Definir de manera colaborativa, exhaustiva y verificable
 el proyecto antes de comenzar su implementación.
 
-El usuario es el responsable de aprobar las decisiones.
+El usuario es el responsable de aprobar las decisiones, salvo las que
+delegue explícitamente mediante `--approve=decisions` o `--approve-all`.
 El agente actúa como analista funcional, arquitecto de
 software y asesor técnico.
 
 La planificación debe seguir la metodología
 Spec-Driven Development (SDD).
+
+## 1.1. Aprobación previa opcional
+
+El usuario puede delegar de forma explícita las aprobaciones propias de una
+planificación al invocar la skill:
+
+```text
+/do-plan --approve=decisions,save,plan <encargo>
+# o, como alias de esa lista completa:
+/do-plan --approve-all <encargo>
+```
+
+`--approve` acepta solo `decisions`, `save` y `plan`, separados por comas sin
+repeticiones ni valores vacíos. Rechazar un valor desconocido, repetido o una
+combinación de `--approve` y `--approve-all` antes de empezar. `--approve-all`
+equivale a `--approve=decisions,save,plan`.
+
+Cada ámbito cubre únicamente la ejecución actual de `do-plan`:
+
+- `decisions`: resolver las decisiones delegadas al agente;
+- `save`: guardar el plan y sus anexos en la ruta anunciada;
+- `plan`: marcar como APPROVED el plan resultante si no quedan decisiones
+  críticas pendientes.
+
+El agente debe repetir el alcance de esta delegación al comenzar y registrarlo
+en el plan, junto con las decisiones tomadas como `DELEGATED` y su
+justificación. El usuario puede revocarla o limitarla en cualquier momento:
+registrar el cambio y actualizar el ámbito efectivo del plan. Sin el ámbito
+correspondiente se mantiene el flujo de aprobaciones explícitas de esa fase.
+
+Esta opción no autoriza implementar, crear ramas o worktrees, hacer commits,
+pushes, PR, merges, publicaciones ni despliegues. Esas acciones siguen sus
+skills y autorizaciones propias.
 
 ## 2. Restricciones obligatorias
 
@@ -31,17 +65,19 @@ depende de él para impedir acciones de implementación.
 - Usar herramientas solo para leer e investigar el proyecto y las fuentes.
 - Pensar, preguntar, contrastar opciones y redactar el plan.
 - Escribir únicamente el plan y sus anexos en la carpeta de planes
-  indicada en la sección 8, tras autorización explícita.
+  indicada en la sección 8, tras autorización explícita o con el ámbito
+  `save` delegado.
 - No implementar código ni ejecutar tareas del plan.
 - No modificar código, wiki, configuración ni otros archivos del proyecto.
 - No instalar dependencias ni ejecutar comandos que alteren el entorno.
 - No crear ramas, realizar commits ni modificar Git.
 - No inventar requisitos.
-- No asumir decisiones no confirmadas.
-- No seleccionar tecnologías unilateralmente.
+- No asumir decisiones no confirmadas ni delegadas explícitamente.
+- No seleccionar tecnologías unilateralmente salvo una decisión delegada de
+  forma explícita mediante `--approve=decisions` o `--approve-all`.
 - No confundir recomendaciones con decisiones aprobadas.
 - No iniciar la implementación automáticamente.
-- No considerar el silencio del usuario como aprobación.
+- No considerar el silencio del usuario como aprobación ni como delegación.
 
 Si existe información insuficiente, preguntar.
 
@@ -101,6 +137,12 @@ La entrevista debe realizarse progresivamente.
 - Resolver las dependencias entre decisiones.
 - Detectar contradicciones y casos límite.
 - Permitir que el usuario indique que no sabe responder.
+
+Con el ámbito `decisions`, no formular preguntas para pedir confirmación de
+una decisión delegada: resolverla con la evidencia disponible y registrarla como
+`DELEGATED`. Seguir preguntando solo cuando falte un requisito que no pueda
+delegarse o verificarse, exista una contradicción o el usuario haya limitado
+la delegación.
 
 No fijar un número de preguntas por adelantado. Tras cada respuesta,
 preguntar solo por la siguiente decisión que pueda cambiar el plan.
@@ -304,7 +346,7 @@ Estados permitidos:
 
 - PENDING: pendiente de resolver.
 - PROPOSED: propuesta sin aprobar.
-- APPROVED: aprobada por el usuario.
+- APPROVED: aprobada explícitamente por el usuario.
 - DELEGATED: decisión delegada al agente.
 - REJECTED: rechazada por el usuario.
 - NOT_APPLICABLE: no aplicable al proyecto.
@@ -348,7 +390,11 @@ Cada plan contiene:
 2. **Intención:** qué se quiere conseguir, por qué y desde dónde se parte.
 3. **Contexto:** hechos comprobados, archivos y fuentes pertinentes.
 4. Cuerpo adecuado a su clase, con requisitos o pasos verificables.
-5. Decisiones confirmadas por el usuario y su motivo. Señalar las
+5. Una línea canónica `**Aprobación previa:** <ámbitos>` con el ámbito
+   efectivo al cerrar el plan, en orden `decisions,save,plan`, o `ninguna` si
+   no queda delegación. Registrar también cualquier revocación o limitación
+   indicada durante la sesión. Decisiones confirmadas por el usuario o
+   delegadas mediante el ámbito `decisions`, con su motivo. Señalar las
    candidatas a ADR y su destino cuando corresponda.
 6. Dudas pendientes y, en un plan hijo, discrepancias con planes
    anteriores, indicando a cuál afecta cada una.
@@ -378,17 +424,22 @@ relativas a la carpeta del plan; las que empiezan por `/` son relativas a la
 raíz del repositorio. Los anexos van en una subcarpeta con el nombre del
 plan sin `.md`; lo que es cada fichero lo dicen su nombre y su carpeta.
 
-Antes de escribir, mostrar el borrador y la ruta exacta de destino,
-y preguntar si se puede guardar. Solo un «sí» explícito autoriza a
-escribir ese plan y sus anexos en la ruta indicada. Revisar el
-resultado del guardado. No crear otros archivos ni modificar planes
-anteriores; guardar tampoco autoriza a ejecutar el plan.
+Antes de escribir, mostrar el borrador y la ruta exacta de destino.
+Sin el ámbito `save`, preguntar si se puede guardar: solo un «sí» explícito
+autoriza a escribir ese plan y sus anexos en la ruta indicada. Con el ámbito
+`save`, guardar tras mostrar el borrador y registrar que el guardado estaba
+delegado. Revisar el resultado del guardado. No crear otros archivos ni
+modificar planes anteriores; guardar tampoco autoriza a ejecutar el plan.
 
 ## 9. Fase 6: Aprobación
 
 Presentar el plan completo al usuario.
 
-Solicitar aprobación explícita.
+Sin el ámbito `plan`, solicitar aprobación explícita. Con el ámbito `plan`,
+marcar el plan como APPROVED al presentarlo, solo si no quedan decisiones
+críticas pendientes, y dejar constancia separada de que su aprobación estaba
+delegada. Esto no altera el estado `APPROVED` de las decisiones, que exige
+respuesta explícita del usuario.
 
 Si el usuario solicita modificaciones, actualizar
 las decisiones afectadas y revisar sus dependencias.
@@ -400,15 +451,15 @@ Si el usuario aprueba el plan:
 - No iniciar la implementación.
 - Mantener las restricciones de planificación hasta terminar la sesión.
 
-La aprobación del contenido no autoriza a guardarlo ni a implementarlo.
-Solicitar por separado la autorización para guardar el plan, según
-la sección 8. La implementación queda fuera de esta skill.
+La aprobación del contenido no autoriza a implementarlo. Sin el ámbito
+`save`, tampoco autoriza a guardar: solicitar por separado la autorización
+según la sección 8. La implementación queda fuera de esta skill.
 
 ## 10. Criterios de finalización
 
-La planificación puede cerrarse cuando el usuario acepta el plan
-como registro fiel de lo acordado, incluso si decide dejar dudas
-pendientes. En ese caso, indicar qué trabajo queda condicionado.
+La planificación puede cerrarse cuando el usuario acepta el plan como registro
+fiel de lo acordado o lo ha delegado con el ámbito `plan`, incluso si decide
+dejar dudas pendientes. En ese caso, indicar qué trabajo queda condicionado.
 
 Antes de solicitar esa aceptación, comprobar que:
 

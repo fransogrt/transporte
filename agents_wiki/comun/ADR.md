@@ -39,3 +39,10 @@ capacidad de delegación.
 **Decisión:** La wiki sigue el modelo docente actual y sus reglas están en la skill local `.agents/skills/wiki/SKILL.md`, que se carga antes de leerla o modificarla. Las rutas de wiki y planes se declaran en `agents.config.json`.
 **Alternativas descartadas:** Mantener normativa de agentes en páginas de la wiki duplicaría reglas y mezclaría instrucciones con documentación vigente. Instalar `agent-kit` y enlazar su skill global `k-wiki` se descartó en favor de versionar las reglas en este repositorio.
 **Consecuencias:** El índice solo lista páginas vigentes y las skills del repositorio consultan la wiki cargando la skill local.
+
+## ADR-05 · La aprobación previa se limita al ciclo de planificación
+
+**Contexto:** La planificación pedía confirmaciones separadas para decisiones, guardado y aprobación del plan, incluso cuando la persona usuaria quería delegar esas decisiones desde el inicio.
+**Decisión:** `do-plan --approve=decisions,save,plan` permite delegar explícitamente uno o varios de esos pasos durante una única planificación; `--approve-all` es el alias de los tres. Las decisiones se registran como delegadas y justificadas. La delegación no autoriza implementación, operaciones Git, PR, merge, publicación ni despliegue, que conservan sus flujos y aprobaciones propios.
+**Alternativas descartadas:** Suprimir todas las confirmaciones globalmente o reutilizar la delegación para Git: perderían el límite de alcance y debilitarían controles que dependen del estado actual y de GitHub.
+**Consecuencias:** Quien prefiera revisar cada decisión conserva el comportamiento sin el argumento. Quien delegue el ciclo de planificación evita confirmaciones intermedias, pero debe autorizar por separado los cambios y publicaciones posteriores.

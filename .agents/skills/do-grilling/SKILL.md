@@ -25,13 +25,20 @@ abajo se reserva para invocaciones directas fuera de `do-plan`.
    decisión pendiente de mayor impacto cuyos prerrequisitos estén
    resueltos. Explica qué parte del plan afecta, presenta alternativas
    cuando ayuden y recomienda una opción con su motivo. Tras cada
-   respuesta, revisa las decisiones dependientes y busca casos límite.
+   respuesta, revisa las decisiones dependientes y busca casos límite. Con el
+   ámbito `decisions` de `--approve` o `--approve-all`, no preguntes para
+   confirmar decisiones delegadas: resuélvelas y regístralas según el punto
+   3; pregunta solo por requisitos no delegables, contradicciones o límites
+   de la delegación.
 3. Usa el registro y los estados de `do-plan`. Una recomendación queda
-   como `PROPOSED` hasta que el usuario la acepte explícitamente. Si
-   delega la decisión, registra `DELEGATED`, la elección y su motivo.
-   Si dice que no sabe, aplaza una decisión o deja una respuesta
-   ambigua, aclárala con una pregunta de seguimiento si procede o
-   consérvala como pendiente. El silencio nunca cuenta como aprobación.
+   como `PROPOSED` hasta que el usuario la acepte explícitamente. Si la
+   invocación de `do-plan` incluye el ámbito `decisions` de `--approve` o
+   `--approve-all`, las decisiones del encargo quedan delegadas: regístralas
+   como `DELEGATED`, con la elección y su motivo, sin solicitar una
+   confirmación por cada una. Si dice que no sabe, aplaza una decisión o deja
+   una respuesta ambigua, aclárala con una pregunta de seguimiento si procede
+   o consérvala como pendiente. El silencio nunca cuenta como aprobación ni
+   como delegación.
 4. Continúa sin límite fijo de preguntas hasta resolver las decisiones
    necesarias para redactar el plan o hasta que el usuario dé por
    terminada la entrevista. Para cada duda abierta, registra qué plan o
