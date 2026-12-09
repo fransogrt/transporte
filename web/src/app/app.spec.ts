@@ -19,13 +19,12 @@ describe('Web pública', () => {
     expect(fixture.nativeElement.querySelector('router-outlet')).not.toBeNull();
   });
 
-  it('muestra la portada y permite abrir y cerrar el aviso de cotización', async () => {
+  it('muestra la portada y permite abrir y cerrar el aviso de cotización desde la cabecera', async () => {
     const harness = await RouterTestingHarness.create('/');
     const portada = harness.routeNativeElement!;
-    expect(portada.querySelector('h1')?.textContent).toBe('Transportes Levante');
 
-    const boton = portada.querySelector('button')!;
-    expect(boton.textContent?.trim()).toBe('Calcular expedición');
+    const boton = portada.querySelector<HTMLButtonElement>('nav button')!;
+    expect(boton.textContent?.trim()).toBe('Calcular');
     boton.click();
 
     const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
@@ -35,5 +34,26 @@ describe('Web pública', () => {
 
     await dialogo.close();
     await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
+  });
+
+  it('muestra la cabecera común con el logo y las acciones públicas', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    const portada = harness.routeNativeElement!;
+
+    expect(portada.querySelector('header img')?.getAttribute('alt')).toBe('Transportes Levante');
+
+    const acciones = [...portada.querySelectorAll('nav button')].map((b) => b.textContent?.trim());
+    expect(acciones).toEqual(['Calcular', 'Seguimiento', 'Entrar', 'Registrarse']);
+  });
+
+  it('muestra el pie con el logo y el ejercicio en curso', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    const portada = harness.routeNativeElement!;
+
+    // El logo del pie es decorativo; el copyright nombra a la empresa
+    expect(portada.querySelector('footer img')?.getAttribute('alt')).toBe('');
+    expect(portada.querySelector('footer p')?.textContent).toContain(
+      `© ${new Date().getFullYear()} Transportes Levante`,
+    );
   });
 });

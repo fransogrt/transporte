@@ -4,7 +4,3 @@
   width: min(calc(100% - 2 * #{variables.$espacio-4}), 72rem);
   margin-inline: auto;
 }
-
-.l-portada {
-  padding-block: clamp(2rem, 8vw, 5rem);
-}
