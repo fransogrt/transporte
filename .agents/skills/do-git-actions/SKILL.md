@@ -30,7 +30,7 @@ Eres el coordinador del flujo Git de Transporte. Interpretas la intención y pre
 
 `$ARGUMENTS`: `help`, `status`, `branch-start --slug <nombre>`, `issue-create --title <texto> --body <texto> [--label <existente> ...] [--parent N] [--blocked-by N ...]`, `issue-start N [--slug <nombre-corto>]`, `update`, `commit --commit-plan <ruta.json>`, `review <PR>`, `issue-finish N [--pr-body <texto>] [--merge]`, `publish --phase release|main [--release-body <texto>]`, `cleanup N --branch <rama>` o `recover --recovery-sha <sha>`.
 
-La operación `branch-start` permite que el agente proponga `feature/<slug>` a partir del objetivo de un plan sin issue. `issue-start` crea `<tipo>/<N>-<slug>` desde el título verificado del issue o de un slug corto cuando el título no cabe. Usa `gh issue develop` para que GitHub vincule rama y futura PR en **Development**. El script valida y fija el nombre final. Nunca aceptes un comando Git arbitrario como argumento.
+La operación `branch-start` permite que el agente proponga `feature/<slug>` a partir del objetivo de un plan sin issue. `issue-start N [--branch <existente>]` reutiliza la rama indicada, la rama de trabajo actual o una única rama numerada existente. Si no encuentra ninguna, crea `<tipo>/<N>-<slug>` desde `origin/develop` usando `gh issue develop`. Reutiliza el worktree registrado o prepara uno sin cambiar el checkout invocante; no exige estar en `develop`. Una rama existente sin vínculo nativo continúa mediante una PR con `Fixes #N`, sin afirmar un vínculo Development de la rama. El script rechaza un número explícito de otro issue. Nunca aceptes un comando Git arbitrario como argumento.
 
 Invoca el script desde cualquier directorio mediante su ruta absoluta, calculada a partir de la ubicación real de esta skill; por ejemplo `python3 /ruta/al/repositorio/.agents/skills/do-git-actions/scripts/git_flow.py status`. Ejecuta dentro del checkout al que afectará. `--execute --approve <approvalId>` exige el identificador del plan devuelto para el estado actual. La invocación inicial sin `--execute` solo consulta y planifica.
 
@@ -65,6 +65,16 @@ Para un plan aplicado por `do-plan-aplicar`, propón el slug de la feature y lla
 
 Rellena `templates/issue.md` o `templates/pull-request.md` con hechos comprobados. Consulta las labels existentes, elige solo las pertinentes (puedes repetir `--label`) y, si falta una, propónla sin crearla. Crea el padre antes que los hijos y cada bloqueador antes que su dependiente. `--parent N` y `--blocked-by N` usan las relaciones nativas de GitHub, no solo menciones en el cuerpo. El script comprueba duplicados por título y contenido, revalida el estado antes de mutar y recupera enlaces y etiquetas solicitadas ausentes de un issue ya creado; ante un título ambiguo, contenido incompatible u otro padre se detiene. No inventes pruebas superadas ni campos del Project. Un issue solo pasa a Done tras verificar la PR integrada.
 
+### Selección obligatoria de labels para issues y PR
+
+Antes de crear o actualizar un issue o una PR, consulta las labels existentes del repositorio y sus descripciones. Analiza el objetivo, el tipo de cambio (por ejemplo, corrección, mejora o documentación) y el área afectada; selecciona solo las etiquetas que encajen con su significado real.
+
+- Presenta las labels propuestas y una justificación breve en el plan de la operación. Si ninguna encaja, indica «sin labels pertinentes» y explica por qué; no omitas el análisis.
+- Para una PR, revisa también las labels del issue relacionado, pero no las copies automáticamente: contrástalas con los cambios reales.
+- Incluye las labels elegidas mediante `--label <nombre>` repetido en `issue-create` o `issue-finish`. Este último las aplica al crear la PR o añade solo las que faltan a una existente. El plan registra la PR y sus etiquetas actuales; un cambio requiere replanificar.
+- Conserva las etiquetas existentes salvo autorización para retirarlas. Si falta una etiqueta apropiada, propón su nombre y propósito sin crearla automáticamente.
+- Después de ejecutar, consulta las labels del issue o la PR y comprueba que las aprobadas se hayan aplicado. Informa de cualquier diferencia.
+
 Para `commit`, lee `subagents/commit-planner.md` si la plataforma puede ejecutarlo como subagente. Si no, el agente principal prepara el mismo JSON sin modificar Git durante la planificación. Valídalo contra `assets/commit-plan.schema.json`; el script repite las restricciones. El subagente nunca ejecuta comandos.
 
 En `commit`, `scripts/validation.py` lee los archivos de configuración presentes y ejecuta las comprobaciones pertinentes. Si faltan `pom.xml`, scripts de `package.json` o Compose, informa `NOT_CONFIGURED` o `NOT_APPLICABLE`; jamás inventa comandos ni declara `PASS` sin ejecución.
@@ -79,7 +89,7 @@ Solo tras aprobación, repite la operación y argumentos con `--execute --approv
 
 `issue-start` se detiene si sus bloqueadores siguen abiertos. `issue-finish` crea o continúa una PR; `--merge` solo fusiona una PR existente tras checks y aprobaciones. `cleanup` no marca un padre Done si quedan subissues abiertos. `publish` usa PRs independientes: `develop → release`, luego `release → main`. Si los rulesets no permiten merge commit, detiene la promoción para preservar ascendencia. GitHub decide finalmente si permite el merge.
 
-En `issue-start`, la rama vinculada se crea remotamente: si falla antes de tener worktree, verifica el estado remoto y la sección Development antes de reintentar; no crees otra rama a ciegas. Una PR de una rama vinculada aparece automáticamente en Development. Las PR nuevas de `issue-finish` añaden `Fixes #N`: GitHub las vincula en Development y cierra el issue al integrarlas en la rama predeterminada (`develop`). `cleanup` comprueba la integración antes de marcar `Done`; no afirma que el enlace esté verificado si la PR es antigua y no tiene esa referencia ni rama vinculada.
+En `issue-start`, un fallo parcial requiere un nuevo plan: este inspecciona ramas locales y remotas, SHAs, ruta registrada y vínculo Development para completar lo pendiente sin duplicarlo. `issue-finish` admite ramas sin número, comprueba el issue y añade `Fixes #N` a las PR nuevas. Verifica la relación de cierre que devuelve GitHub; una PR existente sin esa relación requiere corregir el vínculo y replanificar. `cleanup` admite nombres sin número y comprueba la relación de la PR integrada con el issue antes de marcar `Done` o eliminar la rama.
 
 ## Formato de salida
 
