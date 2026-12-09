@@ -65,6 +65,16 @@ Para un plan aplicado por `do-plan-aplicar`, propón el slug de la feature y lla
 
 Rellena `templates/issue.md` o `templates/pull-request.md` con hechos comprobados. Consulta las labels existentes, elige solo las pertinentes (puedes repetir `--label`) y, si falta una, propónla sin crearla. Crea el padre antes que los hijos y cada bloqueador antes que su dependiente. `--parent N` y `--blocked-by N` usan las relaciones nativas de GitHub, no solo menciones en el cuerpo. El script comprueba duplicados por título y contenido, revalida el estado antes de mutar y recupera enlaces y etiquetas solicitadas ausentes de un issue ya creado; ante un título ambiguo, contenido incompatible u otro padre se detiene. No inventes pruebas superadas ni campos del Project. Un issue solo pasa a Done tras verificar la PR integrada.
 
+### Selección obligatoria de labels para issues y PR
+
+Antes de crear o actualizar un issue o una PR, consulta las labels existentes del repositorio y sus descripciones. Analiza el objetivo, el tipo de cambio (por ejemplo, corrección, mejora o documentación) y el área afectada; selecciona solo las etiquetas que encajen con su significado real.
+
+- Presenta las labels propuestas y una justificación breve en el plan de la operación. Si ninguna encaja, indica «sin labels pertinentes» y explica por qué; no omitas el análisis.
+- Para una PR, revisa también las labels del issue relacionado, pero no las copies automáticamente: contrástalas con los cambios reales.
+- Incluye las labels elegidas en la operación aprobada cuando el script lo permita. Si no las admite (por ejemplo, `issue-finish` actualmente), informa de esa limitación y deja la aplicación de etiquetas explícitamente pendiente; no afirmes que se añadirán ni eludas el flujo de aprobación.
+- Conserva las etiquetas existentes salvo autorización para retirarlas. Si falta una etiqueta apropiada, propón su nombre y propósito sin crearla automáticamente.
+- Después de ejecutar, consulta las labels del issue o la PR y comprueba que las aprobadas se hayan aplicado. Informa de cualquier diferencia.
+
 Para `commit`, lee `subagents/commit-planner.md` si la plataforma puede ejecutarlo como subagente. Si no, el agente principal prepara el mismo JSON sin modificar Git durante la planificación. Valídalo contra `assets/commit-plan.schema.json`; el script repite las restricciones. El subagente nunca ejecuta comandos.
 
 En `commit`, `scripts/validation.py` lee los archivos de configuración presentes y ejecuta las comprobaciones pertinentes. Si faltan `pom.xml`, scripts de `package.json` o Compose, informa `NOT_CONFIGURED` o `NOT_APPLICABLE`; jamás inventa comandos ni declara `PASS` sin ejecución.
