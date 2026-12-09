@@ -1,17 +1,29 @@
 ---
-description: Experiencias de usuario, navegación y reglas de interacción para la web, clientes y trabajadores.
+description: Áreas de la aplicación y criterios de interacción, accesibilidad y diseño adaptable.
 ---
 
 # Experiencia de usuario
 
-La interfaz se divide en tres experiencias:
+## Áreas de la aplicación
 
-- **Web pública**: cálculo de expediciones, seguimiento y acceso.
-- **Portal del cliente**: pedidos, detalle, nuevas expediciones, carrito, seguimiento y perfil.
-- **Panel del trabajador**: pedidos, operaciones logísticas, clientes, tarifas, tramos, geografía, facturas y contabilidad.
+| Área | Qué permite hacer |
+| --- | --- |
+| Web pública | Calcular el precio y el plazo de una expedición, consultar el seguimiento por número de expedición y acceder a las áreas autenticadas. |
+| Portal del cliente | Consultar los pedidos y sus expediciones, pagos y documentos. Preparar nuevas expediciones, contratarlas desde el carrito y consultar el perfil empresarial. |
+| Panel del trabajador | Gestionar pedidos, operaciones logísticas, clientes, tarifas, tramos, geografía, facturas y contabilidad. Su pantalla inicial es el listado de pedidos. El panel de métricas de la especificación es una posible ampliación. |
 
-El cálculo puede hacerse sin iniciar sesión. La contratación y las direcciones solo se muestran al cliente autenticado. Las pantallas siguen el patrón listado y detalle; muestran únicamente acciones permitidas por el rol y el estado, aunque el servidor conserva la validación definitiva.
+El cálculo es público. La contratación y las direcciones del pedido se muestran al cliente autenticado que corresponda. El seguimiento anónimo presenta la información pública de la expedición según la [regla de privacidad del dominio](../dominio/seguimiento.md).
 
-El diseño planteado usa Angular y Angular Material, componentes autónomos, formularios reactivos y organización por funcionalidades. Estas elecciones técnicas son propuestas de la especificación pendientes de contraste con la implementación.
+## Interacción
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartado 17.
+Las pantallas de gestión siguen el patrón de listado y detalle. La interfaz presenta las acciones permitidas por el rol y el estado, y el servidor valida cada operación. Las confirmaciones breves siguen el [patrón de diálogos](dialogos.md).
+
+La [arquitectura del frontend](arquitectura.md) recoge las decisiones sobre Angular, Angular Material, navegación y estilos que comparten las tres áreas.
+
+[Especificación unificada, apartado 17](../fuentes/transportes_levante.html#s17)
+
+## Accesibilidad y diseño adaptable
+
+- **Teclado.** Se puede recorrer la pantalla con Tab y Mayús+Tab, y activar los controles con Enter o Espacio según corresponda. El foco es visible en todo momento.
+- **Formularios.** Cada campo tiene una etiqueta visible. Los errores aparecen junto al campo e indican con texto qué hay que corregir.
+- **Móvil.** En una pantalla estrecha, las acciones principales siguen accesibles y los listados permiten consultar todos los datos esenciales.

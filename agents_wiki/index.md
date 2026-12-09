@@ -24,7 +24,11 @@ se ampliará conforme se concrete en el código.
 
 ## Frontend
 
-- [Experiencia de usuario](frontend/experiencia.md) — Experiencias de usuario, navegación y reglas de interacción para la web, clientes y trabajadores.
+- [Decisiones de frontend](frontend/ADR.md) — Decisiones vigentes sobre Angular, la estructura docente y los diálogos de Angular Material.
+- [Arquitectura del frontend](frontend/arquitectura.md) — Estructura obligatoria de carpetas, dependencias, rutas y estilos de la aplicación Angular.
+- [Diálogos](frontend/dialogos.md) — Ubicación, apertura, resultados y accesibilidad de los diálogos de Angular Material.
+- [Datos y estado del frontend](frontend/datos-y-estado.md) — Consumo de la API REST, estado de interfaz, almacenamiento local y uso de JavaScript moderno.
+- [Experiencia de usuario](frontend/experiencia.md) — Áreas de la aplicación y criterios de interacción, accesibilidad y diseño adaptable.
 - [Mapa de seguimiento](frontend/mapa-de-seguimiento.md) — Representación animada y accesible de una ruta de expedición autorizada por el backend.
 
 ## Común
