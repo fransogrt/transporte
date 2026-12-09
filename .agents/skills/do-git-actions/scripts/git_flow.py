@@ -9,6 +9,7 @@ import re
 import shutil
 import sys
 from pathlib import Path
+from urllib.parse import unquote, urlparse
 
 from common import (Blocked, OWNER, REPO, PERMANENT, branch, clean, command, gh, gh_json,
                     git, issue_number, merge_gate, project, prs, remote_sha, require_work_branch,
@@ -131,6 +132,63 @@ def merge_method_allowed(cwd: Path, base: str, method: str) -> None:
                 raise Blocked(f"Ruleset no permite {method}")
 
 
+def issue_details(cwd: Path, number: int) -> dict:
+    info = gh_json(cwd, "issue", "view", str(number), "--repo", f"{OWNER}/{REPO}",
+                   "--json", "number,state,parent,blockedBy,labels,projectItems,url")
+    if not isinstance(info, dict) or info.get("number") != number or not info.get("url"):
+        raise Blocked("Issue relacionado no verificable")
+    return info
+
+
+def issue_nodes(value: object) -> list[dict]:
+    if isinstance(value, dict):
+        nodes = value.get("nodes")
+        if not isinstance(nodes, list) or value.get("totalCount") != len(nodes):
+            raise Blocked("Relaciones de issue incompletas")
+    elif isinstance(value, list):
+        nodes = value
+    elif value is None:
+        nodes = []
+    else:
+        raise Blocked("Relaciones de issue inválidas")
+    if any(not isinstance(node, dict) for node in nodes):
+        raise Blocked("Relación de issue no verificable")
+    return nodes
+
+
+def issue_relations(cwd: Path, number: int, parent: int | None,
+                    blocked_by: list[int]) -> dict:
+    if parent == number or number in blocked_by or (parent and parent in blocked_by):
+        raise Blocked("Relación consigo mismo o con el padre")
+    info = issue_details(cwd, number)
+    if parent:
+        parent_info = issue_details(cwd, parent)
+        if parent_info.get("state") != "OPEN":
+            raise Blocked("El padre debe estar abierto")
+    existing_parent = info.get("parent")
+    if existing_parent and existing_parent.get("number") != parent:
+        raise Blocked("El issue ya pertenece a otro padre")
+    for blocker in blocked_by:
+        other = issue_details(cwd, blocker)
+        if other.get("state") != "OPEN":
+            raise Blocked("La dependencia debe estar abierta")
+        if number in [x.get("number") for x in issue_nodes(other.get("blockedBy"))]:
+            raise Blocked("Dependencia circular directa")
+    return info
+
+
+def linked_branch(cwd: Path, issue: int, name: str) -> bool:
+    listing = gh(cwd, "issue", "develop", "--list", str(issue), "--repo", f"{OWNER}/{REPO}")
+    for line in listing.splitlines():
+        columns = line.split()
+        if len(columns) != 2 or columns[0] != name:
+            continue
+        url = urlparse(columns[1])
+        if url.scheme == "https" and url.hostname == "github.com" and unquote(url.path) == f"/{OWNER}/{REPO}/tree/{name}":
+            return True
+    return False
+
+
 def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
     current = branch(cwd)
     data = result(op, cwd, "PENDING", risk="L0", preconditions=[], commands=[],
@@ -167,9 +225,12 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
         clean(cwd)
         if op == "issue-start":
             issue = issue_number(args.number)
-            info = gh_json(cwd, "issue", "view", str(issue), "--repo", f"{OWNER}/{REPO}", "--json", "title,state,url")
+            info = gh_json(cwd, "issue", "view", str(issue), "--repo", f"{OWNER}/{REPO}",
+                           "--json", "title,state,url,blockedBy")
             if info.get("state") != "OPEN":
                 raise Blocked("Issue no abierto")
+            if any(item.get("state") != "CLOSED" for item in issue_nodes(info.get("blockedBy"))):
+                raise Blocked("Issue bloqueado por dependencias sin cerrar")
             title = args.slug or info["title"]
             data["issueUrl"] = info["url"]
             project_option(cwd, project(cwd), "In Progress")
@@ -187,24 +248,83 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
                 raise Blocked("Ya existe otra rama para este issue")
         target = cwd.parent / f"{REPO}-wt-{name.replace('/', '-') }"
         data.update(affectedBranches=[name], affectedFiles=[str(target)],
-                    commands=[f"git worktree add -b {name} <ruta> origin/develop"],
+                    commands=([f"gh issue develop {issue} --base develop --name {name} --checkout --worktree <ruta>"]
+                              if issue else [f"git worktree add -b {name} <ruta> origin/develop"]),
                     remoteSha=remote_sha(cwd, "develop"),
-                    recovery="Relanzar; reutilizar rama y worktree si ya existen")
+                    recovery=("Si se creó la rama remota pero falló el worktree, comprobar Development "
+                              "y recuperar manualmente sin repetir la creación"
+                              if issue else "Relanzar; reutilizar rama y worktree si ya existen"))
         if op == "issue-start":
-            data["githubEffects"] = ["Project: In Progress"]
+            data["githubEffects"] = ["Rama vinculada en Development", "Project: In Progress"]
     elif op == "issue-create":
         if not args.title or not args.body or len(args.title) > 200:
             raise Blocked("issue-create requiere --title y --body")
-        project_option(cwd, project(cwd), "Todo")
-        if args.label:
+        project_info = project(cwd)
+        project_option(cwd, project_info, "Todo")
+        labels_requested = args.label or []
+        if isinstance(labels_requested, str):
+            labels_requested = [labels_requested]
+        if len(set(labels_requested)) != len(labels_requested):
+            raise Blocked("Etiquetas repetidas")
+        if labels_requested:
             labels = gh_json(cwd, "label", "list", "--repo", f"{OWNER}/{REPO}", "--limit", "1000", "--json", "name")
-            if args.label not in {label.get("name") for label in labels}:
-                raise Blocked("La etiqueta indicada no existe")
+            if len(labels) >= 1000 or not set(labels_requested) <= {label.get("name") for label in labels}:
+                raise Blocked("Etiqueta inexistente o listado incompleto")
+        parent = issue_number(args.parent) if args.parent else None
+        blockers = [issue_number(value) for value in (args.blocked_by or [])]
+        if len(blockers) != len(set(blockers)):
+            raise Blocked("Dependencias repetidas")
+        issues = gh_json(cwd, "issue", "list", "--repo", f"{OWNER}/{REPO}",
+                         "--state", "all", "--limit", "1000", "--json", "number,title,url,body")
+        if not isinstance(issues, list) or len(issues) >= 1000:
+            raise Blocked("Listado de issues incompleto")
+        same = [item for item in issues if item.get("title") == args.title]
+        if len(same) > 1 or (same and same[0].get("body") != args.body):
+            raise Blocked("Issue con título duplicado o contenido distinto")
+        existing = same[0]["number"] if same else None
+        if existing:
+            info = issue_relations(cwd, existing, parent, blockers)
+            if info.get("state") != "OPEN":
+                raise Blocked("Issue existente cerrado")
+        else:
+            if parent and issue_details(cwd, parent).get("state") != "OPEN":
+                raise Blocked("El padre debe estar abierto")
+            for value in blockers:
+                if issue_details(cwd, value).get("state") != "OPEN":
+                    raise Blocked("La dependencia debe estar abierta")
+        existing_blockers = {x.get("number") for x in issue_nodes(info.get("blockedBy"))} if existing else set()
+        missing_blockers = [value for value in blockers if value not in existing_blockers]
+        existing_labels = {x.get("name") for x in info.get("labels", [])} if existing else set()
+        missing_labels = [value for value in labels_requested if value not in existing_labels]
+        project_items = ([item for item in info.get("projectItems", [])
+                          if item.get("title") == project_info.get("title")] if existing else [])
+        if len(project_items) > 1:
+            raise Blocked("Issue repetido en Project")
+        if project_items and project_items[0].get("status", {}).get("name") not in {"Todo", "In Progress", "Done"}:
+            raise Blocked("Estado actual del Project no verificable")
+        project_target = None if project_items else "Todo"
         data.update(commands=["gh issue create", "gh project item-add", "gh project item-edit"],
-                    githubEffects=["Crea issue si no existe", "Project: Todo"],
-                    title=args.title, bodyDigest=hashlib.sha256(args.body.encode()).hexdigest(),
-                    label=args.label,
-                    recovery="Buscar issue existente por título exacto y completar Project")
+                     githubEffects=["Crea issue si no existe", "Project: Todo"],
+                     title=args.title, bodyDigest=hashlib.sha256(args.body.encode()).hexdigest(),
+                     labels=labels_requested, parent=parent, blockedBy=blockers,
+                     missingBlockedBy=missing_blockers, missingLabels=missing_labels,
+                     existingIssue=existing, projectTarget=project_target,
+                     recovery="Buscar issue existente por título exacto y completar Project")
+        if parent:
+            data["githubEffects"].append(f"Subissue de #{parent}")
+        if blockers:
+            data["githubEffects"].append(f"Bloqueado por {blockers}")
+        if existing:
+            data["commands"][0] = "Reutilizar issue existente"
+            if project_target is None:
+                data["commands"] = data["commands"][:1]
+                data["githubEffects"] = ["Conserva el estado actual del Project"]
+            if parent and not info.get("parent"):
+                data["commands"].append("gh issue edit --parent")
+            if missing_blockers:
+                data["commands"].append("gh issue edit --add-blocked-by")
+            if missing_labels:
+                data["commands"].append("gh issue edit --add-label")
     elif op == "update":
         require_work_branch(current)
         clean(cwd)
@@ -220,6 +340,8 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
     elif op == "issue-finish":
         issue = issue_number(args.number)
         require_work_branch(current)
+        if not re.fullmatch(rf"(?:feature|fix|refactor|chore)/{issue}-[a-z0-9-]+", current):
+            raise Blocked("Rama ajena al issue indicado")
         existing = prs(cwd, current, "develop")
         if len(existing) > 1:
             raise Blocked("PR duplicada")
@@ -326,8 +448,25 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
             if name in existing:
                 if existing[name] != target:
                     raise Blocked("Rama existente en otro worktree")
+                if op == "issue-start" and not linked_branch(cwd, data["issue"], name):
+                    raise Blocked("Worktree existente no vinculado en Development")
             elif target.exists():
                 raise Blocked("Ruta de worktree ya ocupada")
+            elif op == "issue-start":
+                if exists_ref(cwd, f"refs/heads/{name}") or git(cwd, "ls-remote", "--heads", "origin", name):
+                    raise Blocked("Rama existente: verificar vínculo Development antes de continuar")
+                if remote_sha(cwd, "develop") != data["remoteSha"]:
+                    raise Blocked("develop remoto cambió")
+                try:
+                    gh(cwd, "issue", "develop", str(data["issue"]), "--repo", f"{OWNER}/{REPO}",
+                       "--base", "develop", "--name", name, "--checkout", "--worktree", str(target))
+                except Blocked as exc:
+                    raise Blocked("gh issue develop pudo crear la rama remota antes del fallo: "
+                                  "verificar Development, remoto y worktree antes de reintentar",
+                                  partial=True) from exc
+                actions.append("rama vinculada en Development y worktree creado")
+                if not linked_branch(cwd, data["issue"], name):
+                    raise Blocked("No se pudo verificar el vínculo Development")
             elif exists_ref(cwd, f"refs/heads/{name}"):
                 git(cwd, "worktree", "add", str(target), name)
                 actions.append("worktree existente completado")
@@ -342,26 +481,39 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
                 project_state(cwd, data["issueUrl"], "In Progress")
                 actions.append("Project actualizado")
         elif op == "issue-create":
-            issues = gh_json(cwd, "issue", "list", "--repo", f"{OWNER}/{REPO}",
-                             "--state", "all", "--limit", "1000", "--json", "number,title,url,body")
-            if len(issues) >= 1000:
-                raise Blocked("Listado de issues incompleto; no se puede descartar duplicado")
-            same = [item for item in issues if item.get("title") == args.title]
-            if len(same) > 1:
-                raise Blocked("Varios issues con el mismo título")
-            if same:
-                issue = same[0]
-                if issue.get("body") != args.body:
-                    raise Blocked("Issue con el mismo título y otro contenido")
+            if data["existingIssue"]:
+                issue = issue_details(cwd, data["existingIssue"])
+                if data["parent"] and not issue.get("parent"):
+                    gh(cwd, "issue", "edit", str(data["existingIssue"]), "--repo", f"{OWNER}/{REPO}",
+                       "--parent", str(data["parent"]))
+                    actions.append("subissue relacionado")
+                for blocker in data["missingBlockedBy"]:
+                    gh(cwd, "issue", "edit", str(data["existingIssue"]), "--repo", f"{OWNER}/{REPO}",
+                       "--add-blocked-by", str(blocker))
+                    actions.append(f"dependencia #{blocker} relacionada")
+                for label in data["missingLabels"]:
+                    gh(cwd, "issue", "edit", str(data["existingIssue"]), "--repo", f"{OWNER}/{REPO}",
+                       "--add-label", label)
+                    actions.append(f"etiqueta {label} añadida")
             else:
                 call = ["issue", "create", "--repo", f"{OWNER}/{REPO}", "--title", args.title, "--body", args.body]
-                if args.label:
-                    call.extend(["--label", args.label])
-                url = gh(cwd, *call)
+                for label in data["labels"]:
+                    call.extend(["--label", label])
+                if data["parent"]:
+                    call.extend(["--parent", str(data["parent"])])
+                for blocker in data["blockedBy"]:
+                    call.extend(["--blocked-by", str(blocker)])
+                try:
+                    url = gh(cwd, *call)
+                except Blocked as exc:
+                    raise Blocked("gh issue create pudo crear el issue antes del fallo: "
+                                  "buscarlo por título y contenido antes de reintentar",
+                                  partial=True) from exc
                 issue = {"url": url}
                 actions.append("issue creado")
-            project_state(cwd, issue["url"], "Todo")
-            actions.append("Project actualizado")
+            if data["projectTarget"]:
+                project_state(cwd, issue["url"], data["projectTarget"])
+                actions.append("Project actualizado")
         elif op == "update":
             if remote_sha(cwd, "develop") != data["remoteSha"]:
                 raise Blocked("develop remoto cambió")
@@ -449,7 +601,10 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
             if merged[0]["headRefOid"] != branch_sha:
                 raise Blocked("Rama contiene trabajo posterior al merge")
             git(cwd, "merge-base", "--is-ancestor", merged[0]["mergeCommit"]["oid"], "origin/develop")
-            issue_info = gh_json(cwd, "issue", "view", args.number, "--repo", f"{OWNER}/{REPO}", "--json", "url,state")
+            issue_info = gh_json(cwd, "issue", "view", args.number, "--repo", f"{OWNER}/{REPO}",
+                                 "--json", "url,state,subIssues")
+            if any(item.get("state") != "CLOSED" for item in issue_nodes(issue_info.get("subIssues"))):
+                raise Blocked("Quedan subissues abiertos; no marcar el padre Done")
             linked = worktrees(cwd).get(name)
             if linked:
                 if status(linked, ignored=True):
@@ -509,7 +664,9 @@ def make_parser() -> argparse.ArgumentParser:
     p.add_argument("number", nargs="?")
     p.add_argument("--title")
     p.add_argument("--body")
-    p.add_argument("--label")
+    p.add_argument("--label", action="append")
+    p.add_argument("--parent")
+    p.add_argument("--blocked-by", action="append")
     p.add_argument("--pr-body")
     p.add_argument("--release-body")
     p.add_argument("--merge", action="store_true", help="Integrar una PR de issue ya aprobada")
