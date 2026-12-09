@@ -4,14 +4,14 @@ description: Estructura obligatoria de carpetas, dependencias, rutas y estilos d
 
 # Arquitectura del frontend
 
-La aplicación se define como una SPA en Angular y TypeScript con componentes standalone, Angular Router, formularios reactivos y Angular Material (ADR-01 de [Decisiones de frontend](ADR.md)). El repositorio todavía está en fase de especificación. Las rutas de ficheros de esta página describen la convención acordada.
+La aplicación se define como una SPA en Angular y TypeScript con componentes standalone, Angular Router, formularios reactivos y Angular Material (ADR-01 de [Decisiones de frontend](ADR.md)). La aplicación vive en `web/` y la primera ruta carga la portada pública. Desde esa carpeta se arranca con `npm ci` y `npm start`.
 
 ## Estructura obligatoria
 
-La organización bajo `front/` sigue el ADR-02 de [Decisiones de frontend](ADR.md).
+La organización bajo `web/` sigue el ADR-02 de [Decisiones de frontend](ADR.md).
 
 ```text
-front/src/
+web/src/
 ├── styles/
 │   ├── s01_utilities/
 │   ├── s02_vendor/material/

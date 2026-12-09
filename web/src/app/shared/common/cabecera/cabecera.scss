@@ -1,0 +1,102 @@
+.cabecera {
+  // Tokens de diseño
+  --cabecera-tinta: var(--mlt-sys-color-azul-1);
+  --cabecera-linea: color-mix(in srgb, var(--cabecera-tinta) 12%, transparent);
+
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background: var(--mlt-sys-color-blanco-9);
+  border-bottom: 1px solid var(--cabecera-linea);
+  box-shadow: 0 0.25rem 1rem color-mix(in srgb, var(--cabecera-tinta) 8%, transparent);
+
+  // La barra de Material se funde con el fondo; el ancho lo limita el layout común
+  --mat-toolbar-container-background-color: transparent;
+  --mat-toolbar-container-text-color: var(--cabecera-tinta);
+  --mat-toolbar-standard-height: 4.75rem;
+  --mat-toolbar-mobile-height: 4.25rem;
+
+  mat-toolbar {
+    padding-inline: 0;
+  }
+}
+
+.cabecera__fila {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mlt-sys-margin-4);
+}
+
+.cabecera__logo {
+  display: block;
+  flex: none;
+}
+
+.cabecera__logo img {
+  display: block;
+  width: 208px;
+  max-width: 100%;
+  height: auto;
+}
+
+@media (min-width: 22rem) {
+  .cabecera__logo img {
+    width: 240px;
+  }
+}
+
+.cabecera__acciones {
+  display: none;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
+
+  // Botones con la tinta de la marca sobre fondo claro
+  --mat-button-text-label-text-color: var(--cabecera-tinta);
+  --mat-button-text-state-layer-color: var(--cabecera-tinta);
+  --mat-button-outlined-label-text-color: var(--cabecera-tinta);
+  --mat-button-outlined-outline-color: color-mix(in srgb, var(--cabecera-tinta) 35%, transparent);
+  --mat-button-outlined-state-layer-color: var(--cabecera-tinta);
+  --mat-button-filled-container-color: var(--cabecera-tinta);
+  --mat-button-filled-label-text-color: var(--mlt-sys-color-blanco-9);
+  --mat-button-filled-state-layer-color: var(--mlt-sys-color-blanco-9);
+}
+
+.cabecera__separador {
+  width: 1px;
+  height: 1.5rem;
+  background: var(--cabecera-linea);
+}
+
+.cabecera__menu {
+  --mat-icon-button-icon-color: var(--cabecera-tinta);
+  --mat-icon-button-state-layer-color: var(--cabecera-tinta);
+}
+
+.cabecera__menu mat-icon {
+  // La ligadura «menu» también se ve sin una fuente de iconos (patrón del marco de diálogo)
+  font-size: 0;
+  display: grid;
+  place-items: center;
+
+  &::before {
+    content: '';
+    width: 18px;
+    height: 2px;
+    border-radius: 1px;
+    background: currentColor;
+    box-shadow:
+      0 -6px 0 currentColor,
+      0 6px 0 currentColor;
+  }
+}
+
+@media (min-width: 56rem) {
+  .cabecera__acciones {
+    display: flex;
+  }
+
+  .cabecera__menu {
+    display: none;
+  }
+}

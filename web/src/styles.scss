@@ -1,0 +1,21 @@
+@use '@angular/material' as mat;
+@use 'styles/s02_vendor/material/sistema';
+@use 'styles/s02_vendor/material/dialog';
+@use 'styles/s03_base/system-tokens';
+@use 'styles/s03_base/reset';
+@use 'styles/s04_components/dialogo';
+@use 'styles/s05_layouts/contenidos';
+
+html {
+  color-scheme: light;
+
+  @include mat.theme(
+    (
+      color: mat.$azure-palette,
+      typography: system-ui,
+      density: 0,
+    )
+  );
+
+  @include mat.theme-overrides(sistema.$tema);
+}

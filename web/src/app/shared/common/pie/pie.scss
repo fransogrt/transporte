@@ -1,0 +1,29 @@
+.pie {
+  // Tokens de diseño
+  --pie-tinta: var(--mlt-sys-color-azul-1);
+  --pie-linea: color-mix(in srgb, var(--pie-tinta) 12%, transparent);
+
+  background: var(--mlt-sys-color-blanco-9);
+  border-top: 1px solid var(--pie-linea);
+}
+
+.pie__fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mlt-sys-margin-4);
+  padding-block: var(--mlt-sys-padding-5);
+}
+
+.pie__legal {
+  margin: 0;
+  color: color-mix(in srgb, var(--pie-tinta) 70%, transparent);
+}
+
+.pie img {
+  display: block;
+  width: 168px;
+  max-width: 100%;
+  height: auto;
+}

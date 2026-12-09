@@ -6,7 +6,7 @@ description: Consumo de la API REST, estado de interfaz, almacenamiento local y 
 
 ## API REST
 
-El acceso a la [API de Transporte](../backend/api-e-integraciones.md) se concentra en los servicios de `front/src/app/api/` según la [arquitectura](arquitectura.md). Se utiliza el cliente HTTP de Angular siguiendo el patrón docente. El punto común `api.ts` reúne la URL base, la construcción de URLs y la extracción de mensajes de error. Las pantallas consumen modelos tipados y muestran los estados de carga, error y éxito que correspondan a cada interacción.
+El acceso a la [API de Transporte](../backend/api-e-integraciones.md) se concentra en los servicios de `web/src/app/api/` según la [arquitectura](arquitectura.md). Se utiliza el cliente HTTP de Angular siguiendo el patrón docente. El punto común `api.ts` reúne la URL base, la construcción de URLs y la extracción de mensajes de error. Las pantallas consumen modelos tipados y muestran los estados de carga, error y éxito que correspondan a cada interacción.
 
 El equipo conoce el consumo de APIs REST con `fetch` y clientes como Axios. En esta SPA, el cliente de Angular permite conectar los servicios con la configuración y los interceptores comunes de la aplicación (ADR-01 y ADR-02 de [Decisiones de frontend](ADR.md)).
 

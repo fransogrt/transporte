@@ -1,0 +1,39 @@
+<header class="cabecera">
+  <mat-toolbar>
+    <div class="l-contenido cabecera__fila">
+      <a class="cabecera__logo" routerLink="/">
+        <img
+          src="identidad/logo-horizontal.png"
+          width="1415"
+          height="283"
+          alt="Transportes Levante"
+        />
+      </a>
+
+      <nav class="cabecera__acciones" aria-label="Navegación principal">
+        <button matButton type="button" (click)="calcular.emit()">Calcular</button>
+        <button matButton type="button">Seguimiento</button>
+        <span class="cabecera__separador" aria-hidden="true"></span>
+        <button matButton="outlined" type="button">Entrar</button>
+        <button matButton="filled" type="button">Registrarse</button>
+      </nav>
+
+      <button
+        matIconButton
+        class="cabecera__menu"
+        type="button"
+        aria-label="Abrir el menú"
+        [matMenuTriggerFor]="menu"
+      >
+        <mat-icon>menu</mat-icon>
+      </button>
+    </div>
+  </mat-toolbar>
+</header>
+
+<mat-menu #menu="matMenu">
+  <button mat-menu-item type="button" (click)="calcular.emit()">Calcular</button>
+  <button mat-menu-item type="button">Seguimiento</button>
+  <button mat-menu-item type="button">Entrar</button>
+  <button mat-menu-item type="button">Registrarse</button>
+</mat-menu>
