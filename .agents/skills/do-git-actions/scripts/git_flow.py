@@ -553,7 +553,7 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
             if current_prs:
                 number = current_prs[0]["number"]
             else:
-                body = f"{args.pr_body.strip()}\n\nRefs #{data['issue']}\n"
+                body = f"{args.pr_body.strip()}\n\nFixes #{data['issue']}\n"
                 gh(cwd, "pr", "create", "--repo", f"{OWNER}/{REPO}", "--head", name,
                    "--base", "develop", "--title", name.replace("/", ": ", 1), "--body", body)
                 actions.append("PR creada")

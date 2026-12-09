@@ -4,7 +4,7 @@
 
 ## Issue relacionado
 
-Refs #N
+Fixes #N
 
 ## Cambios realizados
 

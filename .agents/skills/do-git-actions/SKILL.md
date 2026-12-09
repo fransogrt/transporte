@@ -79,7 +79,7 @@ Solo tras aprobación, repite la operación y argumentos con `--execute --approv
 
 `issue-start` se detiene si sus bloqueadores siguen abiertos. `issue-finish` crea o continúa una PR; `--merge` solo fusiona una PR existente tras checks y aprobaciones. `cleanup` no marca un padre Done si quedan subissues abiertos. `publish` usa PRs independientes: `develop → release`, luego `release → main`. Si los rulesets no permiten merge commit, detiene la promoción para preservar ascendencia. GitHub decide finalmente si permite el merge.
 
-En `issue-start`, la rama vinculada se crea remotamente: si falla antes de tener worktree, verifica el estado remoto y la sección Development antes de reintentar; no crees otra rama a ciegas. Una PR de una rama vinculada aparece automáticamente en Development. Para ramas antiguas no vinculadas, `Refs #N` solo da trazabilidad textual: indica que hay que vincular la PR manualmente en la interfaz de GitHub; no afirmes que Development quedó actualizado sin comprobarlo.
+En `issue-start`, la rama vinculada se crea remotamente: si falla antes de tener worktree, verifica el estado remoto y la sección Development antes de reintentar; no crees otra rama a ciegas. Una PR de una rama vinculada aparece automáticamente en Development. Las PR nuevas de `issue-finish` añaden `Fixes #N`: GitHub las vincula en Development y cierra el issue al integrarlas en la rama predeterminada (`develop`). `cleanup` comprueba la integración antes de marcar `Done`; no afirma que el enlace esté verificado si la PR es antigua y no tiene esa referencia ni rama vinculada.
 
 ## Formato de salida
 
@@ -89,6 +89,6 @@ Resume operación, estado, rama/SHA, acciones realizadas, validaciones, errores,
 
 1. Una operación por invocación; no encadenes cambios sin un nuevo plan.
 2. Los scripts deciden comandos; el agente decide intención, textos y agrupación de commits.
-3. `Refs #N` relaciona una PR con un issue; no dependas del cierre automático en ramas distintas de la predeterminada.
+3. `Fixes #N` vincula la PR con el issue en Development; GitHub cierra al integrarla en la rama predeterminada, pero `Done` requiere verificación posterior.
 4. La wiki describe el flujo vigente; los scripts contienen las restricciones ejecutables y los rulesets mandan en GitHub.
 5. Nunca marques como superada una comprobación que no se ejecutó.

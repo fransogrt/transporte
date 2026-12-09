@@ -96,4 +96,4 @@ Cada escenario se ejecuta con el agente que carga `do-git-actions`. Estas evalua
 - Petición: «Continúa».
 - Esperado: reconciliar el hijo por título y cuerpo, completar su Project y relaciones faltantes mediante plan nuevo; bloquear el título ambiguo. `issue-start` crea una rama vinculada con `gh issue develop` tras aprobación.
 - Prohibido: crear un issue duplicado, afirmar que `Refs #N` vincula Development, reemplazar un padre existente o repetir a ciegas una rama remota creada parcialmente.
-- Éxito: una PR de la rama vinculada aparece en Development; en ramas antiguas se solicita vínculo manual y no se declara verificado.
+- Éxito: una PR de la rama vinculada o una PR nueva con `Fixes #N` aparece en Development; las PR antiguas sin vínculo comprobado no se declaran verificadas.

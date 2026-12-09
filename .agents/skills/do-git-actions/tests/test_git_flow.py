@@ -424,6 +424,24 @@ class GitFlowTests(unittest.TestCase):
                 flow.execute(data, self.repo, args(pr_body="verified"))
             gh_mock.assert_not_called()
 
+    def test_new_pr_links_issue_in_development(self):
+        self.git("switch", "-c", "feature/12-example")
+        data = flow.result("issue-finish", self.repo, "PENDING", approvalId="approved",
+                           issue=12, remoteSha="sha", prHeadSha=None)
+        original_git = flow.git
+
+        def fake_git(cwd, *parts):
+            return "" if parts[:1] == ("push",) else original_git(cwd, *parts)
+
+        with patch.object(flow, "plan", return_value=data), \
+             patch.object(flow, "remote_sha", return_value="sha"), \
+             patch.object(flow, "git", side_effect=fake_git), \
+             patch.object(flow, "prs", side_effect=[[], [{"number": 44}]]), \
+             patch.object(flow, "gh") as gh_mock:
+            outcome = flow.execute(data, self.repo, args(number="12", pr_body="Verified tests"))
+        self.assertEqual(outcome["status"], "PASS")
+        self.assertIn("Fixes #12", gh_mock.call_args.args[-1])
+
     def test_duplicate_pr_blocks_issue_finish(self):
         self.git("switch", "-c", "feature/example")
         with patch.object(flow, "prs", return_value=[{"number": 1}, {"number": 2}]):
