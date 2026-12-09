@@ -18,8 +18,9 @@ import validation  # noqa: E402
 
 def args(**values):
     defaults = dict(number=None, title=None, body=None, kind="feature", slug=None,
-                    commit_plan=None, phase="release", branch=None, recovery_sha=None,
-                    pr_body=None, release_body=None, label=None, merge=False)
+                     commit_plan=None, phase="release", branch=None, recovery_sha=None,
+                     pr_body=None, release_body=None, label=None, parent=None,
+                     blocked_by=None, merge=False)
     defaults.update(values)
     return SimpleNamespace(**defaults)
 
@@ -97,6 +98,178 @@ class GitFlowTests(unittest.TestCase):
         with patch.object(flow, "gh_json", return_value={"state": "CLOSED", "title": "x", "url": "u"}):
             with self.assertRaises(common.Blocked):
                 flow.plan("issue-start", self.repo, args(number="12"))
+
+    def test_issue_create_plans_existing_labels_and_relations(self):
+        def fake_json(cwd, *parts):
+            if parts[:2] == ("project", "field-list"):
+                return {"fields": [{"name": "Status", "id": "field", "options": [{"name": "Todo", "id": "todo"}]}]}
+            if parts[:2] == ("label", "list"):
+                return [{"name": "enhancement"}, {"name": "backend"}]
+            if parts[:2] == ("issue", "list"):
+                return []
+            if parts[:2] == ("issue", "view"):
+                number = int(parts[2])
+                return {"number": number, "state": "OPEN", "url": f"https://github.com/fransogrt/transporte/issues/{number}"}
+            raise AssertionError(parts)
+
+        with patch.object(flow, "project", return_value={"number": 1, "id": "project"}), \
+             patch.object(flow, "gh_json", side_effect=fake_json), \
+             patch.object(flow, "gh") as mutation:
+            data = flow.plan("issue-create", self.repo, args(title="Delivery", body="Tasks",
+                                                              label=["enhancement", "backend"],
+                                                              parent="10", blocked_by=["11"]))
+        self.assertEqual(data["status"], "PENDING")
+        self.assertEqual(data["parent"], 10)
+        self.assertEqual(data["blockedBy"], [11])
+        self.assertEqual(data["labels"], ["enhancement", "backend"])
+        mutation.assert_not_called()
+
+    def test_issue_create_rejects_unknown_label_and_closed_parent(self):
+        with patch.object(flow, "project", return_value={"number": 1, "id": "project"}), \
+             patch.object(flow, "project_option", return_value=({}, {})), \
+             patch.object(flow, "gh_json", return_value=[]):
+            with self.assertRaises(common.Blocked):
+                flow.plan("issue-create", self.repo, args(title="A", body="B", label=["missing"]))
+        with patch.object(flow, "project", return_value={"number": 1, "id": "project"}), \
+             patch.object(flow, "project_option", return_value=({}, {})), \
+             patch.object(flow, "gh_json", side_effect=[[], {"number": 10, "url": "url", "state": "CLOSED"}]):
+            with self.assertRaises(common.Blocked):
+                flow.plan("issue-create", self.repo, args(title="A", body="B", parent="10"))
+
+    def test_issue_create_reuses_issue_and_adds_missing_relationships(self):
+        data = flow.result("issue-create", self.repo, "PENDING", approvalId="approved",
+                           existingIssue=20, parent=10, blockedBy=[11],
+                           missingBlockedBy=[11], missingLabels=["enhancement"],
+                           labels=["enhancement"], projectTarget="Todo")
+        states = [{"number": 20, "url": "url", "parent": None, "blockedBy": []}]
+        with patch.object(flow, "plan", return_value=data), \
+             patch.object(flow, "issue_details", side_effect=states), \
+             patch.object(flow, "gh") as gh_mock, \
+             patch.object(flow, "project_state") as project_mock:
+            outcome = flow.execute(data, self.repo, args(title="A", body="B"))
+        self.assertEqual(outcome["status"], "PASS")
+        self.assertEqual(gh_mock.call_count, 3)
+        self.assertEqual(gh_mock.call_args_list[0].args[1:],
+                         ("issue", "edit", "20", "--repo", "fransogrt/transporte", "--parent", "10"))
+        self.assertEqual(gh_mock.call_args_list[1].args[1:],
+                         ("issue", "edit", "20", "--repo", "fransogrt/transporte", "--add-blocked-by", "11"))
+        self.assertEqual(gh_mock.call_args_list[2].args[1:],
+                         ("issue", "edit", "20", "--repo", "fransogrt/transporte", "--add-label", "enhancement"))
+        project_mock.assert_called_once_with(self.repo, "url", "Todo")
+
+    def test_issue_create_cli_failure_is_partial(self):
+        data = flow.result("issue-create", self.repo, "PENDING", approvalId="approved",
+                           existingIssue=None, parent=None, blockedBy=[], labels=[], projectTarget="Todo")
+        with patch.object(flow, "plan", return_value=data), \
+             patch.object(flow, "gh", side_effect=common.Blocked("create falló")), \
+             patch.object(flow, "project_state") as project_mock:
+            with self.assertRaises(common.Blocked) as caught:
+                flow.execute(data, self.repo, args(title="A", body="B"))
+        self.assertTrue(caught.exception.partial)
+        project_mock.assert_not_called()
+
+    def test_existing_issue_keeps_in_progress_project_status(self):
+        project = {"number": 1, "id": "project", "title": "Roadmap"}
+        existing = {"number": 20, "url": "url", "state": "OPEN", "parent": None,
+                    "blockedBy": [], "labels": [],
+                    "projectItems": [{"title": "Roadmap", "status": {"name": "In Progress"}}]}
+        with patch.object(flow, "project", return_value=project), \
+             patch.object(flow, "project_option", return_value=({}, {})), \
+             patch.object(flow, "gh_json", return_value=[
+                 {"number": 20, "title": "A", "body": "B", "url": "url"}
+             ]), patch.object(flow, "issue_relations", return_value=existing):
+            data = flow.plan("issue-create", self.repo, args(title="A", body="B"))
+        self.assertIsNone(data["projectTarget"])
+        self.assertEqual(data["githubEffects"], ["Conserva el estado actual del Project"])
+
+    def test_issue_relations_rejects_direct_cycle(self):
+        details = {12: {"number": 12, "url": "url12", "parent": None, "blockedBy": {"nodes": [], "totalCount": 0}},
+                   13: {"number": 13, "url": "url13", "state": "OPEN",
+                        "blockedBy": {"nodes": [{"number": 12}], "totalCount": 1}}}
+        with patch.object(flow, "issue_details", side_effect=lambda cwd, n: details[n]):
+            with self.assertRaisesRegex(common.Blocked, "circular"):
+                flow.issue_relations(self.repo, 12, None, [13])
+
+    def test_issue_connections_reject_truncated_results(self):
+        self.assertEqual(flow.issue_nodes({"nodes": [{"number": 3}], "totalCount": 1}),
+                         [{"number": 3}])
+        with self.assertRaisesRegex(common.Blocked, "incompletas"):
+            flow.issue_nodes({"nodes": [{"number": 3}], "totalCount": 2})
+
+    def test_issue_start_uses_linked_worktree(self):
+        data = flow.result("issue-start", self.repo, "PENDING", approvalId="approved",
+                           issue=12, issueUrl="url", remoteSha="sha",
+                           affectedBranches=["feature/12-example"],
+                           affectedFiles=[str(Path(self.tmp.name) / "linked")])
+        original_git = flow.git
+
+        def fake_git(cwd, *parts):
+            return "" if parts[:1] == ("ls-remote",) else original_git(cwd, *parts)
+
+        with patch.object(flow, "plan", return_value=data), \
+             patch.object(flow, "worktrees", return_value={}), \
+             patch.object(flow, "exists_ref", return_value=False), \
+             patch.object(flow, "remote_sha", return_value="sha"), \
+             patch.object(flow, "git", side_effect=fake_git), \
+             patch.object(flow, "gh", side_effect=[
+                 "", "feature/12-example https://github.com/fransogrt/transporte/tree/feature/12-example"
+             ]) as gh_mock, \
+             patch.object(flow, "project_state"):
+            result = flow.execute(data, self.repo, args(number="12"))
+        self.assertEqual(result["status"], "PASS")
+        self.assertEqual(gh_mock.call_args_list[0].args[1:],
+                         ("issue", "develop", "12", "--repo", "fransogrt/transporte",
+                          "--base", "develop", "--name", "feature/12-example",
+                          "--checkout", "--worktree", str(Path(self.tmp.name) / "linked")))
+        self.assertEqual(gh_mock.call_args_list[1].args[1:],
+                         ("issue", "develop", "--list", "12", "--repo", "fransogrt/transporte"))
+
+    def test_existing_unlinked_worktree_does_not_change_project(self):
+        target = Path(self.tmp.name) / "linked"
+        data = flow.result("issue-start", self.repo, "PENDING", approvalId="approved",
+                           issue=12, issueUrl="url", affectedBranches=["feature/12-example"],
+                           affectedFiles=[str(target)])
+        with patch.object(flow, "plan", return_value=data), \
+             patch.object(flow, "worktrees", return_value={"feature/12-example": target}), \
+             patch.object(flow, "gh", return_value=""), \
+             patch.object(flow, "project_state") as project_mock:
+            with self.assertRaisesRegex(common.Blocked, "no vinculado"):
+                flow.execute(data, self.repo, args(number="12"))
+        project_mock.assert_not_called()
+
+    def test_issue_develop_failure_is_partial_even_without_local_worktree(self):
+        target = Path(self.tmp.name) / "linked"
+        data = flow.result("issue-start", self.repo, "PENDING", approvalId="approved",
+                           issue=12, issueUrl="url", remoteSha="sha",
+                           affectedBranches=["feature/12-example"], affectedFiles=[str(target)])
+        original_git = flow.git
+
+        def fake_git(cwd, *parts):
+            return "" if parts[:1] == ("ls-remote",) else original_git(cwd, *parts)
+
+        with patch.object(flow, "plan", return_value=data), \
+             patch.object(flow, "worktrees", return_value={}), \
+             patch.object(flow, "exists_ref", return_value=False), \
+             patch.object(flow, "remote_sha", return_value="sha"), \
+             patch.object(flow, "git", side_effect=fake_git), \
+             patch.object(flow, "gh", side_effect=common.Blocked("checkout falló")), \
+             patch.object(flow, "project_state") as project_mock:
+            with self.assertRaises(common.Blocked) as caught:
+                flow.execute(data, self.repo, args(number="12"))
+        self.assertTrue(caught.exception.partial)
+        project_mock.assert_not_called()
+
+    def test_linked_branch_must_belong_to_same_repository(self):
+        wrong = "feature/12-example https://github.com/fransogrt/other/tree/feature/12-example"
+        correct = "feature/12-example https://github.com/fransogrt/transporte/tree/feature/12-example"
+        with patch.object(flow, "gh", side_effect=[wrong, correct]):
+            self.assertFalse(flow.linked_branch(self.repo, 12, "feature/12-example"))
+            self.assertTrue(flow.linked_branch(self.repo, 12, "feature/12-example"))
+
+    def test_issue_finish_rejects_wrong_issue_number(self):
+        self.git("switch", "-c", "feature/13-example")
+        with self.assertRaisesRegex(common.Blocked, "Rama ajena"):
+            flow.plan("issue-finish", self.repo, args(number="12", pr_body="verified"))
 
     def test_duplicate_issue_number_invalid(self):
         for value in ("0", "-2", "abc", "12x"):
@@ -250,6 +423,24 @@ class GitFlowTests(unittest.TestCase):
             with self.assertRaises(common.Blocked):
                 flow.execute(data, self.repo, args(pr_body="verified"))
             gh_mock.assert_not_called()
+
+    def test_new_pr_links_issue_in_development(self):
+        self.git("switch", "-c", "feature/12-example")
+        data = flow.result("issue-finish", self.repo, "PENDING", approvalId="approved",
+                           issue=12, remoteSha="sha", prHeadSha=None)
+        original_git = flow.git
+
+        def fake_git(cwd, *parts):
+            return "" if parts[:1] == ("push",) else original_git(cwd, *parts)
+
+        with patch.object(flow, "plan", return_value=data), \
+             patch.object(flow, "remote_sha", return_value="sha"), \
+             patch.object(flow, "git", side_effect=fake_git), \
+             patch.object(flow, "prs", side_effect=[[], [{"number": 44}]]), \
+             patch.object(flow, "gh") as gh_mock:
+            outcome = flow.execute(data, self.repo, args(number="12", pr_body="Verified tests"))
+        self.assertEqual(outcome["status"], "PASS")
+        self.assertIn("Fixes #12", gh_mock.call_args.args[-1])
 
     def test_duplicate_pr_blocks_issue_finish(self):
         self.git("switch", "-c", "feature/example")
