@@ -1,0 +1,6 @@
+@use '../../s01_utilities/variables' as variables;
+
+$tema: (
+  primary: variables.$azul-marca,
+  on-primary: variables.$blanco,
+);

@@ -1,0 +1,15 @@
+@use '../s01_utilities/variables' as variables;
+
+html {
+  --mlt-sys-padding-5: #{variables.$espacio-5};
+  --mlt-sys-margin-3: #{variables.$espacio-3};
+  --mlt-sys-margin-4: #{variables.$espacio-4};
+  --mlt-sys-font-default: system-ui, sans-serif;
+  --mlt-sys-font-size-6: 1.25rem;
+  --mlt-sys-font-weight-bold: 700;
+  --mlt-sys-line-height-tight: 1.25;
+  --mlt-sys-color-gris-1: var(--mat-sys-on-surface);
+  --mlt-sys-border-radius-4: #{variables.$radio-4};
+  --mlt-sys-color-blanco-9: #{variables.$blanco};
+  --mlt-sys-box-shadow-5: #{variables.$sombra-5};
+}

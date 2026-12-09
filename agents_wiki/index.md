@@ -1,9 +1,8 @@
 # Transporte
 
-Proyecto del curso de Spec-Driven Development. Todavía no contiene una
-aplicación; la terminología de producto parte de la especificación unificada
-conservada en `fuentes/`. Esta wiki cuenta el estado vigente del proyecto y
-se ampliará conforme se concrete en el código.
+Transportes Levante es un proyecto del curso de Spec-Driven Development. La web
+pública empieza en `web/`, con Angular y Angular Material. La terminología del
+producto parte de la especificación unificada conservada en `fuentes/`.
 
 ## Dominio
 

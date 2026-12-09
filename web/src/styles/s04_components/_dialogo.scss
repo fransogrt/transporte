@@ -1,0 +1,11 @@
+.c-dialogo__cabecera > button > mat-icon {
+  // El marco docente usa la ligadura «close». La cruz también se ve sin una fuente de iconos.
+  font-size: 0;
+  display: grid;
+  place-items: center;
+
+  &::before {
+    content: '×';
+    font: 1.5rem/1 system-ui, sans-serif;
+  }
+}

@@ -14,7 +14,7 @@ description: Decisiones vigentes sobre Angular, la estructura docente y los diá
 ## ADR-02 · La estructura de carpetas sigue la referencia del curso
 
 **Contexto:** La especificación unificada incluye un árbol ilustrativo de Angular y el curso establece una estructura común para sus proyectos.
-**Decisión:** Adoptar como obligatoria la [estructura de carpetas del curso](https://logongas.es/doku.php?id=clase:daw:diw:angular-estructura-carpetas) bajo `front/`, con sus convenciones de nombres y dependencias.
+**Decisión:** Adoptar como obligatoria la [estructura de carpetas del curso](https://logongas.es/doku.php?id=clase:daw:diw:angular-estructura-carpetas) bajo `web/`, con sus convenciones de nombres y dependencias.
 **Alternativas descartadas:** Adoptar el árbol ilustrativo de la especificación, que agrupa servicios HTTP y modelos de seguimiento dentro de la funcionalidad.
 **Consecuencias:** La [arquitectura](arquitectura.md) fija la ubicación de cada pieza. El [mapa de seguimiento](mapa-de-seguimiento.md) aplica esta misma estructura.
 
