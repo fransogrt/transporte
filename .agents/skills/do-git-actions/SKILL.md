@@ -71,7 +71,7 @@ Antes de crear o actualizar un issue o una PR, consulta las labels existentes de
 
 - Presenta las labels propuestas y una justificación breve en el plan de la operación. Si ninguna encaja, indica «sin labels pertinentes» y explica por qué; no omitas el análisis.
 - Para una PR, revisa también las labels del issue relacionado, pero no las copies automáticamente: contrástalas con los cambios reales.
-- Incluye las labels elegidas en la operación aprobada cuando el script lo permita. Si no las admite (por ejemplo, `issue-finish` actualmente), informa de esa limitación y deja la aplicación de etiquetas explícitamente pendiente; no afirmes que se añadirán ni eludas el flujo de aprobación.
+- Incluye las labels elegidas mediante `--label <nombre>` repetido en `issue-create` o `issue-finish`. Este último las aplica al crear la PR o añade solo las que faltan a una existente. El plan registra la PR y sus etiquetas actuales; un cambio requiere replanificar.
 - Conserva las etiquetas existentes salvo autorización para retirarlas. Si falta una etiqueta apropiada, propón su nombre y propósito sin crearla automáticamente.
 - Después de ejecutar, consulta las labels del issue o la PR y comprueba que las aprobadas se hayan aplicado. Informa de cualquier diferencia.
 

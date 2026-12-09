@@ -19,6 +19,10 @@ python3 .agents/skills/do-git-actions/scripts/git_flow.py branch-start --slug ca
 
 Si cambió HEAD, el worktree o la información remota, la aprobación caduca y hay que planificar otra vez. Para `commit`, proporciona un JSON conforme a `assets/commit-plan.schema.json`. `issue-create` acepta varias `--label` (solo labels existentes), `--parent N` y varios `--blocked-by N`. Se planifica cada issue por separado, con aprobación concreta antes de crearlo; al reintentar después de un fallo parcial, reutiliza por título y contenido y completa las relaciones faltantes. Si hay más de 1000 issues o labels, se bloquea por falta de certeza. `issue-start N` crea o reutiliza una rama; usa `--slug` para una rama nueva si el título es demasiado largo. Necesita una versión de `gh` con soporte para `issue develop --worktree` y `issue create --parent/--blocked-by`. Para crear PR, `issue-finish N --pr-body "..."` requiere una descripción basada en hechos verificados. `issue-finish N --merge` solo fusiona una PR ya existente y aprobada. `publish --phase release --release-body "..."` y `publish --phase main --release-body "..."` son operaciones separadas. Un error parcial devuelve código 4 y conserva lo realizado para replanificar sin repetirlo.
 
+### Etiquetas de PR
+
+`issue-finish N --label bug --label documentation` aplica labels existentes a una PR nueva o existente. El plan valida el catálogo, registra las labels actuales y calcula las faltantes. Al crear usa `--label`; al actualizar usa `--add-label`, sin retirar las existentes. Comprueba el conjunto final antes de cualquier merge. Si falla después del push o de modificar la PR, devuelve `PARTIAL`: replanificar completa las etiquetas pendientes sin duplicar la PR.
+
 ### Reutilizar una rama
 
 `issue-start N --branch feature/existente` selecciona una rama local o remota existente. Sin `--branch`, selecciona la rama de trabajo actual; desde una rama permanente busca una única rama numerada del issue antes de crear otra. Si hay varias, solicita selección explícita. Reutiliza la ruta del worktree registrado, incluso fuera de la ubicación convencional. Bloquea un destino sucio u ocupado.

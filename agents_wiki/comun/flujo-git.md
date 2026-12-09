@@ -21,3 +21,5 @@ Antes de integrar se comprueban el SHA actual, los checks exigidos por el rulese
 Las ramas existentes sin vínculo nativo pueden publicarse con una PR que incluya `Fixes #N`; no se afirma que la rama esté vinculada en Development. La relación de cierre de la PR se comprueba en GitHub al publicarla y antes de limpiar la rama integrada. Una PR existente sin relación verificable requiere corregirla y replanificar.
 
 Las operaciones y sus argumentos viven en la skill `do-git-actions`. Esta página describe el procedimiento vigente, sin duplicar la implementación de los scripts.
+
+La selección de etiquetas se analiza para issues y PR según su objetivo y cambios reales. El flujo de publicación permite añadir etiquetas existentes al crear una PR o actualizarla, sin retirar las anteriores. El plan incluye la identidad de la PR y sus etiquetas actuales; los cambios invalidan la aprobación. Tras publicar comprueba que las etiquetas solicitadas y las previas siguen presentes antes de permitir el merge. Este comportamiento se implementa en `.agents/skills/do-git-actions/scripts/git_flow.py`.

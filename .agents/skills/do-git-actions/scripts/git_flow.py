@@ -189,6 +189,28 @@ def linked_branch(cwd: Path, issue: int, name: str) -> bool:
     return False
 
 
+def label_names(items) -> list[str]:
+    if not isinstance(items, list) or any(
+        not isinstance(item, dict) or not isinstance(item.get("name"), str) or not item["name"]
+        for item in items
+    ):
+        raise Blocked("Etiquetas no verificables")
+    return sorted({item["name"] for item in items})
+
+
+def requested_labels(cwd: Path, values) -> list[str]:
+    requested = [values] if isinstance(values, str) else list(values or [])
+    if len(set(requested)) != len(requested):
+        raise Blocked("Etiquetas repetidas")
+    if requested:
+        catalog = gh_json(cwd, "label", "list", "--repo", f"{OWNER}/{REPO}",
+                          "--limit", "1000", "--json", "name")
+        names = label_names(catalog)
+        if len(catalog) >= 1000 or not set(requested) <= set(names):
+            raise Blocked("Etiqueta inexistente o listado incompleto")
+    return sorted(requested)
+
+
 def check_issue_branch(name: str, issue: int) -> None:
     require_work_branch(name)
     numbered = re.match(r"[^/]+/(\d+)-", name)
@@ -309,15 +331,7 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
             raise Blocked("issue-create requiere --title y --body")
         project_info = project(cwd)
         project_option(cwd, project_info, "Todo")
-        labels_requested = args.label or []
-        if isinstance(labels_requested, str):
-            labels_requested = [labels_requested]
-        if len(set(labels_requested)) != len(labels_requested):
-            raise Blocked("Etiquetas repetidas")
-        if labels_requested:
-            labels = gh_json(cwd, "label", "list", "--repo", f"{OWNER}/{REPO}", "--limit", "1000", "--json", "name")
-            if len(labels) >= 1000 or not set(labels_requested) <= {label.get("name") for label in labels}:
-                raise Blocked("Etiqueta inexistente o listado incompleto")
+        labels_requested = requested_labels(cwd, args.label)
         parent = issue_number(args.parent) if args.parent else None
         blockers = [issue_number(value) for value in (args.blocked_by or [])]
         if len(blockers) != len(set(blockers)):
@@ -389,6 +403,7 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
         issue = issue_number(args.number)
         check_issue_branch(current, issue)
         clean(cwd)
+        labels_requested = requested_labels(cwd, args.label)
         info = gh_json(cwd, "issue", "view", str(issue), "--repo", f"{OWNER}/{REPO}",
                        "--json", "url,state")
         if info.get("state") != "OPEN":
@@ -396,9 +411,11 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
         existing = prs(cwd, current, "develop")
         if len(existing) > 1:
             raise Blocked("PR duplicada")
+        current_labels = []
         if existing:
             links = gh_json(cwd, "pr", "view", str(existing[0]["number"]), "--repo", f"{OWNER}/{REPO}",
-                            "--json", "closingIssuesReferences")
+                            "--json", "closingIssuesReferences,labels")
+            current_labels = label_names(links.get("labels"))
             if not any(item.get("url") == info["url"] for item in links.get("closingIssuesReferences", [])):
                 raise Blocked("PR existente sin vínculo verificado al issue; añadir Fixes y replanificar")
         if not existing and not args.pr_body:
@@ -408,12 +425,19 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
             if not existing:
                 raise Blocked("Primero debe existir la PR y completarse la revisión")
             merge_gate(cwd, existing[0]["number"], existing[0]["headRefOid"], "develop")
+        missing_labels = sorted(set(labels_requested) - set(current_labels))
         data.update(issue=issue, remoteSha=remote_sha(cwd, "develop"),
+                    prNumber=existing[0]["number"] if existing else None,
+                    labels=labels_requested, prLabels=current_labels, missingLabels=missing_labels,
                     prHeadSha=existing[0]["headRefOid"] if existing else None,
                     commands=["git push origin HEAD", "gh pr create si no existe"],
                     githubEffects=["Publica rama de trabajo", "PR hacia develop"],
                     affectedBranches=[current, "develop"],
                     recovery="Relanzar y reutilizar la PR existente")
+        if labels_requested:
+            data["commands"].append("gh pr edit --add-label <faltantes>" if existing
+                                    else "gh pr create incluye --label <seleccionadas>")
+            data["githubEffects"].append("Labels de PR: " + ", ".join(labels_requested))
         data["prBodyDigest"] = hashlib.sha256((args.pr_body or "").encode()).hexdigest()
         if args.merge:
             data["commands"].append("gh pr merge --squash tras gates")
@@ -620,20 +644,37 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
                 raise Blocked("PR duplicada")
             if current_prs:
                 number = current_prs[0]["number"]
+                if number != data.get("prNumber"):
+                    raise Blocked("PR cambió después del plan; replanificar")
+                if data.get("missingLabels"):
+                    call = ["pr", "edit", str(number), "--repo", f"{OWNER}/{REPO}"]
+                    for label in data["missingLabels"]:
+                        call.extend(["--add-label", label])
+                    gh(cwd, *call)
+                    actions.append("labels de PR añadidas")
             else:
+                if data.get("prNumber") is not None:
+                    raise Blocked("PR aprobada ya no está abierta; replanificar")
                 body = f"{args.pr_body.strip()}\n\nFixes #{data['issue']}\n"
-                gh(cwd, "pr", "create", "--repo", f"{OWNER}/{REPO}", "--head", name,
-                   "--base", "develop", "--title", name.replace("/", ": ", 1), "--body", body)
+                call = ["pr", "create", "--repo", f"{OWNER}/{REPO}", "--head", name,
+                        "--base", "develop", "--title", name.replace("/", ": ", 1), "--body", body]
+                for label in data.get("labels", []):
+                    call.extend(["--label", label])
+                gh(cwd, *call)
                 actions.append("PR creada")
                 current_prs = prs(cwd, name, "develop")
                 if len(current_prs) != 1:
                     raise Blocked("PR creada pero no verificable")
                 number = current_prs[0]["number"]
             links = gh_json(cwd, "pr", "view", str(number), "--repo", f"{OWNER}/{REPO}",
-                            "--json", "closingIssuesReferences")
+                            "--json", "closingIssuesReferences,labels")
             issue_url = f"https://github.com/{OWNER}/{REPO}/issues/{data['issue']}"
             if not any(item.get("url") == issue_url for item in links.get("closingIssuesReferences", [])):
                 raise Blocked("Vínculo de la PR al issue no verificable")
+            expected_labels = set(data.get("prLabels", [])) | set(data.get("labels", []))
+            if not expected_labels <= set(label_names(links.get("labels"))):
+                raise Blocked("Labels de PR no verificadas; replanificar para completar las pendientes")
+            validation_results.append({"name": "pr-labels", "status": "PASS"})
             data["nextStep"] = f"review {number}"
             if args.merge:
                 merge_gate(cwd, number, sha(cwd), "develop")

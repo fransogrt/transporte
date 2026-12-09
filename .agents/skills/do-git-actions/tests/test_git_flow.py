@@ -138,7 +138,7 @@ class GitFlowTests(unittest.TestCase):
         self.assertEqual(data["status"], "PENDING")
         self.assertEqual(data["parent"], 10)
         self.assertEqual(data["blockedBy"], [11])
-        self.assertEqual(data["labels"], ["enhancement", "backend"])
+        self.assertEqual(data["labels"], ["backend", "enhancement"])
         mutation.assert_not_called()
 
     def test_issue_create_rejects_unknown_label_and_closed_parent(self):
@@ -354,7 +354,7 @@ class GitFlowTests(unittest.TestCase):
              patch.object(flow, "prs", return_value=[{"number": 44}]), \
              patch.object(flow, "gh_json", side_effect=[
                  {"state": "OPEN", "url": "https://github.com/fransogrt/transporte/issues/12"},
-                 {"closingIssuesReferences": []}]):
+                 {"closingIssuesReferences": [], "labels": []}]):
             with self.assertRaisesRegex(common.Blocked, "sin vínculo"):
                 flow.plan("issue-finish", self.repo, args(number="12"))
 
@@ -374,6 +374,93 @@ class GitFlowTests(unittest.TestCase):
         for value in ("0", "-2", "abc", "12x"):
             with self.assertRaises(common.Blocked):
                 common.issue_number(value)
+
+    def test_pr_label_validation_and_parser(self):
+        parsed = flow.make_parser().parse_args(["issue-finish", "12", "--label", "bug",
+                                               "--label", "documentation"])
+        self.assertEqual(parsed.label, ["bug", "documentation"])
+        for values, catalog, message in (
+            (["bug", "bug"], [], "repetidas"),
+            (["unknown"], [{"name": "bug"}], "inexistente"),
+            (["bug"], [{"name": "bug"}] * 1000, "incompleto"),
+            (["bug"], {"name": "bug"}, "no verificables"),
+        ):
+            with patch.object(flow, "gh_json", return_value=catalog):
+                with self.assertRaisesRegex(common.Blocked, message):
+                    flow.requested_labels(self.repo, values)
+
+    def test_pr_labels_plan_revalidates_current_labels_and_pr_identity(self):
+        self.git("switch", "-c", "feature/example")
+        labels = ["documentation", "bug"]
+        pr = {"number": 44, "headRefOid": self.git("rev-parse", "HEAD")}
+        def fake_json(cwd, *parts):
+            if parts[:2] == ("label", "list"):
+                return [{"name": "bug"}, {"name": "documentation"}]
+            if parts[:2] == ("issue", "view"):
+                return {"state": "OPEN", "url": "https://github.com/fransogrt/transporte/issues/12"}
+            return {"labels": [{"name": name} for name in labels], "closingIssuesReferences": [
+                {"url": "https://github.com/fransogrt/transporte/issues/12"}]}
+        options = args(number="12", label=["bug"])
+        with patch.object(flow, "gh_json", side_effect=fake_json), \
+             patch.object(flow, "prs", side_effect=lambda *a: [pr.copy()]), \
+             patch.object(flow, "remote_sha", return_value="sha"):
+            data = flow.plan("issue-finish", self.repo, options)
+            labels.reverse()
+            self.assertEqual(data["approvalId"], flow.plan("issue-finish", self.repo, options)["approvalId"])
+            labels.remove("bug")
+            with self.assertRaisesRegex(common.Blocked, "Precondiciones"):
+                flow.execute(data, self.repo, options)
+            labels.append("bug")
+            pr["number"] = 45
+            with self.assertRaisesRegex(common.Blocked, "Precondiciones"):
+                flow.execute(data, self.repo, options)
+
+    def test_pr_labels_create_update_retry_and_verification(self):
+        self.git("switch", "-c", "feature/example")
+        original_git = flow.git
+        def fake_git(cwd, *parts):
+            return "" if parts[:1] == ("push",) else original_git(cwd, *parts)
+        for existing, missing, final, fail in (
+            (False, ["bug"], ["bug"], False),
+            (True, ["bug"], ["documentation", "bug"], False),
+            (True, [], ["documentation", "bug"], False),
+            (True, ["bug"], ["documentation"], True),
+            (True, ["bug"], ["bug"], True),
+        ):
+            with self.subTest(existing=existing, missing=missing, final=final):
+                data = flow.result("issue-finish", self.repo, "PENDING", approvalId="approved",
+                                   issue=12, remoteSha="sha", prHeadSha=None,
+                                   prNumber=44 if existing else None,
+                                   labels=["bug"], prLabels=["documentation"] if existing else [],
+                                   missingLabels=missing)
+                response = {"labels": [{"name": name} for name in final],
+                            "closingIssuesReferences": [{"url": "https://github.com/fransogrt/transporte/issues/12"}]}
+                with patch.object(flow, "plan", return_value=data), \
+                     patch.object(flow, "remote_sha", return_value="sha"), \
+                     patch.object(flow, "git", side_effect=fake_git), \
+                     patch.object(flow, "prs", side_effect=[[{"number": 44}]] if existing
+                                  else [[], [{"number": 44}]]), \
+                     patch.object(flow, "gh_json", return_value=response), \
+                     patch.object(flow, "merge_gate") as merge, \
+                     patch.object(flow, "gh") as mutation:
+                    options = args(number="12", pr_body="Verified", label=["bug"], merge=fail)
+                    if fail:
+                        with self.assertRaises(common.Blocked) as caught:
+                            flow.execute(data, self.repo, options)
+                        self.assertTrue(caught.exception.partial)
+                        merge.assert_not_called()
+                    else:
+                        self.assertEqual(flow.execute(data, self.repo, options)["status"], "PASS")
+                    if not existing:
+                        command = mutation.call_args.args
+                        self.assertIn("Fixes #12", command[command.index("--body") + 1])
+                        self.assertEqual(command[-2:], ("--label", "bug"))
+                    elif missing:
+                        self.assertEqual(mutation.call_args.args[1:],
+                                         ("pr", "edit", "44", "--repo", "fransogrt/transporte",
+                                          "--add-label", "bug"))
+                    else:
+                        mutation.assert_not_called()
 
     def test_commit_plan_rejects_duplicate_file(self):
         self.git("switch", "-c", "feature/example")
@@ -536,7 +623,7 @@ class GitFlowTests(unittest.TestCase):
              patch.object(flow, "remote_sha", return_value="sha"), \
              patch.object(flow, "git", side_effect=fake_git), \
              patch.object(flow, "prs", side_effect=[[], [{"number": 44}]]), \
-             patch.object(flow, "gh_json", return_value={"closingIssuesReferences": [
+             patch.object(flow, "gh_json", return_value={"labels": [], "closingIssuesReferences": [
                  {"url": "https://github.com/fransogrt/transporte/issues/12"}]}), \
              patch.object(flow, "gh") as gh_mock:
             outcome = flow.execute(data, self.repo, args(number="12", pr_body="Verified tests"))
