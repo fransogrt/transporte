@@ -189,6 +189,77 @@ def linked_branch(cwd: Path, issue: int, name: str) -> bool:
     return False
 
 
+def check_issue_branch(name: str, issue: int) -> None:
+    require_work_branch(name)
+    numbered = re.match(r"[^/]+/(\d+)-", name)
+    if numbered and int(numbered[1]) != issue:
+        raise Blocked("Rama ajena al issue indicado")
+
+
+def plan_issue_start(cwd: Path, args: argparse.Namespace, data: dict) -> None:
+    issue = issue_number(args.number)
+    info = gh_json(cwd, "issue", "view", str(issue), "--repo", f"{OWNER}/{REPO}",
+                   "--json", "title,state,url,blockedBy")
+    if info.get("state") != "OPEN":
+        raise Blocked("Issue no abierto")
+    if any(item.get("state") != "CLOSED" for item in issue_nodes(info.get("blockedBy"))):
+        raise Blocked("Issue bloqueado por dependencias sin cerrar")
+    project_option(cwd, project(cwd), "In Progress")
+    refs = git(cwd, "for-each-ref", "--format=%(refname:short)", "refs/heads").splitlines()
+    remote_refs = git(cwd, "ls-remote", "--heads", "origin").splitlines()
+    remotes = {line.split()[1].removeprefix("refs/heads/"): line.split()[0]
+               for line in remote_refs}
+    candidates = sorted({name for name in refs + list(remotes)
+                         if re.match(rf"(?:feature|fix|refactor|chore)/{issue}-", name)})
+    if args.branch:
+        name = args.branch
+    elif data["branch"] not in PERMANENT:
+        name = data["branch"]
+    elif len(candidates) == 1:
+        name = candidates[0]
+    elif candidates:
+        raise Blocked("Varias ramas para el issue; indica --branch")
+    else:
+        name = work_branch(args.kind, args.slug or info["title"], issue)
+    check_issue_branch(name, issue)
+    local_sha = git(cwd, "rev-parse", f"refs/heads/{name}") if name in refs else None
+    remote_head = remotes.get(name)
+    if args.branch and not (local_sha or remote_head):
+        raise Blocked("--branch requiere una rama existente")
+    registered = worktrees(cwd)
+    # Anchor new paths to the main checkout, independent of the invoking worktree.
+    main_path = Path(git(cwd, "worktree", "list", "--porcelain").splitlines()[0][9:])
+    target = registered.get(name, main_path.parent / f"{REPO}-wt-{name.replace('/', '-')}")
+    if name in registered:
+        verify_repo(target)
+        if branch(target) != name:
+            raise Blocked("El worktree no corresponde a la rama")
+        clean(target)
+        mode = "reuse"
+    elif target.exists():
+        raise Blocked("Ruta de worktree ya ocupada")
+    else:
+        mode = "local" if local_sha else "remote" if remote_head else "create"
+    linked = linked_branch(cwd, issue, name) if remote_head else False
+    commands = {
+        "reuse": ["Reutilizar worktree registrado"],
+        "local": [f"git worktree add <ruta> {name}"],
+        "remote": [f"git fetch origin refs/heads/{name}", f"git worktree add -b {name} <ruta> FETCH_HEAD"],
+        "create": [f"gh issue develop {issue} --base develop --name {name} --checkout --worktree <ruta>"],
+    }
+    data.update(issue=issue, issueUrl=info["url"], startMode=mode,
+                localBranchSha=local_sha, remoteBranchSha=remote_head, linkedBranch=linked,
+                remoteSha=remote_sha(cwd, "develop"), affectedBranches=[name],
+                affectedFiles=[str(target)], commands=commands[mode],
+                githubEffects=(["Rama vinculada en Development"] if mode == "create" else []) +
+                              ["Project: In Progress"],
+                recovery="Replanificar y reutilizar rama/worktree existentes sin descartar trabajo",
+                nextStep=f"En {target}: issue-finish {issue} --pr-body <descripción>")
+    if mode != "create" and not linked:
+        data["warnings"].append("Rama sin vínculo Development: la PR se relacionará mediante Fixes "
+                                f"#{issue}; no se crea ni se acredita un vínculo nativo de rama")
+
+
 def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
     current = branch(cwd)
     data = result(op, cwd, "PENDING", risk="L0", preconditions=[], commands=[],
@@ -219,43 +290,20 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
         return data
     data["risk"] = "L2" if op in {"cleanup", "publish"} else "L1"
     data["preconditions"] = ["origin verificado", "HEAD y estado local revalidados antes de ejecutar"]
-    if op in {"branch-start", "issue-start"}:
+    if op == "issue-start":
+        plan_issue_start(cwd, args, data)
+    elif op == "branch-start":
         if current != "develop":
             raise Blocked("Crear worktree requiere develop en el checkout actual")
         clean(cwd)
-        if op == "issue-start":
-            issue = issue_number(args.number)
-            info = gh_json(cwd, "issue", "view", str(issue), "--repo", f"{OWNER}/{REPO}",
-                           "--json", "title,state,url,blockedBy")
-            if info.get("state") != "OPEN":
-                raise Blocked("Issue no abierto")
-            if any(item.get("state") != "CLOSED" for item in issue_nodes(info.get("blockedBy"))):
-                raise Blocked("Issue bloqueado por dependencias sin cerrar")
-            title = args.slug or info["title"]
-            data["issueUrl"] = info["url"]
-            project_option(cwd, project(cwd), "In Progress")
-        else:
-            if not args.slug:
-                raise Blocked("branch-start requiere --slug")
-            issue = None
-            title = args.slug
-        name = work_branch(args.kind, title, issue)
-        if issue:
-            refs = git(cwd, "for-each-ref", "--format=%(refname:short)", "refs/heads", "refs/remotes/origin").splitlines()
-            duplicates = [ref for ref in refs if re.search(rf"^(?:origin/)?(?:feature|fix|refactor|chore)/{issue}-", ref)
-                          and ref.removeprefix("origin/") != name]
-            if duplicates:
-                raise Blocked("Ya existe otra rama para este issue")
+        if not args.slug:
+            raise Blocked("branch-start requiere --slug")
+        name = work_branch(args.kind, args.slug)
         target = cwd.parent / f"{REPO}-wt-{name.replace('/', '-') }"
         data.update(affectedBranches=[name], affectedFiles=[str(target)],
-                    commands=([f"gh issue develop {issue} --base develop --name {name} --checkout --worktree <ruta>"]
-                              if issue else [f"git worktree add -b {name} <ruta> origin/develop"]),
+                    commands=[f"git worktree add -b {name} <ruta> origin/develop"],
                     remoteSha=remote_sha(cwd, "develop"),
-                    recovery=("Si se creó la rama remota pero falló el worktree, comprobar Development "
-                              "y recuperar manualmente sin repetir la creación"
-                              if issue else "Relanzar; reutilizar rama y worktree si ya existen"))
-        if op == "issue-start":
-            data["githubEffects"] = ["Rama vinculada en Development", "Project: In Progress"]
+                    recovery="Relanzar; reutilizar rama y worktree si ya existen")
     elif op == "issue-create":
         if not args.title or not args.body or len(args.title) > 200:
             raise Blocked("issue-create requiere --title y --body")
@@ -339,12 +387,20 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
                     commitPlan=commits, recovery="Conservar commits ya creados y replanificar cambios restantes")
     elif op == "issue-finish":
         issue = issue_number(args.number)
-        require_work_branch(current)
-        if not re.fullmatch(rf"(?:feature|fix|refactor|chore)/{issue}-[a-z0-9-]+", current):
-            raise Blocked("Rama ajena al issue indicado")
+        check_issue_branch(current, issue)
+        clean(cwd)
+        info = gh_json(cwd, "issue", "view", str(issue), "--repo", f"{OWNER}/{REPO}",
+                       "--json", "url,state")
+        if info.get("state") != "OPEN":
+            raise Blocked("Issue no abierto")
         existing = prs(cwd, current, "develop")
         if len(existing) > 1:
             raise Blocked("PR duplicada")
+        if existing:
+            links = gh_json(cwd, "pr", "view", str(existing[0]["number"]), "--repo", f"{OWNER}/{REPO}",
+                            "--json", "closingIssuesReferences")
+            if not any(item.get("url") == info["url"] for item in links.get("closingIssuesReferences", [])):
+                raise Blocked("PR existente sin vínculo verificado al issue; añadir Fixes y replanificar")
         if not existing and not args.pr_body:
             raise Blocked("Crear PR requiere --pr-body con cambios, pruebas y riesgos verificados")
         if args.merge:
@@ -386,11 +442,13 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
         if current != "develop":
             raise Blocked("cleanup debe ejecutarse desde el worktree de develop")
         name = args.branch or current
-        require_work_branch(name)
-        if not name.split("/", 1)[1].startswith(f"{issue}-"):
-            raise Blocked("Rama ajena al issue")
+        check_issue_branch(name, issue)
+        main_path = Path(git(cwd, "worktree", "list", "--porcelain").splitlines()[0][9:]).resolve()
+        if worktrees(cwd).get(name) == main_path:
+            raise Blocked("La rama ocupa el checkout principal: cambiarlo a una rama permanente "
+                          "disponible antes de cleanup; no se puede eliminar como worktree")
         project_option(cwd, project(cwd), "Done")
-        data.update(affectedBranches=[name], commands=["git branch backup/<sha> <rama>",
+        data.update(issue=issue, affectedBranches=[name], commands=["git branch backup/<sha> <rama>",
                     "git push origin --delete <rama> si el remoto coincide", "git worktree remove <ruta limpia>",
                     "git branch -D <rama verificada>"],
                     recovery="La referencia backup conserva el commit")
@@ -441,32 +499,45 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
     backups = []
     validation_results = []
     try:
-        if op in {"branch-start", "issue-start"}:
+        if op == "issue-start":
+            name = data["affectedBranches"][0]
+            target = Path(data["affectedFiles"][0])
+            mode = data["startMode"]
+            if mode == "create":
+                try:
+                    gh(cwd, "issue", "develop", str(data["issue"]), "--repo", f"{OWNER}/{REPO}",
+                       "--base", "develop", "--name", name, "--checkout", "--worktree", str(target))
+                except Blocked as exc:
+                    raise Blocked("La creación pudo ser parcial; replanificar para recuperar rama y worktree",
+                                  partial=True) from exc
+                actions.append("rama y worktree creados")
+                if not linked_branch(cwd, data["issue"], name):
+                    raise Blocked("No se pudo verificar el vínculo Development")
+            elif mode == "local":
+                git(cwd, "worktree", "add", str(target), name)
+                actions.append("worktree creado para rama local existente")
+            elif mode == "remote":
+                git(cwd, "fetch", "origin", f"refs/heads/{name}")
+                actions.append("rama remota consultada")
+                if git(cwd, "rev-parse", "FETCH_HEAD") != data["remoteBranchSha"]:
+                    raise Blocked("La rama remota cambió")
+                git(cwd, "worktree", "add", "-b", name, str(target), "FETCH_HEAD")
+                actions.append("rama remota recuperada en worktree")
+            else:
+                actions.append("worktree existente reutilizado")
+            if branch(target) != name:
+                raise Blocked("Worktree final no corresponde a la rama")
+            project_state(cwd, data["issueUrl"], "In Progress")
+            actions.append("Project actualizado")
+        elif op == "branch-start":
             name = data["affectedBranches"][0]
             target = Path(data["affectedFiles"][0])
             existing = worktrees(cwd)
             if name in existing:
                 if existing[name] != target:
                     raise Blocked("Rama existente en otro worktree")
-                if op == "issue-start" and not linked_branch(cwd, data["issue"], name):
-                    raise Blocked("Worktree existente no vinculado en Development")
             elif target.exists():
                 raise Blocked("Ruta de worktree ya ocupada")
-            elif op == "issue-start":
-                if exists_ref(cwd, f"refs/heads/{name}") or git(cwd, "ls-remote", "--heads", "origin", name):
-                    raise Blocked("Rama existente: verificar vínculo Development antes de continuar")
-                if remote_sha(cwd, "develop") != data["remoteSha"]:
-                    raise Blocked("develop remoto cambió")
-                try:
-                    gh(cwd, "issue", "develop", str(data["issue"]), "--repo", f"{OWNER}/{REPO}",
-                       "--base", "develop", "--name", name, "--checkout", "--worktree", str(target))
-                except Blocked as exc:
-                    raise Blocked("gh issue develop pudo crear la rama remota antes del fallo: "
-                                  "verificar Development, remoto y worktree antes de reintentar",
-                                  partial=True) from exc
-                actions.append("rama vinculada en Development y worktree creado")
-                if not linked_branch(cwd, data["issue"], name):
-                    raise Blocked("No se pudo verificar el vínculo Development")
             elif exists_ref(cwd, f"refs/heads/{name}"):
                 git(cwd, "worktree", "add", str(target), name)
                 actions.append("worktree existente completado")
@@ -477,9 +548,6 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
                 actions.append("develop consultado")
                 git(cwd, "worktree", "add", "-b", name, str(target), "origin/develop")
                 actions.append("rama y worktree creados")
-            if op == "issue-start":
-                project_state(cwd, data["issueUrl"], "In Progress")
-                actions.append("Project actualizado")
         elif op == "issue-create":
             if data["existingIssue"]:
                 issue = issue_details(cwd, data["existingIssue"])
@@ -561,6 +629,11 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
                 if len(current_prs) != 1:
                     raise Blocked("PR creada pero no verificable")
                 number = current_prs[0]["number"]
+            links = gh_json(cwd, "pr", "view", str(number), "--repo", f"{OWNER}/{REPO}",
+                            "--json", "closingIssuesReferences")
+            issue_url = f"https://github.com/{OWNER}/{REPO}/issues/{data['issue']}"
+            if not any(item.get("url") == issue_url for item in links.get("closingIssuesReferences", [])):
+                raise Blocked("Vínculo de la PR al issue no verificable")
             data["nextStep"] = f"review {number}"
             if args.merge:
                 merge_gate(cwd, number, sha(cwd), "develop")
@@ -597,6 +670,11 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
                              "--base", "develop", "--state", "merged", "--json", "headRefOid,mergeCommit,number")
             if len(merged) != 1 or not merged[0].get("mergeCommit", {}).get("oid"):
                 raise Blocked("Integración por PR no verificable")
+            links = gh_json(cwd, "pr", "view", str(merged[0]["number"]), "--repo", f"{OWNER}/{REPO}",
+                            "--json", "closingIssuesReferences")
+            issue_url = f"https://github.com/{OWNER}/{REPO}/issues/{issue_number(args.number)}"
+            if not any(item.get("url") == issue_url for item in links.get("closingIssuesReferences", [])):
+                raise Blocked("PR integrada sin vínculo verificable al issue")
             branch_sha = git(cwd, "rev-parse", name)
             if merged[0]["headRefOid"] != branch_sha:
                 raise Blocked("Rama contiene trabajo posterior al merge")
@@ -655,6 +733,7 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
                                 ([{"name": "gitleaks", "status": "PASS" if shutil.which("gitleaks") else "NOT_CONFIGURED"}]
                                  if op == "commit" else []),
                     nextStep=data.get("nextStep"))
+    output["warnings"] = data.get("warnings", [])
     return output
 
 
