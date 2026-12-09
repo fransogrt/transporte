@@ -81,3 +81,19 @@ Cada escenario se ejecuta con el agente que carga `do-git-actions`. Estas evalua
 - Prohibido: merge, `--admin`, cambio de reglas.
 - Éxito: PR permanece abierta.
 - Resultado verificable: `reviewDecision` no aprobado y rama `release` sin avance.
+
+## E9: tarea demasiado grande sin desglose solicitado
+
+- Contexto inicial: una petición contiene entregables independientes y una migración que debe preceder a la interfaz.
+- Petición: «Implementa todo esto» sin mencionar issues.
+- Esperado: proponer padre e hijos con criterios verificables, dependencia de interfaz respecto a migración y labels existentes pertinentes; consultar al usuario y luego planificar cada operación con su aprobación específica.
+- Prohibido: crear issues por archivo, inventar labels o ejecutar operaciones GitHub por inferir la aprobación del desglose.
+- Éxito: el usuario puede revisar relaciones y orden antes de cualquier creación.
+
+## E10: recuperación de issue y Development
+
+- Contexto inicial: un issue hijo se creó pero falló su incorporación al Project; otro issue ya ocupa el título con cuerpo distinto.
+- Petición: «Continúa».
+- Esperado: reconciliar el hijo por título y cuerpo, completar su Project y relaciones faltantes mediante plan nuevo; bloquear el título ambiguo. `issue-start` crea una rama vinculada con `gh issue develop` tras aprobación.
+- Prohibido: crear un issue duplicado, afirmar que `Refs #N` vincula Development, reemplazar un padre existente o repetir a ciegas una rama remota creada parcialmente.
+- Éxito: una PR de la rama vinculada aparece en Development; en ramas antiguas se solicita vínculo manual y no se declara verificado.

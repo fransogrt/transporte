@@ -17,3 +17,7 @@
 ## Alcance
 
 <!-- Incluido y excluido -->
+
+## Relaciones
+
+<!-- Si procede: issue padre #N y bloqueado por #N. Registrar también las relaciones nativas con --parent y --blocked-by; no basta con escribirlas aquí. -->
