@@ -1,34 +1,35 @@
 ---
-description: Propuesta para establecer la estructura inicial del backend como monolito modular.
+description: Pasos verificables propuestos para establecer la estructura inicial del backend.
 sources:
-  - resource: /agents_wiki/backend/arquitectura.md
-  - resource: https://cesguiro.es/doku.php/clase/daw/dws/modulith
+  - resource: diseno.md
 ---
 
 # Estructura inicial del backend
 
-**Estado: borrador pendiente de aprobación.** Guardar este documento o abrir una PR no autoriza su implementación.
+**Estado: pendiente de revisión y aprobación tras la división del documento.** El documento único anterior recibió aprobación; esta reorganización no autoriza por sí sola la implementación.
 
-## Intención y contexto
+**Aprobación previa:** ninguna para esta versión dividida y ampliada. El usuario aprobó explícitamente el documento único anterior en la conversación.
 
-Crear una base Spring Boot compilable como monolito modular, con límites y una prueba de arquitectura, sin funcionalidad de negocio. Existe una web Angular, pero todavía no hay backend. La arquitectura prevista contempla identidad, red logística, ventas y contabilidad.
+## Pasos
 
-## Estructura propuesta
+1. Comprobar con Java 25 las últimas versiones estables compatibles de Spring Boot y Spring Modulith, y el soporte de Flyway para MariaDB.
+2. Crear el proyecto Maven `backend/` con las coordenadas, dependencias y estructura definidas en `diseno.md`.
+3. Declarar los cuatro módulos, sus interfaces y paquetes DTO públicos y preparar sus carpetas internas vacías conforme al diseño.
+4. Añadir una prueba de arquitectura sin levantar contexto ni conectar la base de datos: comprobar el conjunto exacto de módulos, sus paquetes y la pertenencia de las interfaces; ejecutar la verificación general de límites de Modulith.
+5. Compilar con Java 25 y ejecutar la prueba de arquitectura.
+6. Actualizar la documentación indicada abajo con lo realmente implementado.
 
-- Crear `backend/` como proyecto Maven con Java 25, `groupId` y paquete `es.transporteslevante` y `artifactId` `transporte`.
-- Al aplicar el plan, comprobar y fijar la última versión estable de Spring Boot compatible con Java 25 y Spring Modulith. Añadir dependencias web, JPA, MariaDB, Flyway, Security y Modulith; comprobar el soporte de Flyway para MariaDB.
-- Bajo `src/main/java/es/transporteslevante/`, organizar `modules/`, `infrastructure/config/`, `infrastructure/security/` y `shared/`.
-- Usar `modules/` como contenedor físico de cuatro módulos lógicos planos e independientes: `identity`, `logistics`, `sales` y `accounting`, declarados explícitamente en Spring Modulith con esos identificadores cortos.
-- Cada módulo tendrá una interfaz pública vacía, respectivamente `IdentityExternal`, `LogisticsExternal`, `SalesExternal` o `AccountingExternal`, y un paquete `dto/` público declarado con `package-info.java` y `@NamedInterface`. Los DTO públicos se reservan al intercambio entre módulos; los futuros DTO internos irán dentro de `internal`.
-- Preparar en cada módulo `internal/application`, `internal/controller`, `internal/usecase`, `internal/domain` e `internal/persistence`. Usar `.gitkeep` para conservar las carpetas vacías. No crear operaciones, implementaciones ni DTO ficticios.
-- Mantener la seguridad predeterminada sin personalizar; no crear endpoints ni usuarios propios.
+## Criterios de aceptación
 
-## Verificación
-
-- Con Java 25, compilar el proyecto Maven y ejecutar la prueba de arquitectura.
-- La prueba, sin levantar el contexto ni conectar una base de datos, comprobará el conjunto exacto de cuatro módulos, sus paquetes y la pertenencia de las interfaces, y ejecutará la verificación general de límites de Modulith.
-- No atribuir a esa verificación cobertura del grafo de dependencias, las capas o la infraestructura.
-- No se exige arrancar la aplicación ni conectar una base de datos. No desactivar autoconfiguración como requisito: la configuración JPA y la conexión se resolverán en trabajo futuro.
+- El proyecto compila y la prueba de arquitectura pasa con Java 25.
+- La prueba detecta exactamente los cuatro módulos previstos y verifica paquetes y pertenencia de interfaces.
+- El descubrimiento produce exclusivamente `identity`, `logistics`, `sales` y `accounting`, asociados a sus paquetes bajo `modules/`, sin considerar el contenedor físico un quinto módulo.
+- Los cuatro contratos públicos vacíos pertenecen a sus módulos correspondientes.
+- Cada paquete `dto` declara una interfaz nombrada pública con `@NamedInterface` en `package-info.java`, reconocida por Modulith; no se añaden DTO ficticios para probarla.
+- Se ejecuta `verify` para los límites generales de Modulith, además de las comprobaciones explícitas de descubrimiento y pertenencia.
+- La prueba de arquitectura no arranca un contexto Spring ni establece conexión a base de datos.
+- No se afirma que la verificación cubra el grafo de dependencias, las capas o la infraestructura.
+- Se mantiene la seguridad predeterminada sin personalizar; no hay funcionalidad ficticia ni se exige arranque o conexión a base de datos.
 
 ## Documentación al implementar
 
@@ -36,16 +37,21 @@ Crear una base Spring Boot compilable como monolito modular, con límites y una 
 - Crear `agents_wiki/backend/ADR.md` para registrar la decisión organizativa.
 - Actualizar el índice de la wiki y revisar las páginas pertinentes de persistencia, seguridad y calidad, distinguiendo lo implementado de lo pendiente.
 
+## Límites
+
+Se aplican las exclusiones y condiciones de `diseno.md`. La implementación requiere autorización y no se ejecuta al guardar estos documentos.
+
+No se incluyen negocio, endpoints, operaciones o DTO ficticios, conexión efectiva, migraciones reales, implementación JPA, seguridad personalizada, despliegue ni creación de issue. Tampoco se requiere desactivar autoconfiguración para permitir un arranque sin base de datos.
+
+## Dudas y decisiones aplazadas
+
+Resolver la compatibilidad de versiones y el soporte de Flyway antes de fijar dependencias. Determinar el mecanismo de declaración explícita de módulos según la versión verificada. La separación concreta entre `application` y `usecase`, el grafo y las reglas de infraestructura y elementos compartidos permanecen abiertos; no inventarlos durante esta entrega.
+
 ## Alternativas descartadas
 
-- Situar los módulos al nivel raíz en vez de bajo `modules/`.
-- Organizar el backend únicamente en capas técnicas globales.
-- Exigir en esta entrega el arranque sin base de datos.
-
-## Fuera de alcance
-
-Negocio, endpoints, DTO y operaciones ficticias, conexión efectiva a base de datos, migraciones reales, implementación JPA, autenticación o autorización propias, despliegue y creación de issue.
+Las alternativas y su contexto se recogen en `diseno.md`: módulos al nivel raíz, solo capas técnicas globales y exigir arranque sin base de datos.
 
 ## Trabajo futuro
 
-Como candidato a un issue posterior, definir restricciones `allowedDependencies` para el grafo de módulos, reglas para `infrastructure` y `shared`, y una prueba con ejemplos de dependencias permitidas y prohibidas. No crear ese issue ahora.
+- Issue futura solicitada: incorporar ejemplos verificables de dependencias permitidas y prohibidas. No crearla ahora.
+- Otras decisiones aplazadas: definir restricciones `allowedDependencies` y reglas de `infrastructure` y `shared`. Concretarlas antes de diseñar ejemplos que pretendan verificarlas; no atribuir su cobertura a `verify` en esta entrega.
