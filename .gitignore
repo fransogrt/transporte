@@ -3,21 +3,32 @@
 .AppleDouble
 ._*
 .LSOverride
+Thumbs.db
+
+# Local environment and secrets (keep shareable templates)
+.env
+.env.*
+!.env.example
+!.env.*.example
+!.env.template
+!.env.*.template
 
 # IDEs and editors
 # JetBrains: local generated state
-.idea/workspace.xml
-.idea/tasks.xml
-.idea/usage.statistics.xml
-.idea/shelf/
+**/.idea/workspace.xml
+**/.idea/tasks.xml
+**/.idea/usage.statistics.xml
+**/.idea/shelf/
+**/.idea/dataSources.local.xml
+**/.idea/httpRequests/http-client.cookies
+**/.idea/httpRequests/http-client.private.env.json
+**/.idea/httpRequests/http-requests-log.http
 *.iml
 *.ipr
 *.iws
 
-# VS Code: local extension cache
-.vscode/.browse.VC.db
-.vscode/.browse.VC.db.*
-.vscode/ipch/
+# VS Code: local workspace settings and caches
+**/.vscode/
 
 # Python: bytecode, test caches and local environments
 __pycache__/

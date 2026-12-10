@@ -15,7 +15,6 @@ yarn-error.log*
 pnpm-debug.log*
 
 # IDEs and editors
-.idea/
 .project
 .classpath
 .c9/
@@ -23,13 +22,7 @@ pnpm-debug.log*
 .settings/
 *.sublime-workspace
 
-# Visual Studio Code
-.vscode/*
-!.vscode/settings.json
-!.vscode/tasks.json
-!.vscode/launch.json
-!.vscode/extensions.json
-!.vscode/mcp.json
+# Editor history (shared IDE settings are versionable)
 .history/*
 
 # Miscellaneous
