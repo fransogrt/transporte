@@ -1,5 +1,11 @@
 # Instalación y uso
 
+## Inicio de una tarea con el agente
+
+Pedir al agente crear una rama o iniciar una tarea incluye crear o reutilizar su issue, seleccionar labels y ejecutar `issue-start` para preparar la rama vinculada y su worktree antes de editar. No hace falta pedir después la asociación. El agente conserva el número para publicar la PR; si el usuario pide expresamente trabajar sin issue, puede usar `branch-start`.
+
+Esta coordinación pertenece a la skill: la CLI conserva operaciones separadas. Ejecutar `branch-start` directamente no crea una issue. Las ramas existentes se reutilizan sin recrearlas; si carecen de vínculo nativo, su PR se relaciona mediante `Fixes #N` tras aprobar la publicación.
+
 La implementación única está en `.agents/skills/do-git-actions/`. Codex y OpenCode descubren esta ubicación. Claude Code usa el enlace `.claude/skills/do-git-actions` hacia la misma carpeta; el enlace debe conservarse al clonar el repositorio. Los archivos `subagents/` son prompts de la skill y no se registran como agentes nativos automáticamente.
 
 Requisitos: Python 3, Git y GitHub CLI (`gh`) autenticada con acceso al repositorio. Para Projects se necesita permiso suficiente sobre el tablero real. Gitleaks se usa si está instalado; no se instala automáticamente. Para ejecutar la suite con pytest, instala pytest por el procedimiento del proyecto; en este checkout también puede ejecutarse con `python3 -m unittest discover -s .agents/skills/do-git-actions/tests`.
