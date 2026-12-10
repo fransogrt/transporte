@@ -10,4 +10,16 @@ La autorización no se limita al rol: un cliente solo puede consultar o modifica
 
 La regeneración de una clave API invalida la anterior. El cambio de contraseña exige verificar la contraseña actual y los trabajadores no modifican los datos de otros trabajadores.
 
+## Enfoque y conceptos
+
+Según ADR-02 de [Decisiones del backend](ADR.md), el enfoque elegido es Spring Security. No se adopta el contexto propio basado en `ThreadLocal` del ejemplo docente. La configuración de seguridad aún no se considera implementada.
+
+Autenticación identifica a quien hace la petición; autorización decide si puede realizar la operación sobre ese recurso concreto. Tener identidad válida o un rol no sustituye la comprobación de pertenencia del recurso a la empresa.
+
+La identidad pertenece a la petición, no a un campo estático mutable compartido. En un servidor con reutilización de hilos, un `ThreadLocal` pertenece al hilo y puede sobrevivir a una petición si no se limpia. El contexto y su propagación deben gestionarse mediante los mecanismos de seguridad elegidos, considerando también ejecución asíncrona.
+
+Los apuntes de tokens opacos aportan conceptos de caducidad, revocación, almacenamiento de hashes y rotación atómica de refresh tokens. Son conocimiento de referencia, no una selección del mecanismo de autenticación del proyecto. Ningún token, contraseña o clave API debe incorporarse a logs o mensajes de error.
+
+**Referencias de conocimiento:** notas locales `Java - Login con Tokens`, `Java - Hilos en Tomcat` y `Java - Spring Boot`, en `1 - Apuntes/Java/` de la bóveda.
+
 **Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartado 18.

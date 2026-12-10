@@ -10,4 +10,20 @@ Los contratos de cálculo, contratación, cancelación, mensajes y seguridad req
 
 La fuente también propone cobertura, análisis estático, linters, aceptación, seguridad, carga y observabilidad. Cada práctica solo se considera realizada con una evidencia de ejecución; la selección de herramientas y umbrales se concretará al implementar.
 
+## Separar qué demuestra cada prueba
+
+- **Dominio y value objects:** probar invariantes, valores límite y rechazos con objetos reales; sin necesidad de arrancar Spring o una base de datos.
+- **Casos de uso:** comprobar resultados y colaboraciones relevantes mediante contratos, usando dobles cuando permitan aislar otros módulos.
+- **Frontera HTTP:** comprobar deserialización, validación de entrada, códigos de estado y estructura de errores. Una prueba unitaria del dominio no demuestra que la ruta active correctamente la validación.
+- **Arquitectura:** comprobar descubrimiento de módulos, contratos expuestos y restricciones declaradas. `verify()` de Modulith no acredita reglas propias de capas, infraestructura o dependencias que no se hayan configurado.
+- **Integración:** comprobar la colaboración real de los componentes incluidos. Una prueba modular con contexto reducido no equivale automáticamente a una prueba completa de la aplicación.
+
+El manejador compartido de errores puede probar su formato de forma centralizada; las operaciones siguen necesitando evidencia de que producen los errores acordados. Se evita repetir mecánicamente todos los casos internos del dominio en cada prueba HTTP.
+
+## Verificación del contrato OpenAPI
+
+Según ADR-01 de [Decisiones del backend](../backend/ADR.md), la especificación es la fuente de verdad. Validar su sintaxis, revisar compatibilidad entre versiones y comprobar solicitudes y respuestas de la implementación son comprobaciones distintas. Swagger UI no sustituye ninguna de ellas. La herramienta concreta de conformidad sigue sin seleccionarse.
+
+**Referencias de conocimiento:** notas locales `Java - API First`, `Java - Validacion de Entrada`, `Java - Value Objects` y `Java - Monolito Modular y Spring Modulith`. Fuentes docentes: [API First](https://cesguiro.es/doku.php/clase/daw/dws/api_first), [validación](https://cesguiro.es/doku.php/clase/daw/dws/validacion) y [Modulith](https://cesguiro.es/doku.php/clase/daw/dws/modulith).
+
 **Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartado 19.
