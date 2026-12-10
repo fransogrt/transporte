@@ -59,9 +59,20 @@ Ejecuta `status`; combina cambios, reflog, rama y worktrees para inferir hasta t
 
 Para una tarea, incluso si la persona no lo pidió explícitamente, comprueba si el resultado cabe en un entregable verificable y una PR. Propón dividirla si reúne varios resultados desplegables, criterios independientes o dependencias que requieren orden: muestra objetivo, criterios y exclusiones de cada issue, qué issue es padre y qué hijo queda bloqueado por cuál. No fuerces la división por tamaño de texto ni crees un issue por archivo. Enseña primero el desglose completo y pide conformidad; esa conformidad autoriza las operaciones de clase `directa` (crear issues, iniciar su rama y worktree, commitear). Las de clase `explícita` (issue-finish: push y PR) y `reforzada` (cleanup, publish) siguen necesitando su aprobación propia presentada como plan. Si la tarea es una unidad coherente, basta un issue.
 
-**Si el checkout está en `develop` u otra rama permanente y se pide crear una issue**, encadena sin pasos intermedios `issue-create` + `issue-start`: la rama nace de `develop` vía `gh issue develop` con nombre `<tipo>/<slug>` (sin número de issue) y el trabajo ocurre en el worktree creado. En `develop` no se comitea nunca directamente; por eso la issue siempre trae su rama asociada.
+### Issue y rama vinculada por defecto
 
-Para un plan aplicado por `do-plan-aplicar`, propón el slug de la feature y llama a `branch-start` antes de editar si no se acordó crear un issue. El agente trabaja después en el worktree creado. Si tiene issue, usa `issue-start`.
+Cuando el usuario pida iniciar una tarea o crear una rama de trabajo, incluye automáticamente la preparación de su issue y la asociación de la rama. No esperes a que pida por separado «crea una issue» o «vincula la rama».
+
+1. Identifica el entregable y busca una issue existente que corresponda a él, empezando por la mencionada en la conversación. Reutilízala cuando el alcance coincida. Si hay varias candidatas ambiguas, consulta al usuario; no crees una duplicada ni reutilices una cerrada sin resolver su estado.
+2. Si no existe, prepara título, contexto, criterios de aceptación y exclusiones a partir de la tarea, analiza las labels pertinentes y ejecuta `issue-create`. Para una tarea coherente ya autorizada, comunica brevemente el contenido y continúa con la aprobación `directa`; no pidas otra confirmación solo por la creación del issue. Si hace falta dividir el alcance o aclararlo, aplica primero el desglose de esta fase.
+3. Ejecuta `issue-start N` con un slug descriptivo: crea la rama desde `develop` mediante `gh issue develop`, vinculada nativamente en Development, y prepara su worktree. Hazlo antes de editar. El nombre no lleva el número de issue.
+4. Comprueba el vínculo devuelto y conserva el número de issue en el contexto de la tarea para `issue-finish`. No vuelvas a pedirlo si ya lo conoces.
+
+Si la rama ya existe, usa `issue-start N --branch <rama>` para reutilizarla sin renombrar ni recrear recursos. Si no tiene vínculo nativo, informa de esa limitación: `issue-finish N` relacionará la PR con `Fixes #N`, pero no convierte un comentario o la mera reutilización en vínculo nativo de rama.
+
+Una petición explícita de trabajar sin issue, de crear solo el issue o de usar una rama concreta prevalece sobre este comportamiento por defecto. `branch-start` queda como excepción para una rama sin issue solicitada explícitamente. Las ramas permanentes nunca se usan para editar ni commitear una tarea.
+
+Para un plan aplicado por `do-plan-aplicar`, reutiliza su issue o crea uno para el entregable autorizado y usa `issue-start` antes de editar. Solo usa `branch-start` si el usuario ha pedido expresamente trabajar sin issue. El agente trabaja después en el worktree creado.
 
 ## Fase 2: preparar
 
