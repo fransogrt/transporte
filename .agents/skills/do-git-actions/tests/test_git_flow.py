@@ -28,7 +28,7 @@ def args(**values):
 
 class GitFlowTests(unittest.TestCase):
     @contextmanager
-    def issue_environment(self, remotes=""):
+    def issue_environment(self, remotes="", linked=()):
         original_git = flow.git
         def fake_git(cwd, *parts):
             return remotes if parts[:1] == ("ls-remote",) else original_git(cwd, *parts)
@@ -40,7 +40,8 @@ class GitFlowTests(unittest.TestCase):
              patch.object(flow, "project", return_value={}), \
              patch.object(flow, "project_option"), \
              patch.object(flow, "project_state"), \
-             patch.object(flow, "linked_branch", return_value=False):
+             patch.object(flow, "linked_branch", return_value=False), \
+             patch.object(flow, "linked_branches", return_value=list(linked)):
             yield
 
     def setUp(self):
@@ -82,8 +83,15 @@ class GitFlowTests(unittest.TestCase):
         self.assertEqual(validation.check_frontmatter(self.repo, files)["status"], "FAIL")
 
     def test_branch_name(self):
-        self.assertEqual(common.work_branch("feature", "Calcular rutas", 12), "feature/12-calcular-rutas")
+        self.assertEqual(common.work_branch("feature", "Calcular rutas"), "feature/calcular-rutas")
         self.assertEqual(common.work_branch("feature", "Git Skill"), "feature/git-skill")
+
+    def test_approval_classes_match_policy(self):
+        for op in ("branch-start", "issue-create", "issue-start", "update", "commit", "recover"):
+            self.assertEqual(flow.approval_class(op), "directa")
+        self.assertEqual(flow.approval_class("issue-finish"), "explícita")
+        for op in ("cleanup", "publish"):
+            self.assertEqual(flow.approval_class(op), "reforzada")
 
     def test_branch_rejects_bad_type(self):
         with self.assertRaises(common.Blocked):
@@ -108,6 +116,7 @@ class GitFlowTests(unittest.TestCase):
         with patch.object(flow, "remote_sha", return_value="a" * 40):
             data = flow.plan("branch-start", self.repo, args(slug="new"))
         self.assertEqual(data["status"], "PENDING")
+        self.assertEqual(data["approval"], "directa")
         self.assertFalse(flow.exists_ref(self.repo, "refs/heads/feature/new"))
         self.assertEqual(data["affectedBranches"], ["feature/new"])
 
@@ -215,16 +224,17 @@ class GitFlowTests(unittest.TestCase):
 
     def test_issue_start_uses_linked_worktree(self):
         def create(cwd, *parts):
-            self.git("worktree", "add", "-b", "feature/12-example", parts[-1])
+            self.git("worktree", "add", "-b", "feature/example", parts[-1])
         with self.issue_environment(), patch.object(flow, "gh", side_effect=create) as gh_mock, \
              patch.object(flow, "linked_branch", return_value=True):
             data = flow.plan("issue-start", self.repo, args(number="12"))
             result = flow.execute(data, self.repo, args(number="12"))
         self.assertEqual(result["status"], "PASS")
+        self.assertEqual(data["approval"], "directa")
         self.assertEqual(data["issue"], 12)
         self.assertEqual(gh_mock.call_args_list[0].args[1:],
                           ("issue", "develop", "12", "--repo", "fransogrt/transporte",
-                           "--base", "develop", "--name", "feature/12-example",
+                           "--base", "develop", "--name", "feature/example",
                            "--checkout", "--worktree", data["affectedFiles"][0]))
 
     def test_existing_unlinked_worktree_reused_from_any_checkout(self):
@@ -252,8 +262,8 @@ class GitFlowTests(unittest.TestCase):
         project_mock.assert_not_called()
 
     def test_local_branch_recovery_and_dirty_target(self):
-        self.git("branch", "feature/12-original-title")
-        with self.issue_environment(), patch.object(flow, "gh") as mutation:
+        self.git("branch", "feature/original-title")
+        with self.issue_environment(linked=["feature/original-title"]), patch.object(flow, "gh") as mutation:
             data = flow.plan("issue-start", self.repo, args(number="12"))
             self.assertEqual(data["startMode"], "local")
             outcome = flow.execute(data, self.repo, args(number="12"))
@@ -267,10 +277,10 @@ class GitFlowTests(unittest.TestCase):
             mutation.assert_not_called()
 
     def test_issue_start_approval_tracks_reused_branch_sha(self):
-        self.git("branch", "feature/12-existing")
-        with self.issue_environment(), patch.object(flow, "gh") as mutation:
+        self.git("branch", "feature/existing")
+        with self.issue_environment(linked=["feature/existing"]), patch.object(flow, "gh") as mutation:
             data = flow.plan("issue-start", self.repo, args(number="12"))
-            self.git("switch", "feature/12-existing")
+            self.git("switch", "feature/existing")
             self.git("commit", "--allow-empty", "-m", "advance")
             self.git("switch", "develop")
             with self.assertRaisesRegex(common.Blocked, "Precondiciones"):
@@ -278,8 +288,8 @@ class GitFlowTests(unittest.TestCase):
             mutation.assert_not_called()
 
     def test_issue_start_remote_recovery_plan(self):
-        remote = self.git("rev-parse", "HEAD") + "\trefs/heads/feature/12-existing"
-        with self.issue_environment(remote):
+        remote = self.git("rev-parse", "HEAD") + "\trefs/heads/feature/existing"
+        with self.issue_environment(remote, linked=["feature/existing"]):
             data = flow.plan("issue-start", self.repo, args(number="12"))
         self.assertEqual(data["startMode"], "remote")
         self.assertIsNone(data["localBranchSha"])
@@ -291,27 +301,28 @@ class GitFlowTests(unittest.TestCase):
                        check=True, capture_output=True)
         head = self.git("rev-parse", "HEAD")
         subprocess.run(["git", "--git-dir", str(source), "update-ref",
-                        "refs/heads/feature/12-existing", head], check=True)
+                        "refs/heads/feature/existing", head], check=True)
         actual_git = flow.git
-        remote = head + "\trefs/heads/feature/12-existing"
+        remote = head + "\trefs/heads/feature/existing"
         def fake_git(cwd, *parts):
             if parts[:1] == ("ls-remote",):
                 return remote
             if parts[:1] == ("fetch",):
                 return actual_git(cwd, "fetch", str(source), parts[-1])
             return actual_git(cwd, *parts)
-        with self.issue_environment(remote), patch.object(flow, "git", side_effect=fake_git), \
+        with self.issue_environment(remote, linked=["feature/existing"]), \
+             patch.object(flow, "git", side_effect=fake_git), \
              patch.object(flow, "gh") as mutation:
             data = flow.plan("issue-start", self.repo, args(number="12"))
             result = flow.execute(data, self.repo, args(number="12"))
             self.assertEqual(result["status"], "PASS")
-            self.assertEqual(self.git("rev-parse", "feature/12-existing"), head)
+            self.assertEqual(self.git("rev-parse", "feature/existing"), head)
             self.assertEqual(flow.plan("issue-start", self.repo, args(number="12"))["startMode"], "reuse")
             mutation.assert_not_called()
 
     def test_issue_start_replans_after_project_failure(self):
-        self.git("branch", "feature/12-existing")
-        with self.issue_environment():
+        self.git("branch", "feature/existing")
+        with self.issue_environment(linked=["feature/existing"]):
             data = flow.plan("issue-start", self.repo, args(number="12"))
             with patch.object(flow, "project_state", side_effect=common.Blocked("project unavailable")):
                 with self.assertRaises(common.Blocked) as caught:
@@ -322,9 +333,9 @@ class GitFlowTests(unittest.TestCase):
             self.assertEqual(flow.execute(recovery, self.repo, args(number="12"))["status"], "PASS")
 
     def test_issue_start_revalidates_link_before_mutation(self):
-        self.git("branch", "feature/12-existing")
-        remote = self.git("rev-parse", "HEAD") + "\trefs/heads/feature/12-existing"
-        with self.issue_environment(remote), patch.object(flow, "gh") as mutation:
+        self.git("branch", "feature/existing")
+        remote = self.git("rev-parse", "HEAD") + "\trefs/heads/feature/existing"
+        with self.issue_environment(remote, linked=["feature/existing"]), patch.object(flow, "gh") as mutation:
             data = flow.plan("issue-start", self.repo, args(number="12"))
             with patch.object(flow, "linked_branch", return_value=True):
                 with self.assertRaisesRegex(common.Blocked, "Precondiciones"):
@@ -332,21 +343,22 @@ class GitFlowTests(unittest.TestCase):
             mutation.assert_not_called()
 
     def test_issue_start_ambiguous_and_occupied_paths(self):
-        self.git("branch", "feature/12-one")
-        self.git("branch", "feature/12-two")
-        with self.issue_environment():
+        self.git("branch", "feature/one")
+        self.git("branch", "feature/two")
+        with self.issue_environment(linked=["feature/one", "feature/two"]):
             with self.assertRaisesRegex(common.Blocked, "Varias"):
                 flow.plan("issue-start", self.repo, args(number="12"))
-            target = Path(self.tmp.name) / "transporte-wt-feature-12-one"
+            target = Path(self.tmp.name) / "transporte-wt-feature-one"
             target.mkdir()
             with self.assertRaisesRegex(common.Blocked, "ocupada"):
-                flow.plan("issue-start", self.repo, args(number="12", branch="feature/12-one"))
+                flow.plan("issue-start", self.repo, args(number="12", branch="feature/one"))
 
     def test_issue_finish_allows_unnumbered_branch(self):
         self.git("switch", "-c", "feature/old")
         with self.issue_environment(), patch.object(flow, "prs", return_value=[]):
             data = flow.plan("issue-finish", self.repo, args(number="12", pr_body="verified"))
         self.assertEqual(data["issue"], 12)
+        self.assertEqual(data["approval"], "explícita")
 
     def test_issue_finish_requires_verified_link_on_existing_pr(self):
         self.git("switch", "-c", "feature/old")
@@ -359,16 +371,18 @@ class GitFlowTests(unittest.TestCase):
                 flow.plan("issue-finish", self.repo, args(number="12"))
 
     def test_linked_branch_must_belong_to_same_repository(self):
-        wrong = "feature/12-example https://github.com/fransogrt/other/tree/feature/12-example"
-        correct = "feature/12-example https://github.com/fransogrt/transporte/tree/feature/12-example"
+        wrong = "feature/example https://github.com/fransogrt/other/tree/feature/example"
+        correct = "feature/example https://github.com/fransogrt/transporte/tree/feature/example"
         with patch.object(flow, "gh", side_effect=[wrong, correct]):
-            self.assertFalse(flow.linked_branch(self.repo, 12, "feature/12-example"))
-            self.assertTrue(flow.linked_branch(self.repo, 12, "feature/12-example"))
+            self.assertFalse(flow.linked_branch(self.repo, 12, "feature/example"))
+            self.assertTrue(flow.linked_branch(self.repo, 12, "feature/example"))
 
-    def test_issue_finish_rejects_wrong_issue_number(self):
-        self.git("switch", "-c", "feature/13-example")
-        with self.assertRaisesRegex(common.Blocked, "Rama ajena"):
-            flow.plan("issue-finish", self.repo, args(number="12", pr_body="verified"))
+    def test_linked_branches_lists_only_verified_names(self):
+        table = ("feature/one\thttps://github.com/fransogrt/transporte/tree/feature/one\n"
+                 "feature/two https://github.com/fransogrt/other/tree/feature/two\n"
+                 "broken-row\t<stderr>")
+        with patch.object(flow, "gh", return_value=table):
+            self.assertEqual(flow.linked_branches(self.repo, 12), ["feature/one"])
 
     def test_duplicate_issue_number_invalid(self):
         for value in ("0", "-2", "abc", "12x"):

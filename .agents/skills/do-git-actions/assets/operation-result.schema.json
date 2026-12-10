@@ -17,6 +17,7 @@
     "nextStep": {"type": ["string", "null"]},
     "approvalId": {"type": "string", "pattern": "^[0-9a-f]{20}$"},
     "risk": {"enum": ["L0", "L1", "L2"]},
+    "approval": {"enum": ["directa", "explícita", "reforzada"]},
     "commands": {"type": "array", "items": {"type": "string"}},
     "affectedBranches": {"type": "array", "items": {"type": "string"}},
     "affectedFiles": {"type": "array", "items": {"type": "string"}},

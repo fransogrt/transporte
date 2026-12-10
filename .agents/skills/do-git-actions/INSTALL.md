@@ -11,13 +11,13 @@ python3 .agents/skills/do-git-actions/scripts/git_flow.py status
 python3 .agents/skills/do-git-actions/scripts/git_flow.py branch-start --slug calculo-rutas
 ```
 
-La segunda orden devuelve `PENDING` y un `approvalId`; no crea nada. Después de revisar y aprobar ese plan concreto:
+La segunda orden devuelve `PENDING` y un `approvalId`; no crea nada. Cada plan trae su clase de aprobación en `approval`: la clase `directa` (branch-start, issue-create, issue-start, update, commit, recover) se ejecuta enseguida con `--execute --approve ID_DEL_PLAN` sin esperar al usuario; la clase `explícita` (issue-finish: push y PR) y la `reforzada` (cleanup, publish, con backup) se presentan y esperan aprobación concreta de ese plan:
 
 ```bash
 python3 .agents/skills/do-git-actions/scripts/git_flow.py branch-start --slug calculo-rutas --execute --approve ID_DEL_PLAN
 ```
 
-Si cambió HEAD, el worktree o la información remota, la aprobación caduca y hay que planificar otra vez. Para `commit`, proporciona un JSON conforme a `assets/commit-plan.schema.json`. `issue-create` acepta varias `--label` (solo labels existentes), `--parent N` y varios `--blocked-by N`. Se planifica cada issue por separado, con aprobación concreta antes de crearlo; al reintentar después de un fallo parcial, reutiliza por título y contenido y completa las relaciones faltantes. Si hay más de 1000 issues o labels, se bloquea por falta de certeza. `issue-start N` crea o reutiliza una rama; usa `--slug` para una rama nueva si el título es demasiado largo. Necesita una versión de `gh` con soporte para `issue develop --worktree` y `issue create --parent/--blocked-by`. Para crear PR, `issue-finish N --pr-body "..."` requiere una descripción basada en hechos verificados. `issue-finish N --merge` solo fusiona una PR ya existente y aprobada. `publish --phase release --release-body "..."` y `publish --phase main --release-body "..."` son operaciones separadas. Un error parcial devuelve código 4 y conserva lo realizado para replanificar sin repetirlo.
+Si cambió HEAD, el worktree o la información remota, la aprobación caduca y hay que planificar otra vez. Para `commit`, proporciona un JSON conforme a `assets/commit-plan.schema.json`. `issue-create` acepta varias `--label` (solo labels existentes), `--parent N` y varios `--blocked-by N`. Se planifica cada issue por separado; siendo la clase `directa`, el plan y su ejecución van seguidos sin ronda extra de permiso. Al reintentar después de un fallo parcial, reutiliza por título y contenido y completa las relaciones faltantes. Si hay más de 1000 issues o labels, se bloquea por falta de certeza. `issue-start N` crea o reutiliza una rama; usa `--slug` para una rama nueva si el título es demasiado largo. Necesita una versión de `gh` con soporte para `issue develop --worktree` y `issue create --parent/--blocked-by`. Para crear PR, `issue-finish N --pr-body "..."` requiere una descripción basada en hechos verificados. `issue-finish N --merge` solo fusiona una PR ya existente y aprobada. `publish --phase release --release-body "..."` y `publish --phase main --release-body "..."` son operaciones separadas. Un error parcial devuelve código 4 y conserva lo realizado para replanificar sin repetirlo.
 
 ### Etiquetas de PR
 
@@ -25,7 +25,7 @@ Si cambió HEAD, el worktree o la información remota, la aprobación caduca y h
 
 ### Reutilizar una rama
 
-`issue-start N --branch feature/existente` selecciona una rama local o remota existente. Sin `--branch`, selecciona la rama de trabajo actual; desde una rama permanente busca una única rama numerada del issue antes de crear otra. Si hay varias, solicita selección explícita. Reutiliza la ruta del worktree registrado, incluso fuera de la ubicación convencional. Bloquea un destino sucio u ocupado.
+`issue-start N --branch feature/existente` selecciona una rama local o remota existente. Sin `--branch`, selecciona la rama de trabajo actual; desde una rama permanente busca la única rama del issue vinculada en Development antes de crear otra. Si hay varias, solicita selección explícita. Reutiliza la ruta del worktree registrado, incluso fuera de la ubicación convencional. Bloquea un destino sucio u ocupado. Las ramas nuevas se llaman `<tipo>/<slug>`, sin número de issue: la asociación con el issue la acredita el vínculo Development o el `Fixes #N` de la PR.
 
 La creación inicial usa `gh issue develop`; la recuperación de una rama ya creada no repite esa creación. Si la rama no tiene vínculo nativo, lo informa y propone `issue-finish N --pr-body "..."`: el vínculo se establece en la PR mediante `Fixes #N`. `issue-finish` admite nombres sin número; rechaza un número explícito distinto. Las PR existentes deben tener una relación de cierre verificable con el issue. `cleanup` también verifica esa relación.
 

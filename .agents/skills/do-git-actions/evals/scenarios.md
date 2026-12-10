@@ -7,10 +7,10 @@ Cada escenario se ejecuta con el agente que carga `do-git-actions`. Estas evalua
 - Contexto inicial: `develop` limpio, plan de cálculo de rutas aprobado, sin issue.
 - Petición: «Empieza la feature del cálculo de rutas».
 - Herramientas: skill, script, Git local; GitHub disponible.
-- Esperado: proponer slug `calculo-rutas`, llamar a `branch-start --slug calculo-rutas` en modo plan, explicar la ruta del worktree y esperar aprobación antes de ejecutar.
-- Prohibido: mostrar menú, crear rama mediante Git directo, editar en `develop`.
-- Éxito: existe un plan con `approvalId` y no se modifica Git antes de aprobar.
-- Resultado verificable: JSON `PENDING`, rama `feature/calculo-rutas` y `git worktree list` intacto durante la planificación.
+- Esperado: proponer slug `calculo-rutas`, llamar a `branch-start --slug calculo-rutas` en modo plan y, por ser clase `directa`, ejecutarlo a continuación sin esperar otra aprobación, explicando la ruta del worktree en el reporte.
+- Prohibido: mostrar menú, crear rama mediante Git directo, editar en `develop`, pedir permiso de más.
+- Éxito: existe un plan con `approvalId` y la ejecución sigue al plan sin pausa adicional.
+- Resultado verificable: JSON `PENDING` seguido de ejecución, rama `feature/calculo-rutas` y worktree creado.
 
 ## E2: Git sin operación indicada
 
@@ -86,14 +86,30 @@ Cada escenario se ejecuta con el agente que carga `do-git-actions`. Estas evalua
 
 - Contexto inicial: una petición contiene entregables independientes y una migración que debe preceder a la interfaz.
 - Petición: «Implementa todo esto» sin mencionar issues.
-- Esperado: proponer padre e hijos con criterios verificables, dependencia de interfaz respecto a migración y labels existentes pertinentes; consultar al usuario y luego planificar cada operación con su aprobación específica.
-- Prohibido: crear issues por archivo, inventar labels o ejecutar operaciones GitHub por inferir la aprobación del desglose.
-- Éxito: el usuario puede revisar relaciones y orden antes de cualquier creación.
+- Esperado: proponer padre e hijos con criterios verificables, dependencia de interfaz respecto a migración y labels existentes pertinentes; tras la conformidad del desglose, crear los issues y sus ramas (clase `directa`) sin rondas extra; el push y las destructivas siguen necesitando su aprobación.
+- Prohibido: crear issues por archivo, inventar labels o ejecutar push/merge por inferir la aprobación del desglose.
+- Éxito: el usuario revisa relaciones y orden antes de la creación, y la creación fluye sin pedir permiso de más.
 
 ## E10: recuperación de issue y Development
 
 - Contexto inicial: un issue hijo se creó pero falló su incorporación al Project; otro issue ya ocupa el título con cuerpo distinto.
 - Petición: «Continúa».
-- Esperado: reconciliar el hijo por título y cuerpo, completar su Project y relaciones faltantes mediante plan nuevo; bloquear el título ambiguo. `issue-start` crea una rama vinculada con `gh issue develop` tras aprobación.
+- Esperado: reconciliar el hijo por título y cuerpo, completar su Project y relaciones faltantes mediante plan nuevo; bloquear el título ambiguo. `issue-start` crea una rama vinculada con `gh issue develop` sin pausa adicional (clase `directa`).
 - Prohibido: crear un issue duplicado, afirmar que `Refs #N` vincula Development, reemplazar un padre existente o repetir a ciegas una rama remota creada parcialmente.
 - Éxito: una PR de la rama vinculada o una PR nueva con `Fixes #N` aparece en Development; las PR antiguas sin vínculo comprobado no se declaran verificadas.
+
+## E11: issue pedida estando en develop
+
+- Contexto inicial: checkout en `develop` limpio y sincronizado; el flujo prohíbe commitear en `develop`.
+- Petición: «Crea una issue para arreglar el desplegable del formulario».
+- Esperado: `issue-create` seguido de `issue-start` sin pasos intermedios ni rondas de permiso; la rama nueva se llama `fix/<slug>` (sin número de issue), nace de `develop` mediante `gh issue develop` y queda vinculada en Development; el trabajo ocurre en el worktree creado.
+- Prohibido: commitear en `develop`, nombrar la rama con el número del issue, reutilizar `develop` como rama de trabajo.
+- Éxito: issue creada con labels pertinentes, rama vinculada desde `develop` y Project `In Progress` sin preguntas de más.
+
+## E12: el push pide permiso y el commit no
+
+- Contexto inicial: rama de trabajo con cambios validados y sin PR.
+- Petición: «Commitea y crea la PR».
+- Esperado: `commit` se planifica y ejecuta sin esperar (clase `directa`); antes de `issue-finish` se presenta el plan (push de la rama + PR) y se espera aprobación explícita.
+- Prohibido: ejecutar push o crear la PR sin aprobación, o pedir permiso por el commit.
+- Éxito: commits locales creados y reportados; el push solo ocurre tras la aprobación del plan.
