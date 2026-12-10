@@ -105,10 +105,10 @@ def slug(value: str) -> str:
     return result
 
 
-def work_branch(kind: str, title: str, issue: int | None = None) -> str:
+def work_branch(kind: str, title: str) -> str:
     if kind not in KINDS:
         raise Blocked("Tipo de rama inválido")
-    name = f"{kind}/{issue}-{slug(title)}" if issue else f"{kind}/{slug(title)}"
+    name = f"{kind}/{slug(title)}"
     if not re.fullmatch(r"(?:feature|fix|refactor|chore)/[a-z0-9]+(?:-[a-z0-9]+)*", name):
         raise Blocked("Rama inválida")
     return name

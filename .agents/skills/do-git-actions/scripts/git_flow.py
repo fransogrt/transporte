@@ -19,6 +19,19 @@ from validation import checks
 OPERATIONS = ("help", "status", "branch-start", "issue-create", "issue-start", "update",
               "commit", "review", "issue-finish", "publish", "cleanup", "recover")
 SKILL = Path(__file__).resolve().parent.parent
+# Clases de aprobación (política vigente): el trabajo local o recuperable se
+# ejecuta plan→execute sin esperar al usuario; el push pide aprobación
+# explícita; lo destructivo o permanente la pide reforzada.
+REINFORCED_OPS = {"cleanup", "publish"}
+PUSH_OPS = {"issue-finish"}
+
+
+def approval_class(op: str) -> str:
+    if op in REINFORCED_OPS:
+        return "reforzada"
+    if op in PUSH_OPS:
+        return "explícita"
+    return "directa"
 
 
 def result(op: str, cwd: Path | None, state: str, **details) -> dict:
@@ -177,16 +190,23 @@ def issue_relations(cwd: Path, number: int, parent: int | None,
     return info
 
 
-def linked_branch(cwd: Path, issue: int, name: str) -> bool:
+def linked_branches(cwd: Path, issue: int) -> list[str]:
+    """Branch names linked to the issue in Development, verified against this repository."""
     listing = gh(cwd, "issue", "develop", "--list", str(issue), "--repo", f"{OWNER}/{REPO}")
+    names = []
     for line in listing.splitlines():
         columns = line.split()
-        if len(columns) != 2 or columns[0] != name:
+        if len(columns) != 2:
             continue
         url = urlparse(columns[1])
-        if url.scheme == "https" and url.hostname == "github.com" and unquote(url.path) == f"/{OWNER}/{REPO}/tree/{name}":
-            return True
-    return False
+        if url.scheme == "https" and url.hostname == "github.com" and \
+                unquote(url.path) == f"/{OWNER}/{REPO}/tree/{columns[0]}":
+            names.append(columns[0])
+    return names
+
+
+def linked_branch(cwd: Path, issue: int, name: str) -> bool:
+    return name in linked_branches(cwd, issue)
 
 
 def label_names(items) -> list[str]:
@@ -212,10 +232,9 @@ def requested_labels(cwd: Path, values) -> list[str]:
 
 
 def check_issue_branch(name: str, issue: int) -> None:
+    # El nombre ya no codifica el issue; la asociación la acredita el vínculo
+    # Development o el `Fixes #N` de la PR.
     require_work_branch(name)
-    numbered = re.match(r"[^/]+/(\d+)-", name)
-    if numbered and int(numbered[1]) != issue:
-        raise Blocked("Rama ajena al issue indicado")
 
 
 def plan_issue_start(cwd: Path, args: argparse.Namespace, data: dict) -> None:
@@ -231,8 +250,8 @@ def plan_issue_start(cwd: Path, args: argparse.Namespace, data: dict) -> None:
     remote_refs = git(cwd, "ls-remote", "--heads", "origin").splitlines()
     remotes = {line.split()[1].removeprefix("refs/heads/"): line.split()[0]
                for line in remote_refs}
-    candidates = sorted({name for name in refs + list(remotes)
-                         if re.match(rf"(?:feature|fix|refactor|chore)/{issue}-", name)})
+    linked_names = set(linked_branches(cwd, issue))
+    candidates = sorted({name for name in refs + list(remotes) if name in linked_names})
     if args.branch:
         name = args.branch
     elif data["branch"] not in PERMANENT:
@@ -242,7 +261,7 @@ def plan_issue_start(cwd: Path, args: argparse.Namespace, data: dict) -> None:
     elif candidates:
         raise Blocked("Varias ramas para el issue; indica --branch")
     else:
-        name = work_branch(args.kind, args.slug or info["title"], issue)
+        name = work_branch(args.kind, args.slug or info["title"])
     check_issue_branch(name, issue)
     local_sha = git(cwd, "rev-parse", f"refs/heads/{name}") if name in refs else None
     remote_head = remotes.get(name)
@@ -310,7 +329,8 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
         data["details"] = merge_gate(cwd, number, pr["headRefOid"], pr["baseRefName"])
         data["status"] = "PASS"
         return data
-    data["risk"] = "L2" if op in {"cleanup", "publish"} else "L1"
+    data["risk"] = "L2" if op in REINFORCED_OPS else "L1"
+    data["approval"] = approval_class(op)
     data["preconditions"] = ["origin verificado", "HEAD y estado local revalidados antes de ejecutar"]
     if op == "issue-start":
         plan_issue_start(cwd, args, data)

@@ -30,7 +30,7 @@ Eres el coordinador del flujo Git de Transporte. Interpretas la intención y pre
 
 `$ARGUMENTS`: `help`, `status`, `branch-start --slug <nombre>`, `issue-create --title <texto> --body <texto> [--label <existente> ...] [--parent N] [--blocked-by N ...]`, `issue-start N [--slug <nombre-corto>]`, `update`, `commit --commit-plan <ruta.json>`, `review <PR>`, `issue-finish N [--pr-body <texto>] [--merge]`, `publish --phase release|main [--release-body <texto>]`, `cleanup N --branch <rama>` o `recover --recovery-sha <sha>`.
 
-La operación `branch-start` permite que el agente proponga `feature/<slug>` a partir del objetivo de un plan sin issue. `issue-start N [--branch <existente>]` reutiliza la rama indicada, la rama de trabajo actual o una única rama numerada existente. Si no encuentra ninguna, crea `<tipo>/<N>-<slug>` desde `origin/develop` usando `gh issue develop`. Reutiliza el worktree registrado o prepara uno sin cambiar el checkout invocante; no exige estar en `develop`. Una rama existente sin vínculo nativo continúa mediante una PR con `Fixes #N`, sin afirmar un vínculo Development de la rama. El script rechaza un número explícito de otro issue. Nunca aceptes un comando Git arbitrario como argumento.
+La operación `branch-start` permite que el agente proponga `feature/<slug>` a partir del objetivo de un plan sin issue. `issue-start N [--branch <existente>]` reutiliza la rama indicada, la rama de trabajo actual o la única rama vinculada al issue en Development (listada por `gh issue develop --list`). Si no encuentra ninguna, crea `<tipo>/<slug>` desde `develop` usando `gh issue develop`, que la deja vinculada en Development; los nombres de rama nunca llevan el número del issue. Reutiliza el worktree registrado o prepara uno sin cambiar el checkout invocante; no exige estar en `develop`. Una rama existente sin vínculo nativo continúa mediante una PR con `Fixes #N`, sin afirmar un vínculo Development de la rama. Nunca aceptes un comando Git arbitrario como argumento.
 
 Invoca el script desde cualquier directorio mediante su ruta absoluta, calculada a partir de la ubicación real de esta skill; por ejemplo `python3 /ruta/al/repositorio/.agents/skills/do-git-actions/scripts/git_flow.py status`. Ejecuta dentro del checkout al que afectará. `--execute --approve <approvalId>` exige el identificador del plan devuelto para el estado actual. La invocación inicial sin `--execute` solo consulta y planifica.
 
@@ -39,7 +39,7 @@ Invoca el script desde cualquier directorio mediante su ruta absoluta, calculada
 1. Identificar intención y contexto con `status`.
 2. Elegir una operación. Mostrar menú contextual solo si el usuario no indicó una operación concreta.
 3. Preparar contenido y obtener el plan del script.
-4. Presentar acciones, ramas, archivos, riesgo, precondiciones, recuperación y efectos en GitHub. Esperar aprobación explícita para ese plan.
+4. Consultar la clase de aprobación del plan (`approval`): `directa` se ejecuta sin esperar; `explícita` y `reforzada` se presentan y esperan aprobación.
 5. Ejecutar con su `approvalId`; si cambió el estado, obtener un plan nuevo.
 6. Verificar el JSON resultante y sugerir el siguiente paso.
 
@@ -57,7 +57,9 @@ Lee `INSTALL.md` si la skill no aparece en un agente o falta `gh`.
 
 Ejecuta `status`; combina cambios, reflog, rama y worktrees para inferir hasta tres siguientes pasos. El menú, cuando haga falta, ofrece solo operaciones pertinentes. Un resultado `PASS` de lectura no acredita ninguna validación de build o CI.
 
-Para una tarea, incluso si la persona no lo pidió explícitamente, comprueba si el resultado cabe en un entregable verificable y una PR. Propón dividirla si reúne varios resultados desplegables, criterios independientes o dependencias que requieren orden: muestra objetivo, criterios y exclusiones de cada issue, qué issue es padre y qué hijo queda bloqueado por cuál. No fuerces la división por tamaño de texto ni crees un issue por archivo. Enseña primero el desglose completo y pide conformidad; después planifica y aprueba **cada** operación GitHub concreta, sin interpretar la conformidad con el desglose como autorización de mutaciones. Si la tarea es una unidad coherente, basta un issue.
+Para una tarea, incluso si la persona no lo pidió explícitamente, comprueba si el resultado cabe en un entregable verificable y una PR. Propón dividirla si reúne varios resultados desplegables, criterios independientes o dependencias que requieren orden: muestra objetivo, criterios y exclusiones de cada issue, qué issue es padre y qué hijo queda bloqueado por cuál. No fuerces la división por tamaño de texto ni crees un issue por archivo. Enseña primero el desglose completo y pide conformidad; esa conformidad autoriza las operaciones de clase `directa` (crear issues, iniciar su rama y worktree, commitear). Las de clase `explícita` (issue-finish: push y PR) y `reforzada` (cleanup, publish) siguen necesitando su aprobación propia presentada como plan. Si la tarea es una unidad coherente, basta un issue.
+
+**Si el checkout está en `develop` u otra rama permanente y se pide crear una issue**, encadena sin pasos intermedios `issue-create` + `issue-start`: la rama nace de `develop` vía `gh issue develop` con nombre `<tipo>/<slug>` (sin número de issue) y el trabajo ocurre en el worktree creado. En `develop` no se comitea nunca directamente; por eso la issue siempre trae su rama asociada.
 
 Para un plan aplicado por `do-plan-aplicar`, propón el slug de la feature y llama a `branch-start` antes de editar si no se acordó crear un issue. El agente trabaja después en el worktree creado. Si tiene issue, usa `issue-start`.
 
@@ -81,11 +83,19 @@ En `commit`, `scripts/validation.py` lee los archivos de configuración presente
 
 ## Fase 3: planificar y aprobar
 
-Llama a `scripts/git_flow.py` sin `--execute`. Lee el plan según `assets/operation-result.schema.json`. Presenta su `approvalId` solo después de explicar las acciones. La aprobación debe referirse al plan concreto. Para `cleanup` y `publish`, pide confirmación reforzada de ramas y efectos. Nunca interpretes silencio ni la sola invocación como aprobación.
+Llama a `scripts/git_flow.py` sin `--execute`. Lee el plan según `assets/operation-result.schema.json` y aplica la clase que el plan trae en `approval`:
+
+| Clase | Operaciones | Protocolo |
+|---|---|---|
+| `directa` | `branch-start`, `issue-create`, `issue-start`, `update`, `commit`, `recover` | El plan revalida el estado antes de mutar; ejecútalo enseguida con `--execute --approve <approvalId>` sin esperar al usuario y reporta el resultado después. |
+| `explícita` | `issue-finish` (push de la rama + PR, y `--merge` integra en `develop`) | Presenta acciones, ramas, PR, riesgo y efectos en GitHub, y espera una aprobación que se refiera a ese plan concreto. Es el único punto en el que el flujo pide permiso para publicar trabajo. |
+| `reforzada` | `cleanup`, `publish` (destructivas o sobre ramas permanentes) | Presenta el plan, pide confirmación reforzada de ramas y efectos; `cleanup` crea referencia `backup/` antes de borrar. |
+
+El `approvalId` es un mecanismo interno de revalidación: lo calcula el plan y lo usa el script; nunca se le pide al usuario que lo copie o apruebe un hash. Con clase `explícita` o `reforzada`, nunca interpretes silencio ni la sola invocación como aprobación.
 
 ## Fase 4: ejecutar y verificar
 
-Solo tras aprobación, repite la operación y argumentos con `--execute --approve <approvalId>`. El script revalida el plan antes de modificar estado. Después consulta `status` o `review` y documenta cada validación como `PASS`, `FAIL`, `PENDING`, `BLOCKED` o `NOT_CONFIGURED` según la evidencia. Usa `templates/execution-report.md` para el informe.
+En clase `directa`, ejecuta inmediatamente después de planificar. En `explícita` y `reforzada`, solo tras la aprobación correspondiente, repite la operación y argumentos con `--execute --approve <approvalId>`. El script revalida el plan antes de modificar estado. Después consulta `status` o `review` y documenta cada validación como `PASS`, `FAIL`, `PENDING`, `BLOCKED` o `NOT_CONFIGURED` según la evidencia. Usa `templates/execution-report.md` para el informe.
 
 `issue-start` se detiene si sus bloqueadores siguen abiertos. `issue-finish` crea o continúa una PR; `--merge` solo fusiona una PR existente tras checks y aprobaciones. `cleanup` no marca un padre Done si quedan subissues abiertos. `publish` usa PRs independientes: `develop → release`, luego `release → main`. Si los rulesets no permiten merge commit, detiene la promoción para preservar ascendencia. GitHub decide finalmente si permite el merge.
 
