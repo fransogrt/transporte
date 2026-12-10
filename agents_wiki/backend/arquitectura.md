@@ -1,25 +1,38 @@
 ---
-description: Organización propuesta del backend como monolito modular y sus límites de responsabilidad.
+description: Estructura vigente del backend como monolito modular con Spring Boot y Spring Modulith, y sus límites de responsabilidad.
 ---
 
 # Arquitectura del backend
 
-La especificación plantea un monolito modular con una única aplicación Spring Boot y una única base de datos MariaDB. Sus módulos de negocio iniciales son:
+El backend (`backend/`) es un proyecto Maven con Java 25, groupId y paquete base `es.transporteslevante` y artifactId `transporte`, construido sobre Spring Boot 4.2.0 y Spring Modulith 2.2.0. Sus dependencias, declaradas en `backend/pom.xml`, son web, JPA, MariaDB, Flyway con su módulo `flyway-mysql`, Security y Modulith. La clase de arranque es `backend/src/main/java/es/transporteslevante/TransporteApplication.java`.
 
-- **Identidad**: clientes, trabajadores, credenciales, claves API y permisos.
-- **Red logística**: geografía, zonas, tramos, rutas, categorías, tarifas y cotización.
-- **Ventas**: carrito, pedidos, expediciones, cobros, seguimiento, factura emitida y albaranes.
-- **Contabilidad**: facturas recibidas, pagos salientes y consultas contables.
+Según ADR-03 de [Decisiones del backend](ADR.md), la organización es un monolito modular: un único despliegue con límites explícitos entre módulos de negocio. Sus módulos iniciales son:
 
-Ventas puede consultar identidad y red logística; contabilidad puede consultar datos económicos de ventas. Los módulos intercambian identificadores y contratos públicos, no entidades de persistencia ni acceso directo a repositorios o tablas de otro módulo.
+- **Identidad** (`modules/identity`): clientes, trabajadores, credenciales, claves API y permisos.
+- **Red logística** (`modules/logistics`): geografía, zonas, tramos, rutas, categorías, tarifas y cotización.
+- **Ventas** (`modules/sales`): carrito, pedidos, expediciones, cobros, seguimiento, factura emitida y albaranes.
+- **Contabilidad** (`modules/accounting`): facturas recibidas, pagos salientes y consultas contables.
 
-Los controladores adaptan HTTP; los casos de uso coordinan una intención y sus permisos; el dominio protege invariantes; y los adaptadores implementan persistencia e integraciones. Esta es una dirección de diseño de la especificación y debe validarse al implementar, no una decisión vigente registrada como ADR.
+Ventas puede consultar identidad y red logística; contabilidad puede consultar datos económicos de ventas. Los módulos intercambian identificadores y contratos públicos, no entidades de persistencia ni acceso directo a repositorios o tablas de otro módulo. Esas relaciones están previstas por la especificación y todavía sin reglas verificadas: el grafo `allowedDependencies` queda pendiente de definir.
+
+## Organización vigente
+
+- El contenedor físico `modules/` agrupa los cuatro módulos y no es un módulo. `backend/src/main/resources/application.properties` fija `spring.modulith.detection-strategy=explicitly-annotated`, de modo que solo los paquetes anotados con `@ApplicationModule` se descubren como módulos; cada `package-info.java` de módulo declara su identificador corto (`identity`, `logistics`, `sales`, `accounting`).
+- Cada módulo expone en su paquete base un contrato público vacío (`IdentityExternal`, `LogisticsExternal`, `SalesExternal`, `AccountingExternal`) y un paquete `dto/` público declarado con `@NamedInterface("dto")` en su `package-info.java`, reservado al intercambio entre módulos. Aún no hay DTO: los paquetes solo contienen su declaración.
+- Los detalles de cada módulo irán en `internal/`, con espacios reservados `application`, `controller`, `usecase`, `domain` y `persistence`. La separación concreta entre `application` y `usecase` sigue abierta.
+- `infrastructure/config/`, `infrastructure/security/` y `shared/` están reservadas sin contenido ni reglas de dependencia. La seguridad permanece con los valores predeterminados de Spring Security (ADR-02 de [Decisiones del backend](ADR.md)).
+
+## Verificación de los límites
+
+`backend/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). La verificación no cubre reglas del grafo de dependencias, de capas ni de infraestructura porque no están configuradas; véase [Calidad y pruebas](../comun/calidad.md).
+
+Los controladores adaptan HTTP; los casos de uso coordinan una intención y sus permisos; el dominio protege invariantes; y los adaptadores implementan persistencia e integraciones. Esta dirección de diseño orientará el contenido de los espacios reservados al implementar negocio, y deberá validarse entonces.
 
 ## Conceptos para interpretar el diseño
 
 Un monolito modular conserva una unidad de despliegue y separa responsabilidades dentro de ella. No equivale a microservicios: sus contratos internos pueden invocarse directamente sin comunicación de red. Tampoco equivale a un módulo JPMS con `module-info.java`.
 
-Los paquetes expresan los límites, pero una clase `public` puede ser accesible desde otro paquete aunque esté bajo `internal`. Las pruebas de arquitectura deben comprobar las restricciones deseadas. Spring Modulith deriva un modelo de módulos del código: primero hay que comprobar que descubre los módulos correctos y después verificar sus límites. Una interfaz nombrada puede abrir un paquete de contratos; no se presupone que todo subpaquete sea público.
+Los paquetes expresan los límites, pero una clase `public` puede ser accesible desde otro paquete aunque esté bajo `internal`. Las pruebas de arquitectura deben comprobar las restricciones deseadas. Spring Modulith deriva un modelo de módulos del código: primero hay que comprobar que descubre los módulos correctos y después verificar sus límites, como hace la prueba citada. Una interfaz nombrada puede abrir un paquete de contratos; no se presupone que todo subpaquete sea público.
 
 La inyección por constructor hace explícitos los colaboradores y facilita sustituir adaptadores en pruebas. La inversión de dependencias permite que el núcleo defina contratos y que los detalles técnicos los implementen. Estos principios se solapan con arquitectura hexagonal, limpia y de cebolla: no representan tres arquitecturas adicionales adoptadas por el proyecto.
 

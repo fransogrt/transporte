@@ -1,5 +1,5 @@
 ---
-description: Decisiones sobre la fuente del contrato HTTP y el enfoque de seguridad del backend.
+description: Decisiones sobre la organización modular, la fuente del contrato HTTP y el enfoque de seguridad del backend.
 ---
 
 # Decisiones del backend
@@ -18,8 +18,17 @@ description: Decisiones sobre la fuente del contrato HTTP y el enfoque de seguri
 **Alternativas descartadas:** Convertir el filtro y el `SecurityContext` propios de los apuntes en la implementación del proyecto.
 **Consecuencias:** El formato de token, su transporte, la renovación y la revocación requieren decisiones específicas posteriores. No se dan por implementados ni se elige JWT frente a tokens opacos por esta decisión.
 
+## ADR-03 · El backend se organiza como monolito modular con cuatro módulos bajo modules/
+
+**Contexto:** Se necesita una base backend compilable para los ámbitos de identidad, red logística, ventas y contabilidad, sin implementar negocio en esta entrega. La especificación plantea un monolito modular y los apuntes describen cómo Spring Modulith deriva un modelo de módulos del código y verifica sus límites.
+**Decisión:** Usar Spring Boot y Spring Modulith, con cuatro módulos lógicos planos declarados explícitamente bajo el contenedor físico `modules/`. Cada módulo expone un contrato vacío y un paquete dto nombrado para intercambio entre módulos y conserva sus detalles en `internal`. Se reservan espacios técnicos para configuración, seguridad y elementos compartidos. Confirmada sobre Java 25, Spring Boot 4.2.0 y Spring Modulith 2.2.0.
+**Alternativas descartadas:** Situar los módulos al nivel raíz en vez de bajo `modules/`, organizar el backend únicamente en capas técnicas globales y exigir en esta entrega el arranque sin base de datos. Se descartaron en la entrevista de diseño.
+**Consecuencias:** La organización distingue módulos y contratos de sus detalles internos. Una prueba verifica el descubrimiento exacto, la pertenencia de los contratos y los límites generales sin arrancar contexto ni conectar base de datos. No garantiza reglas de capas, un grafo específico ni restricciones de infraestructura; estas quedan pendientes. La conexión JPA y la configuración de base de datos deberán resolverse posteriormente.
+
 ## Fuentes
 
 - Acuerdos explícitos del usuario durante la incorporación de conocimientos de la bóveda.
+- Especificación unificada del proyecto, apartados 12 y 13, y entrevista de diseño registrada antes de la implementación.
+- [Monolito modular y Spring Modulith — cesguiro.es](https://cesguiro.es/doku.php/clase/daw/dws/modulith).
 - [API First — cesguiro.es](https://cesguiro.es/doku.php/clase/daw/dws/api_first).
 - Notas de origen: `Java/Java - API First.md` y `Java/Java - Login con Tokens.md`, en `1 - Apuntes/` de la bóveda local.
