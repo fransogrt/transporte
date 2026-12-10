@@ -12,7 +12,7 @@ La regeneración de una clave API invalida la anterior. El cambio de contraseña
 
 ## Enfoque y conceptos
 
-Según ADR-02 de [Decisiones del backend](ADR.md), el enfoque elegido es Spring Security. No se adopta el contexto propio basado en `ThreadLocal` del ejemplo docente. La configuración de seguridad aún no se considera implementada.
+Según ADR-02 de [Decisiones del backend](ADR.md), el enfoque elegido es Spring Security. La dependencia `spring-boot-starter-security` está declarada en `backend/pom.xml` y su configuración permanece con los valores predeterminados: no hay configuración propia todavía y no se adopta el contexto basado en `ThreadLocal` del ejemplo docente.
 
 Autenticación identifica a quien hace la petición; autorización decide si puede realizar la operación sobre ese recurso concreto. Tener identidad válida o un rol no sustituye la comprobación de pertenencia del recurso a la empresa.
 
