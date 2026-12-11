@@ -9,7 +9,7 @@ description: Decisiones sobre la organización modular, la fuente del contrato H
 **Contexto:** Angular y el backend necesitan acordar operaciones, entradas, respuestas y errores antes de implementar. Los apuntes de API First permiten definir el contrato en una interfaz Java anotada o en un documento independiente.
 **Decisión:** Diseñar y revisar el contrato HTTP en un archivo OpenAPI YAML antes de implementar. El backend debe ajustarse a ese documento; Swagger UI sirve para mostrarlo y explorarlo. La decisión fue confirmada por el usuario el 10 de diciembre de 2026.
 **Alternativas descartadas:** Mantener una interfaz Java anotada como fuente principal del contrato, o editar manualmente dos contratos paralelos: se prioriza una especificación independiente del lenguaje y se evita su divergencia.
-**Consecuencias:** Los cambios de interfaz requieren revisar la especificación y comprobar la conformidad de la implementación. La ubicación del archivo, su versión OpenAPI y las herramientas de validación o generación no están decididas. Esta decisión no acredita que exista ya una API implementada.
+**Consecuencias:** Los cambios de interfaz requieren revisar la especificación y comprobar la conformidad de la implementación. El contrato de mantenimiento territorial utiliza OpenAPI 3.1 y está en `backend/openapi/territorial-catalog.yaml`. La herramienta general de validación o generación queda pendiente.
 
 ## ADR-02 · Usar Spring Security como enfoque de seguridad
 
@@ -23,7 +23,14 @@ description: Decisiones sobre la organización modular, la fuente del contrato H
 **Contexto:** Se necesita una base backend compilable para los ámbitos de identidad, red logística, ventas y contabilidad, sin implementar negocio en esta entrega. La especificación plantea un monolito modular y los apuntes describen cómo Spring Modulith deriva un modelo de módulos del código y verifica sus límites.
 **Decisión:** Usar Spring Boot y Spring Modulith, con cuatro módulos lógicos planos declarados explícitamente bajo el contenedor físico `modules/`. Cada módulo expone un contrato vacío y un paquete dto nombrado para intercambio entre módulos y conserva sus detalles en `internal`. Se reservan espacios técnicos para configuración, seguridad y elementos compartidos. Confirmada sobre Java 25, Spring Boot 4.2.0 y Spring Modulith 2.2.0.
 **Alternativas descartadas:** Situar los módulos al nivel raíz en vez de bajo `modules/`, organizar el backend únicamente en capas técnicas globales y exigir en esta entrega el arranque sin base de datos. Se descartaron en la entrevista de diseño.
-**Consecuencias:** La organización distingue módulos y contratos de sus detalles internos. Una prueba verifica el descubrimiento exacto, la pertenencia de los contratos y los límites generales sin arrancar contexto ni conectar base de datos. No garantiza reglas de capas, un grafo específico ni restricciones de infraestructura; estas quedan pendientes. La conexión JPA y la configuración de base de datos deberán resolverse posteriormente.
+**Consecuencias:** La organización distingue módulos y contratos de sus detalles internos. Una prueba verifica el descubrimiento exacto, la pertenencia de los contratos y los límites generales sin arrancar contexto ni conectar base de datos. No garantiza reglas de capas, un grafo específico ni restricciones de infraestructura; estas quedan pendientes. La configuración de base de datos se describe en [Persistencia](persistencia.md).
+
+## ADR-04 · El catálogo territorial contiene solo territorios peninsulares
+
+**Contexto:** La fuente INE incluye las islas y las ciudades autónomas. La aplicación limita los envíos a la península.
+**Decisión:** El catálogo de mantenimiento adopta ese mismo ámbito geográfico.
+**Alternativas descartadas:** Conservar el catálogo nacional y dejar sin zona los territorios extrapeninsulares.
+**Consecuencias:** Flyway carga los registros peninsulares y la API rechaza las altas de Illes Balears, Canarias, Ceuta y Melilla y de sus entradas provinciales y municipales. Las provincias cargadas tienen zona y capital.
 
 ## Fuentes
 

@@ -1,0 +1,1 @@
+ALTER TABLE provinces MODIFY COLUMN zone_id BIGINT NOT NULL;

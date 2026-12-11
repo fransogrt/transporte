@@ -4,7 +4,9 @@ description: Cobertura territorial, catálogo logístico y reglas deterministas 
 
 # Geografía y rutas
 
-La aplicación solo admite envíos peninsulares. El catálogo organiza comunidades, provincias y municipios; cada provincia puede tener una capital y pertenecer a una zona logística. Las cuatro zonas son Andalucía, Levante, Norte y Centro; no equivalen a comunidades autónomas.
+La aplicación admite envíos dentro de la península. El catálogo de mantenimiento contiene únicamente las comunidades, provincias y municipios de ese ámbito, según el ADR-04 de [Decisiones del backend](../backend/ADR.md).
+
+Cada provincia pertenece a una comunidad y a una de las cuatro zonas logísticas fijas, Andalucía, Levante, Norte y Centro. Al darla de alta, la capital queda vacía y se puede seleccionar después entre los municipios de la propia provincia. Cada zona tiene un municipio como centro logístico. Una provincia con municipios o una comunidad con provincias no se pueden borrar. Tampoco se pueden borrar los municipios que sean capital o centro de zona.
 
 Un tramo conecta bidireccionalmente dos municipios e indica medio de transporte, kilómetros y duración. Los medios son camión, tren y avión. Los códigos INE se conservan como texto para preservar los ceros iniciales.
 
