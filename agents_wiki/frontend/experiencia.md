@@ -8,11 +8,13 @@ description: Áreas de la aplicación y criterios de interacción, accesibilidad
 
 | Área | Qué permite hacer |
 | --- | --- |
-| Web pública | Calcular el precio y el plazo de una expedición, consultar el seguimiento por número de expedición y acceder a las áreas autenticadas. |
+| Web pública | Consultar el seguimiento por número de expedición, calcular el precio y el plazo de una expedición, entrar en el portal del cliente o del trabajador e iniciar el registro. |
 | Portal del cliente | Consultar los pedidos y sus expediciones, pagos y documentos. Preparar nuevas expediciones, contratarlas desde el carrito y consultar el perfil empresarial. |
 | Panel del trabajador | Gestionar pedidos, operaciones logísticas, clientes, tarifas, tramos, geografía, facturas y contabilidad. Su pantalla inicial es el listado de pedidos. El panel de métricas de la especificación es una posible ampliación. |
 
 El cálculo es público. La contratación y las direcciones del pedido se muestran al cliente autenticado que corresponda. El seguimiento anónimo presenta la información pública de la expedición según la [regla de privacidad del dominio](../dominio/seguimiento.md).
+
+La portada prioriza el seguimiento por número de expedición y reúne los tres accesos públicos: alta de cliente, portal del cliente y acceso de trabajadores. El cálculo se ofrece desde la cabecera y desde un segundo bloque de la portada, que abre el aviso del cotizador mientras no exista el servicio (ADR-04 de [Decisiones de frontend](ADR.md)). Cliente y trabajador comparten una misma página de acceso, con el perfil elegido y los identificadores correspondientes (ADR-05).
 
 ## Interacción
 
