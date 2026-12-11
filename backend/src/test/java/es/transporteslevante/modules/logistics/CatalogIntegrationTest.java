@@ -141,6 +141,15 @@ class CatalogIntegrationTest {
 
     @Test
     void rejectsInvalidChangesAndExcludedTerritories() throws Exception {
+        perform(get("/api/provinces/07")).andExpect(status().isNotFound());
+        perform(get("/api/municipalities").param("provinceCode", "07"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        invalid(json(patch("/api/provinces/98"), """
+                {"zoneId":0}
+                """));
+        invalid(json(patch("/api/municipalities/98001"), """
+                {"name":" "}
+                """));
         invalid(json(post("/api/communities"), "{\"code\":\"04\",\"name\":\"Illes Balears\"}"));
         invalid(json(post("/api/provinces"), "{\"code\":\"35\",\"name\":\"Las Palmas\",\"communityCode\":\"01\",\"zoneId\":1}"));
         invalid(json(post("/api/municipalities"), "{\"code\":\"51001\",\"name\":\"Ceuta\",\"provinceCode\":\"51\"}"));

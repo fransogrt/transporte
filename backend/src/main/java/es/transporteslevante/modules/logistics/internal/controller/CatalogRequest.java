@@ -2,15 +2,16 @@ package es.transporteslevante.modules.logistics.internal.controller;
 
 import java.util.Map;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 import es.transporteslevante.modules.logistics.internal.application.CatalogException;
+import es.transporteslevante.modules.logistics.internal.domain.IneCode;
+import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.LogisticZone;
+import es.transporteslevante.modules.logistics.internal.domain.TerritorialName;
 
 final class CatalogRequest {
 
-    private static final Pattern TERRITORIAL_CODE = Pattern.compile("[0-9]{2}");
-    private static final Pattern MUNICIPAL_CODE = Pattern.compile("[0-9]{5}");
-    private static final int MAX_TEXT_LENGTH = 200;
+    private static final int MAX_SEARCH_LENGTH = 200;
 
     private CatalogRequest() {
     }
@@ -22,30 +23,20 @@ final class CatalogRequest {
     }
 
     static String territorialCode(Object value) {
-        return code(value, TERRITORIAL_CODE, 2);
+        return IneCode.validateTerritorial(value instanceof String text ? text : null);
     }
 
     static String municipalityCode(Object value) {
-        return code(value, MUNICIPAL_CODE, 5);
-    }
-
-    private static String code(Object value, Pattern format, int length) {
-        if (value instanceof String text && format.matcher(text).matches()) {
-            return text;
-        }
-        throw CatalogException.invalid("El código debe ser un texto de " + length + " dígitos.");
+        return new MunicipalityCode(value instanceof String text ? text : null).value();
     }
 
     static String name(Object value) {
-        if (!(value instanceof String text) || text.isBlank() || tooLong(text)) {
-            throw CatalogException.invalid("El nombre es obligatorio y admite como máximo 200 caracteres.");
-        }
-        return text.strip();
+        return TerritorialName.normalize(value instanceof String text ? text : null);
     }
 
     static long zoneId(Object value) {
-        if ((value instanceof Integer || value instanceof Long) && ((Number) value).longValue() > 0) {
-            return ((Number) value).longValue();
+        if (value instanceof Integer || value instanceof Long) {
+            return LogisticZone.validateId(((Number) value).longValue());
         }
         throw CatalogException.invalid("El identificador de zona debe ser un entero positivo.");
     }
@@ -54,12 +45,8 @@ final class CatalogRequest {
         if (page < 0 || size < 1 || size > 100) {
             throw CatalogException.invalid("La página debe ser no negativa y el tamaño debe estar entre 1 y 100.");
         }
-        if (search != null && tooLong(search)) {
+        if (search != null && search.codePointCount(0, search.length()) > MAX_SEARCH_LENGTH) {
             throw CatalogException.invalid("La búsqueda admite como máximo 200 caracteres.");
         }
-    }
-
-    private static boolean tooLong(String text) {
-        return text.codePointCount(0, text.length()) > MAX_TEXT_LENGTH;
     }
 }

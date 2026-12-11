@@ -11,13 +11,20 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import es.transporteslevante.modules.logistics.internal.application.CatalogException;
+import es.transporteslevante.modules.logistics.internal.domain.InvalidTerritory;
 
 @RestControllerAdvice(assignableTypes = CatalogController.class)
 public class CatalogErrorHandler {
 
     @ExceptionHandler(CatalogException.class)
     public ProblemDetail catalogError(CatalogException error) {
-        return ProblemDetail.forStatusAndDetail(error.status(), error.getMessage());
+        HttpStatus status = error.isMissing() ? HttpStatus.NOT_FOUND : HttpStatus.BAD_REQUEST;
+        return ProblemDetail.forStatusAndDetail(status, error.getMessage());
+    }
+
+    @ExceptionHandler(InvalidTerritory.class)
+    public ProblemDetail invalidTerritory(InvalidTerritory error) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, error.getMessage());
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})

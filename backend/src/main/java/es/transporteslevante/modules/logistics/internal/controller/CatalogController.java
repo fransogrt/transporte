@@ -18,11 +18,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.Community;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.LogisticZone;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.Municipality;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.CommunityResponse;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.LogisticZoneResponse;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityResponse;
 import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityPage;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.Province;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.ProvinceResponse;
 import es.transporteslevante.modules.logistics.internal.application.CatalogService;
 
 @RestController
@@ -36,25 +36,25 @@ public class CatalogController {
     }
 
     @GetMapping("/communities")
-    public List<Community> communities() {
+    public List<CommunityResponse> communities() {
         return catalog.communities();
     }
 
     @GetMapping("/communities/{code}")
-    public Community community(@PathVariable String code) {
+    public CommunityResponse community(@PathVariable String code) {
         return catalog.community(CatalogRequest.territorialCode(code));
     }
 
     @PostMapping("/communities")
-    public ResponseEntity<Community> createCommunity(@RequestBody Map<String, Object> input) {
+    public ResponseEntity<CommunityResponse> createCommunity(@RequestBody Map<String, Object> input) {
         CatalogRequest.checkFields(input, "code", "name");
-        Community community = catalog.createCommunity(
+        CommunityResponse community = catalog.createCommunity(
                 CatalogRequest.territorialCode(input.get("code")), CatalogRequest.name(input.get("name")));
         return created(community.code(), community);
     }
 
     @PatchMapping("/communities/{code}")
-    public Community renameCommunity(@PathVariable String code, @RequestBody Map<String, Object> input) {
+    public CommunityResponse renameCommunity(@PathVariable String code, @RequestBody Map<String, Object> input) {
         CatalogRequest.checkFields(input, "name");
         return catalog.renameCommunity(CatalogRequest.territorialCode(code), CatalogRequest.name(input.get("name")));
     }
@@ -66,26 +66,26 @@ public class CatalogController {
     }
 
     @GetMapping("/provinces")
-    public List<Province> provinces(@RequestParam(required = false) String communityCode) {
+    public List<ProvinceResponse> provinces(@RequestParam(required = false) String communityCode) {
         return catalog.provinces(communityCode == null ? null : CatalogRequest.territorialCode(communityCode));
     }
 
     @GetMapping("/provinces/{code}")
-    public Province province(@PathVariable String code) {
+    public ProvinceResponse province(@PathVariable String code) {
         return catalog.province(CatalogRequest.territorialCode(code));
     }
 
     @PostMapping("/provinces")
-    public ResponseEntity<Province> createProvince(@RequestBody Map<String, Object> input) {
+    public ResponseEntity<ProvinceResponse> createProvince(@RequestBody Map<String, Object> input) {
         CatalogRequest.checkFields(input, "code", "name", "communityCode", "zoneId");
-        Province province = catalog.createProvince(CatalogRequest.territorialCode(input.get("code")),
+        ProvinceResponse province = catalog.createProvince(CatalogRequest.territorialCode(input.get("code")),
                 CatalogRequest.name(input.get("name")), CatalogRequest.territorialCode(input.get("communityCode")),
                 CatalogRequest.zoneId(input.get("zoneId")));
         return created(province.code(), province);
     }
 
     @PatchMapping("/provinces/{code}")
-    public Province updateProvince(@PathVariable String code, @RequestBody Map<String, Object> input) {
+    public ProvinceResponse updateProvince(@PathVariable String code, @RequestBody Map<String, Object> input) {
         CatalogRequest.checkFields(input, "name", "communityCode", "zoneId", "capitalCode");
         String name = input.containsKey("name") ? CatalogRequest.name(input.get("name")) : null;
         String community = input.containsKey("communityCode")
@@ -113,21 +113,21 @@ public class CatalogController {
     }
 
     @GetMapping("/municipalities/{code}")
-    public Municipality municipality(@PathVariable String code) {
+    public MunicipalityResponse municipality(@PathVariable String code) {
         return catalog.municipality(CatalogRequest.municipalityCode(code));
     }
 
     @PostMapping("/municipalities")
-    public ResponseEntity<Municipality> createMunicipality(@RequestBody Map<String, Object> input) {
+    public ResponseEntity<MunicipalityResponse> createMunicipality(@RequestBody Map<String, Object> input) {
         CatalogRequest.checkFields(input, "code", "name", "provinceCode");
-        Municipality municipality = catalog.createMunicipality(
+        MunicipalityResponse municipality = catalog.createMunicipality(
                 CatalogRequest.municipalityCode(input.get("code")), CatalogRequest.name(input.get("name")),
                 CatalogRequest.territorialCode(input.get("provinceCode")));
         return created(municipality.code(), municipality);
     }
 
     @PatchMapping("/municipalities/{code}")
-    public Municipality renameMunicipality(@PathVariable String code, @RequestBody Map<String, Object> input) {
+    public MunicipalityResponse renameMunicipality(@PathVariable String code, @RequestBody Map<String, Object> input) {
         CatalogRequest.checkFields(input, "name");
         return catalog.renameMunicipality(CatalogRequest.municipalityCode(code), CatalogRequest.name(input.get("name")));
     }
@@ -139,7 +139,7 @@ public class CatalogController {
     }
 
     @GetMapping("/logistic-zones")
-    public List<LogisticZone> zones() {
+    public List<LogisticZoneResponse> zones() {
         return catalog.zones();
     }
 

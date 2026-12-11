@@ -1,24 +1,26 @@
 package es.transporteslevante.modules.logistics.internal.application;
 
 import java.util.List;
-import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.Community;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.LogisticZone;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.Municipality;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.CommunityResponse;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.LogisticZoneResponse;
 import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityPage;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.Province;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityResponse;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.ProvinceResponse;
+import es.transporteslevante.modules.logistics.internal.domain.AutonomousCommunity;
+import es.transporteslevante.modules.logistics.internal.domain.IneCode.CommunityCode;
+import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.Municipality;
+import es.transporteslevante.modules.logistics.internal.domain.Province;
 import es.transporteslevante.modules.logistics.internal.persistence.CatalogRepository;
 
 @Service
 @Transactional(readOnly = true)
 public class CatalogService {
-
-    private static final Set<String> EXCLUDED_COMMUNITIES = Set.of("04", "05", "18", "19");
-    private static final Set<String> EXCLUDED_PROVINCES = Set.of("07", "35", "38", "51", "52");
 
     private final CatalogRepository catalog;
 
@@ -26,25 +28,26 @@ public class CatalogService {
         this.catalog = catalog;
     }
 
-    public List<Community> communities() {
+    public List<CommunityResponse> communities() {
         return catalog.communities();
     }
 
-    public Community community(String code) {
+    public CommunityResponse community(String code) {
         return catalog.community(code).orElseThrow(CatalogException::missing);
     }
 
     @Transactional
-    public Community createCommunity(String code, String name) {
-        requirePeninsular(code, EXCLUDED_COMMUNITIES);
-        catalog.insertCommunity(code, name);
-        return new Community(code, name);
+    public CommunityResponse createCommunity(String code, String name) {
+        var community = new AutonomousCommunity(new CommunityCode(code), name);
+        catalog.insertCommunity(community);
+        return new CommunityResponse(community.code().value(), community.name());
     }
 
     @Transactional
-    public Community renameCommunity(String code, String name) {
-        catalog.renameCommunity(code, name);
-        return community(code);
+    public CommunityResponse renameCommunity(String code, String name) {
+        var updated = catalog.lockCommunity(new CommunityCode(code)).orElseThrow(CatalogException::missing).rename(name);
+        catalog.renameCommunity(updated);
+        return new CommunityResponse(updated.code().value(), updated.name());
     }
 
     @Transactional
@@ -52,36 +55,34 @@ public class CatalogService {
         requireDeleted(catalog.deleteCommunity(code));
     }
 
-    public List<Province> provinces(String communityCode) {
+    public List<ProvinceResponse> provinces(String communityCode) {
         return catalog.provinces(communityCode);
     }
 
-    public Province province(String code) {
+    public ProvinceResponse province(String code) {
         return catalog.province(code).orElseThrow(CatalogException::missing);
     }
 
     @Transactional
-    public Province createProvince(String code, String name, String communityCode, long zoneId) {
-        requirePeninsular(code, EXCLUDED_PROVINCES);
-        validateProvinceReferences(communityCode, zoneId);
-        catalog.insertProvince(code, name, communityCode, zoneId);
+    public ProvinceResponse createProvince(String code, String name, String communityCode, long zoneId) {
+        Province province = Province.create(new ProvinceCode(code), name, new CommunityCode(communityCode), zoneId);
+        validateProvinceReferences(province);
+        catalog.insertProvince(province);
         return province(code);
     }
 
     @Transactional
-    public Province updateProvince(String code, String name, String communityCode, Long zoneId,
-                                   boolean updateCapital, String capitalCode) {
-        Province current = catalog.lockProvince(code).orElseThrow(CatalogException::missing);
-        String nextName = name == null ? current.name() : name;
-        String nextCommunity = communityCode == null ? current.communityCode() : communityCode;
-        long nextZone = zoneId == null ? current.zoneId() : zoneId;
-        String nextCapital = updateCapital ? capitalCode : current.capitalCode();
-        validateProvinceReferences(nextCommunity, nextZone);
-        if (nextCapital != null && catalog.municipality(nextCapital)
-                .filter(municipality -> municipality.provinceCode().equals(code)).isEmpty()) {
-            throw CatalogException.invalid("La capital debe ser un municipio de la propia provincia.");
+    public ProvinceResponse updateProvince(String code, String name, String communityCode, Long zoneId,
+                                           boolean updateCapital, String capitalCode) {
+        Province current = catalog.lockProvince(new ProvinceCode(code)).orElseThrow(CatalogException::missing);
+        Province updated = current.changeDetails(name == null ? current.name() : name,
+                communityCode == null ? current.communityCode() : new CommunityCode(communityCode),
+                zoneId == null ? current.zoneId() : zoneId);
+        if (updateCapital) {
+            updated = updated.changeCapital(capitalCode == null ? null : new MunicipalityCode(capitalCode));
         }
-        catalog.updateProvince(code, nextName, nextCommunity, nextZone, nextCapital);
+        validateProvinceReferences(updated);
+        catalog.updateProvince(updated);
         return province(code);
     }
 
@@ -94,24 +95,25 @@ public class CatalogService {
         return catalog.municipalities(provinceCode, search, page, size);
     }
 
-    public Municipality municipality(String code) {
+    public MunicipalityResponse municipality(String code) {
         return catalog.municipality(code).orElseThrow(CatalogException::missing);
     }
 
     @Transactional
-    public Municipality createMunicipality(String code, String name, String provinceCode) {
-        requirePeninsular(provinceCode, EXCLUDED_PROVINCES);
-        if (!code.startsWith(provinceCode) || catalog.province(provinceCode).isEmpty()) {
+    public MunicipalityResponse createMunicipality(String code, String name, String provinceCode) {
+        var municipality = new Municipality(new MunicipalityCode(code), name, new ProvinceCode(provinceCode));
+        if (catalog.province(municipality.provinceCode().value()).isEmpty()) {
             throw CatalogException.invalid("El código del municipio debe empezar por el de su provincia existente.");
         }
-        catalog.insertMunicipality(code, name, provinceCode);
-        return new Municipality(code, name, provinceCode);
+        catalog.insertMunicipality(municipality);
+        return new MunicipalityResponse(municipality.code().value(), municipality.name(), municipality.provinceCode().value());
     }
 
     @Transactional
-    public Municipality renameMunicipality(String code, String name) {
-        catalog.renameMunicipality(code, name);
-        return municipality(code);
+    public MunicipalityResponse renameMunicipality(String code, String name) {
+        var updated = catalog.lockMunicipality(new MunicipalityCode(code)).orElseThrow(CatalogException::missing).rename(name);
+        catalog.renameMunicipality(updated);
+        return new MunicipalityResponse(updated.code().value(), updated.name(), updated.provinceCode().value());
     }
 
     @Transactional
@@ -119,22 +121,21 @@ public class CatalogService {
         requireDeleted(catalog.deleteMunicipality(code));
     }
 
-    public List<LogisticZone> zones() {
-        return catalog.zones();
+    public List<LogisticZoneResponse> zones() {
+        return catalog.zones().stream()
+                .map(zone -> new LogisticZoneResponse(zone.id(), zone.name(), zone.centerCode().value()))
+                .toList();
     }
 
-    private void validateProvinceReferences(String communityCode, long zoneId) {
-        if (catalog.community(communityCode).isEmpty()) {
+    private void validateProvinceReferences(Province province) {
+        if (catalog.community(province.communityCode().value()).isEmpty()) {
             throw CatalogException.invalid("La comunidad indicada no existe.");
         }
-        if (!catalog.zoneExists(zoneId)) {
+        if (!catalog.zoneExists(province.zoneId())) {
             throw CatalogException.invalid("La zona indicada no existe.");
         }
-    }
-
-    private static void requirePeninsular(String code, Set<String> excludedCodes) {
-        if (excludedCodes.contains(code)) {
-            throw CatalogException.invalid("El territorio queda fuera de la cobertura peninsular.");
+        if (province.capitalCode() != null && catalog.municipality(province.capitalCode().value()).isEmpty()) {
+            throw CatalogException.invalid("La capital debe ser un municipio de la propia provincia.");
         }
     }
 
