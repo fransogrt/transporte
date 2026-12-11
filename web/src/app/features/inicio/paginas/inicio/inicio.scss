@@ -319,59 +319,6 @@
   color: var(--mlt-sys-color-gris-2);
 }
 
-// Cierre
-
-.cierre {
-  padding-block: clamp(2.5rem, 5vw, 4rem);
-  border-top: 3px solid var(--mlt-sys-color-rojo-1);
-  background: var(--mlt-sys-color-azul-2);
-  color: var(--mlt-sys-color-blanco-9);
-}
-
-.cierre__contenido {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--mlt-sys-margin-6);
-}
-
-.cierre__mensaje {
-  max-width: 38rem;
-}
-
-.cierre__mensaje h2 {
-  margin: 0;
-  font-size: clamp(1.75rem, 3vw, 2.4rem);
-  font-weight: var(--mlt-sys-font-weight-bold);
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-
-.cierre__mensaje p {
-  margin: var(--mlt-sys-margin-3) 0 0;
-  line-height: 1.6;
-  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 76%, transparent);
-}
-
-.cierre__acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--mlt-sys-margin-3);
-
-  --mat-button-filled-container-color: var(--mlt-sys-color-blanco-9);
-  --mat-button-filled-label-text-color: var(--mlt-sys-color-azul-1);
-  --mat-button-filled-state-layer-color: var(--mlt-sys-color-azul-1);
-  --mat-button-outlined-outline-color: color-mix(
-    in srgb,
-    var(--mlt-sys-color-blanco-9) 55%,
-    transparent
-  );
-  --mat-button-outlined-label-text-color: var(--mlt-sys-color-blanco-9);
-  --mat-button-outlined-state-layer-color: var(--mlt-sys-color-blanco-9);
-}
-
 // Adaptación
 
 @media (min-width: 48rem) {
