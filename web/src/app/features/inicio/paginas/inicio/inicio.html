@@ -1,2 +1,136 @@
 <mlt-cabecera (calcular)="abrirCotizador()" />
-<mlt-pie />
+
+<main class="inicio">
+  <section class="portada" aria-labelledby="portada-titulo">
+    <div class="portada__imagen" aria-hidden="true"></div>
+
+    <div class="l-contenido portada__contenido">
+      <div class="portada__mensaje">
+        <p class="portada__antetitulo">Transporte de mercancías para empresas</p>
+        <h1 id="portada-titulo" class="portada__titulo">Tu mercancía,<br />a su destino.</h1>
+        <p class="portada__entrada">
+          Recogida, transporte y entrega en la península. Calcula el precio y el plazo de tu envío y
+          sigue cada expedición hasta su entrega.
+        </p>
+      </div>
+
+      <div class="portada__lateral">
+        <section class="seguimiento" aria-labelledby="seguimiento-titulo">
+          <p class="seguimiento__etiqueta">Seguimiento</p>
+          <h2 id="seguimiento-titulo" class="seguimiento__titulo">Localiza tu expedición</h2>
+          <p class="seguimiento__ayuda">
+            Escribe el número que figura en la documentación de tu envío.
+          </p>
+
+          <form
+            class="seguimiento__formulario"
+            [formGroup]="formulario"
+            (ngSubmit)="buscarExpedicion()"
+          >
+            <mat-form-field class="seguimiento__campo">
+              <mat-label>Número de expedición</mat-label>
+              <input
+                matInput
+                formControlName="numero"
+                placeholder="TLV-000418"
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <mat-hint>Formato: TLV-000000</mat-hint>
+              <mat-error>Escribe un número válido: TLV seguido de seis dígitos.</mat-error>
+            </mat-form-field>
+
+            <button matButton="filled" type="submit" class="seguimiento__boton">
+              Buscar expedición
+            </button>
+          </form>
+        </section>
+
+        <nav class="accesos" aria-label="Accesos a cuentas">
+          <div class="accesos__botones">
+            <a matButton="filled" routerLink="/registro" class="accesos__cliente">Hazte cliente</a>
+            <a matButton="outlined" routerLink="/acceso" class="accesos__entrar">Entrar</a>
+            <a
+              matButton
+              routerLink="/acceso"
+              [queryParams]="{ perfil: 'trabajador' }"
+              class="accesos__trabajadores"
+            >
+              Acceso trabajadores
+            </a>
+          </div>
+        </nav>
+      </div>
+    </div>
+
+    <div class="portada__datos">
+      <div class="l-contenido">
+        <ul class="datos">
+          <li class="datos__elemento">
+            <span class="datos__etiqueta">Cobertura</span>
+            <span class="datos__valor">Territorio peninsular</span>
+          </li>
+          <li class="datos__elemento">
+            <span class="datos__etiqueta">Seguimiento</span>
+            <span class="datos__valor">Por número de expedición</span>
+          </li>
+          <li class="datos__elemento">
+            <span class="datos__etiqueta">Documentación</span>
+            <span class="datos__valor">Albaranes y facturas en tu cuenta</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="proceso" aria-labelledby="proceso-titulo">
+    <div class="l-contenido proceso__rejilla">
+      <div class="proceso__cabecera">
+        <p class="proceso__etiqueta">Cómo trabajamos</p>
+        <h2 id="proceso-titulo">Del presupuesto a la entrega, con todo documentado.</h2>
+        <p class="proceso__entrada">
+          Cada expedición se calcula, se contrata y se sigue desde la misma cuenta. Sin llamadas
+          para saber dónde está tu mercancía.
+        </p>
+        <button matButton="outlined" type="button" (click)="abrirCotizador()">
+          Calcular expedición
+        </button>
+      </div>
+
+      <ol class="proceso__pasos">
+        <li class="proceso__paso">
+          <span class="proceso__numero" aria-hidden="true">01</span>
+          <h3>Calcula</h3>
+          <p>Indica origen, destino y mercancía. Obtén el precio y el plazo antes de contratar.</p>
+        </li>
+        <li class="proceso__paso">
+          <span class="proceso__numero" aria-hidden="true">02</span>
+          <h3>Contrata</h3>
+          <p>Confirma la expedición desde tu cuenta y recibe la documentación del envío.</p>
+        </li>
+        <li class="proceso__paso">
+          <span class="proceso__numero" aria-hidden="true">03</span>
+          <h3>Sigue</h3>
+          <p>Consulta el estado y el historial con el número de expedición, hasta la entrega.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="cierre" aria-labelledby="cierre-titulo">
+    <div class="l-contenido cierre__contenido">
+      <div class="cierre__mensaje">
+        <h2 id="cierre-titulo">¿Preparado para tu próximo envío?</h2>
+        <p>Abre la cuenta de empresa de Transportes Levante y empieza a contratar.</p>
+      </div>
+      <div class="cierre__acciones">
+        <a matButton="filled" routerLink="/registro">Hazte cliente</a>
+        <button matButton="outlined" type="button" (click)="abrirCotizador()">
+          Calcular expedición
+        </button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<mlt-footer />

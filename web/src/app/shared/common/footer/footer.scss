@@ -1,13 +1,13 @@
-.pie {
+.footer {
   // Tokens de diseño
-  --pie-tinta: var(--mlt-sys-color-azul-1);
-  --pie-linea: color-mix(in srgb, var(--pie-tinta) 12%, transparent);
+  --footer-tinta: var(--mlt-sys-color-azul-1);
+  --footer-linea: color-mix(in srgb, var(--footer-tinta) 12%, transparent);
 
   background: var(--mlt-sys-color-blanco-9);
-  border-top: 1px solid var(--pie-linea);
+  border-top: 1px solid var(--footer-linea);
 }
 
-.pie__fila {
+.footer__fila {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -16,12 +16,12 @@
   padding-block: var(--mlt-sys-padding-5);
 }
 
-.pie__legal {
+.footer__legal {
   margin: 0;
-  color: color-mix(in srgb, var(--pie-tinta) 70%, transparent);
+  color: color-mix(in srgb, var(--footer-tinta) 70%, transparent);
 }
 
-.pie img {
+.footer img {
   display: block;
   width: 168px;
   max-width: 100%;

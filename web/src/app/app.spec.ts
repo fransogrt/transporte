@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { App } from './app';
@@ -46,11 +46,24 @@ describe('Web pública', () => {
     expect(acciones).toEqual(['Calcular', 'Seguimiento', 'Entrar', 'Registrarse']);
   });
 
-  it('muestra el pie con el logo y el ejercicio en curso', async () => {
+  it('lleva de la cabecera a la página de registro', async () => {
     const harness = await RouterTestingHarness.create('/');
     const portada = harness.routeNativeElement!;
 
-    // El logo del pie es decorativo; el copyright nombra a la empresa
+    const boton = [...portada.querySelectorAll<HTMLButtonElement>('nav button')].find(
+      (b) => b.textContent?.trim() === 'Registrarse',
+    )!;
+    boton.click();
+    await harness.fixture.whenStable();
+
+    expect(TestBed.inject(Router).url).toBe('/registro');
+  });
+
+  it('muestra el footer con el logo y el ejercicio en curso', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    const portada = harness.routeNativeElement!;
+
+    // El logo del footer es decorativo; el copyright nombra a la empresa
     expect(portada.querySelector('footer img')?.getAttribute('alt')).toBe('');
     expect(portada.querySelector('footer p')?.textContent).toContain(
       `© ${new Date().getFullYear()} Transportes Levante`,

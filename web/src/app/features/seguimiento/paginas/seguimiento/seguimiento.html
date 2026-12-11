@@ -1,0 +1,74 @@
+<mlt-cabecera />
+
+<main class="consulta">
+  <section class="consulta__cabecera" aria-labelledby="consulta-titulo">
+    <div class="l-contenido">
+      <nav class="migas" aria-label="Ruta de navegación">
+        <a routerLink="/">Inicio</a>
+        <span aria-hidden="true">/</span>
+        <span aria-current="page">Seguimiento</span>
+      </nav>
+
+      <div class="consulta__rejilla">
+        <div class="consulta__mensaje">
+          <p class="consulta__antetitulo">Seguimiento de expediciones</p>
+          <h1 id="consulta-titulo">Localiza tu expedición</h1>
+          <p class="consulta__entrada">
+            Introduce el número de seguimiento para consultar el estado y el historial de tu envío.
+          </p>
+        </div>
+
+        <form
+          class="consulta__formulario"
+          [formGroup]="formulario"
+          (ngSubmit)="consultar()"
+          aria-label="Buscar una expedición"
+        >
+          <mat-form-field>
+            <mat-label>Número de expedición</mat-label>
+            <input
+              matInput
+              formControlName="numero"
+              placeholder="TLV-000418"
+              autocomplete="off"
+              spellcheck="false"
+            />
+            <mat-hint>Formato: TLV-000000</mat-hint>
+            <mat-error>Escribe un número válido: TLV seguido de seis dígitos.</mat-error>
+          </mat-form-field>
+
+          <button matButton="filled" type="submit">Buscar expedición</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="consulta__cuerpo" aria-label="Resultado de la consulta">
+    <div class="l-contenido">
+      @if (consultada()) {
+        <div class="consulta__resultado" role="status">
+          <p class="consulta__resultado-etiqueta">
+            Expedición {{ formulario.controls.numero.value }}
+          </p>
+          <h2>La consulta en línea todavía no está disponible</h2>
+          <p>
+            El seguimiento se conectará al servicio de expediciones. Mientras tanto, no podemos
+            mostrar el estado ni el historial de esta expedición.
+          </p>
+          <a matButton="outlined" routerLink="/">Volver al inicio</a>
+        </div>
+      } @else {
+        <div class="consulta__ayuda">
+          <h2>Dónde encontrar el número</h2>
+          <p>
+            El número de expedición aparece en la confirmación del pedido y en la documentación que
+            acompaña al envío.
+          </p>
+          <p>El seguimiento público no muestra nombres, direcciones ni bultos.</p>
+        </div>
+      }
+    </div>
+  </section>
+</main>
+
+<mlt-footer />

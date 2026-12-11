@@ -1,0 +1,91 @@
+<mlt-cabecera />
+
+<main class="acceso">
+  <div class="l-contenido acceso__rejilla">
+    <aside class="acceso__presentacion">
+      <p class="acceso__antetitulo">Transportes Levante</p>
+      <h1>Accede a tu cuenta</h1>
+      <p class="acceso__entrada">
+        La contratación, el seguimiento y la documentación de tus expediciones, en un único lugar.
+      </p>
+
+      <dl class="acceso__perfiles">
+        <div class="acceso__perfil">
+          <dt>Clientes</dt>
+          <dd>Pedidos, pagos, albaranes y facturas de tu empresa.</dd>
+        </div>
+        <div class="acceso__perfil">
+          <dt>Trabajadores</dt>
+          <dd>Operación logística, catálogos y contabilidad.</dd>
+        </div>
+      </dl>
+    </aside>
+
+    <section class="acceso__panel" aria-labelledby="acceso-panel-titulo">
+      <h2 id="acceso-panel-titulo">{{ titulo() }}</h2>
+
+      <mat-button-toggle-group
+        class="acceso__selector"
+        aria-label="Tipo de usuario"
+        hideSingleSelectionIndicator
+        [value]="perfil()"
+        (change)="cambiarPerfil($any($event).value)"
+      >
+        <mat-button-toggle value="cliente">Cliente</mat-button-toggle>
+        <mat-button-toggle value="trabajador">Trabajador</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <form class="acceso__formulario" [formGroup]="formulario" (ngSubmit)="entrar()">
+        @if (perfil() === 'cliente') {
+          <mat-form-field>
+            <mat-label>CIF</mat-label>
+            <input
+              matInput
+              formControlName="identificador"
+              placeholder="B46987654"
+              autocomplete="username"
+            />
+            <mat-error>Escribe un CIF válido: letra, siete dígitos y dígito de control.</mat-error>
+          </mat-form-field>
+        } @else {
+          <mat-form-field>
+            <mat-label>Correo electrónico</mat-label>
+            <input
+              matInput
+              type="email"
+              formControlName="identificador"
+              autocomplete="username"
+              placeholder="nombre@transporteslevante.es"
+            />
+            <mat-error>Escribe un correo electrónico válido.</mat-error>
+          </mat-form-field>
+        }
+
+        <mat-form-field>
+          <mat-label>Contraseña</mat-label>
+          <input
+            matInput
+            type="password"
+            formControlName="contrasena"
+            autocomplete="current-password"
+          />
+          <mat-error>Escribe tu contraseña.</mat-error>
+        </mat-form-field>
+
+        <button matButton="filled" type="submit">Entrar</button>
+      </form>
+
+      @if (enviado()) {
+        <p class="acceso__aviso" role="status">
+          La autenticación todavía no está conectada. No se ha iniciado ninguna sesión.
+        </p>
+      }
+
+      <p class="acceso__registro">
+        ¿Todavía no eres cliente? <a routerLink="/registro">Hazte cliente</a>
+      </p>
+    </section>
+  </div>
+</main>
+
+<mlt-footer />

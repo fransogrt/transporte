@@ -2,15 +2,29 @@
 
 html {
   --mlt-sys-padding-5: #{variables.$espacio-5};
+  --mlt-sys-padding-6: #{variables.$espacio-6};
+  --mlt-sys-padding-7: #{variables.$espacio-7};
   --mlt-sys-margin-3: #{variables.$espacio-3};
   --mlt-sys-margin-4: #{variables.$espacio-4};
+  --mlt-sys-margin-5: #{variables.$espacio-5};
+  --mlt-sys-margin-6: #{variables.$espacio-6};
   --mlt-sys-font-default: system-ui, sans-serif;
+  --mlt-sys-font-size-2: 0.875rem;
+  --mlt-sys-font-size-3: 1rem;
+  --mlt-sys-font-size-5: 1.125rem;
   --mlt-sys-font-size-6: 1.25rem;
+  --mlt-sys-font-size-8: clamp(2.5rem, 5vw, 4.5rem);
   --mlt-sys-font-weight-bold: 700;
   --mlt-sys-line-height-tight: 1.25;
   --mlt-sys-color-gris-1: var(--mat-sys-on-surface);
+  --mlt-sys-color-gris-2: #{variables.$gris-2};
+  --mlt-sys-color-arena-1: #{variables.$arena};
+  --mlt-sys-border-radius-2: #{variables.$radio-2};
+  --mlt-sys-border-radius-3: #{variables.$radio-3};
   --mlt-sys-border-radius-4: #{variables.$radio-4};
   --mlt-sys-color-blanco-9: #{variables.$blanco};
   --mlt-sys-color-azul-1: #{variables.$azul-marca};
+  --mlt-sys-color-azul-2: #{variables.$azul-profundo};
+  --mlt-sys-color-rojo-1: #{variables.$rojo-marca};
   --mlt-sys-box-shadow-5: #{variables.$sombra-5};
 }
