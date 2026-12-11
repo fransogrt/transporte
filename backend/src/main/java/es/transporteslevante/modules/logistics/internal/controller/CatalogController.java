@@ -1,0 +1,151 @@
+package es.transporteslevante.modules.logistics.internal.controller;
+
+import java.net.URI;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
+
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.Community;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.LogisticZone;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.Municipality;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityPage;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.Province;
+import es.transporteslevante.modules.logistics.internal.application.CatalogService;
+
+@RestController
+@RequestMapping("/api")
+public class CatalogController {
+
+    private final CatalogService catalog;
+
+    public CatalogController(CatalogService catalog) {
+        this.catalog = catalog;
+    }
+
+    @GetMapping("/communities")
+    public List<Community> communities() {
+        return catalog.communities();
+    }
+
+    @GetMapping("/communities/{code}")
+    public Community community(@PathVariable String code) {
+        return catalog.community(CatalogRequest.territorialCode(code));
+    }
+
+    @PostMapping("/communities")
+    public ResponseEntity<Community> createCommunity(@RequestBody Map<String, Object> input) {
+        CatalogRequest.checkFields(input, "code", "name");
+        Community community = catalog.createCommunity(
+                CatalogRequest.territorialCode(input.get("code")), CatalogRequest.name(input.get("name")));
+        return created(community.code(), community);
+    }
+
+    @PatchMapping("/communities/{code}")
+    public Community renameCommunity(@PathVariable String code, @RequestBody Map<String, Object> input) {
+        CatalogRequest.checkFields(input, "name");
+        return catalog.renameCommunity(CatalogRequest.territorialCode(code), CatalogRequest.name(input.get("name")));
+    }
+
+    @DeleteMapping("/communities/{code}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteCommunity(@PathVariable String code) {
+        catalog.deleteCommunity(CatalogRequest.territorialCode(code));
+    }
+
+    @GetMapping("/provinces")
+    public List<Province> provinces(@RequestParam(required = false) String communityCode) {
+        return catalog.provinces(communityCode == null ? null : CatalogRequest.territorialCode(communityCode));
+    }
+
+    @GetMapping("/provinces/{code}")
+    public Province province(@PathVariable String code) {
+        return catalog.province(CatalogRequest.territorialCode(code));
+    }
+
+    @PostMapping("/provinces")
+    public ResponseEntity<Province> createProvince(@RequestBody Map<String, Object> input) {
+        CatalogRequest.checkFields(input, "code", "name", "communityCode", "zoneId");
+        Province province = catalog.createProvince(CatalogRequest.territorialCode(input.get("code")),
+                CatalogRequest.name(input.get("name")), CatalogRequest.territorialCode(input.get("communityCode")),
+                CatalogRequest.zoneId(input.get("zoneId")));
+        return created(province.code(), province);
+    }
+
+    @PatchMapping("/provinces/{code}")
+    public Province updateProvince(@PathVariable String code, @RequestBody Map<String, Object> input) {
+        CatalogRequest.checkFields(input, "name", "communityCode", "zoneId", "capitalCode");
+        String name = input.containsKey("name") ? CatalogRequest.name(input.get("name")) : null;
+        String community = input.containsKey("communityCode")
+                ? CatalogRequest.territorialCode(input.get("communityCode")) : null;
+        Long zone = input.containsKey("zoneId") ? CatalogRequest.zoneId(input.get("zoneId")) : null;
+        Object capital = input.get("capitalCode");
+        return catalog.updateProvince(CatalogRequest.territorialCode(code), name, community, zone,
+                input.containsKey("capitalCode"), capital == null ? null : CatalogRequest.municipalityCode(capital));
+    }
+
+    @DeleteMapping("/provinces/{code}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteProvince(@PathVariable String code) {
+        catalog.deleteProvince(CatalogRequest.territorialCode(code));
+    }
+
+    @GetMapping("/municipalities")
+    public MunicipalityPage municipalities(@RequestParam(required = false) String provinceCode,
+                                           @RequestParam(required = false) String search,
+                                           @RequestParam(defaultValue = "0") int page,
+                                           @RequestParam(defaultValue = "25") int size) {
+        CatalogRequest.checkSearch(search, page, size);
+        String province = provinceCode == null ? null : CatalogRequest.territorialCode(provinceCode);
+        return catalog.municipalities(province, search == null ? null : search.strip(), page, size);
+    }
+
+    @GetMapping("/municipalities/{code}")
+    public Municipality municipality(@PathVariable String code) {
+        return catalog.municipality(CatalogRequest.municipalityCode(code));
+    }
+
+    @PostMapping("/municipalities")
+    public ResponseEntity<Municipality> createMunicipality(@RequestBody Map<String, Object> input) {
+        CatalogRequest.checkFields(input, "code", "name", "provinceCode");
+        Municipality municipality = catalog.createMunicipality(
+                CatalogRequest.municipalityCode(input.get("code")), CatalogRequest.name(input.get("name")),
+                CatalogRequest.territorialCode(input.get("provinceCode")));
+        return created(municipality.code(), municipality);
+    }
+
+    @PatchMapping("/municipalities/{code}")
+    public Municipality renameMunicipality(@PathVariable String code, @RequestBody Map<String, Object> input) {
+        CatalogRequest.checkFields(input, "name");
+        return catalog.renameMunicipality(CatalogRequest.municipalityCode(code), CatalogRequest.name(input.get("name")));
+    }
+
+    @DeleteMapping("/municipalities/{code}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteMunicipality(@PathVariable String code) {
+        catalog.deleteMunicipality(CatalogRequest.municipalityCode(code));
+    }
+
+    @GetMapping("/logistic-zones")
+    public List<LogisticZone> zones() {
+        return catalog.zones();
+    }
+
+    private static <T> ResponseEntity<T> created(String code, T body) {
+        URI location = ServletUriComponentsBuilder.fromCurrentRequestUri()
+                .path("/{code}").buildAndExpand(code).toUri();
+        return ResponseEntity.created(location).body(body);
+    }
+}
