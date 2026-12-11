@@ -6,4 +6,19 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/inicio/paginas/inicio.routes').then((module) => module.routes),
   },
+  {
+    path: 'seguimiento',
+    loadChildren: () =>
+      import('./features/seguimiento/paginas/seguimiento.routes').then((module) => module.routes),
+  },
+  {
+    path: 'acceso',
+    loadChildren: () =>
+      import('./features/acceso/paginas/acceso.routes').then((module) => module.routes),
+  },
+  {
+    path: 'registro',
+    loadChildren: () =>
+      import('./features/registro/paginas/registro.routes').then((module) => module.routes),
+  },
 ];

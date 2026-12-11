@@ -1,0 +1,26 @@
+.registro {
+  // Tokens de diseño
+  --registro-tinta: var(--mlt-sys-color-azul-1);
+
+  display: grid;
+  gap: var(--mlt-sys-margin-4);
+  padding-block: var(--mlt-sys-padding-5);
+}
+
+.registro h1 {
+  margin: 0;
+  color: var(--registro-tinta);
+}
+
+.registro__formulario {
+  display: grid;
+  gap: var(--mlt-sys-margin-3);
+  max-width: 34rem;
+}
+
+.registro__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mlt-sys-margin-3);
+  margin-top: var(--mlt-sys-margin-3);
+}

@@ -24,3 +24,17 @@ description: Decisiones vigentes sobre Angular, la estructura docente y los diá
 **Decisión:** Adoptar el [patrón docente de diálogos](https://logongas.es/doku.php?id=clase:daw:diw:angular-dialogos) con `MatDialog`, el marco `mlt-dialogo` y un servicio de apertura por diálogo.
 **Alternativas descartadas:** Abrir cada diálogo directamente desde las páginas o implementar ventanas modales a mano. El patrón docente concentra la configuración y mantiene un marco común.
 **Consecuencias:** Cada servicio define los datos de entrada y el resultado de su [diálogo](dialogos.md). Las páginas llaman al servicio correspondiente.
+
+## ADR-04 · La portada prioriza el seguimiento y los accesos
+
+**Contexto:** La especificación ilustra una portada centrada en el formulario de cálculo. El producto también permite consultar el seguimiento de forma anónima y tiene tres accesos públicos distintos: alta de cliente, portal del cliente y acceso de trabajadores.
+**Decisión:** La portada abre con una fotografía real de carretera y sitúa el buscador de seguimiento como acción principal. Debajo, ofrece los tres accesos públicos. El cálculo sigue disponible desde la cabecera y desde un bloque secundario, que abre el aviso del cotizador mientras no exista el servicio.
+**Alternativas descartadas:** Mantener el cálculo como única acción principal, como en el boceto de la especificación. Se descartó porque el visitante que ya tiene una expedición no encuentra su tarea y los accesos quedan escondidos en la cabecera.
+**Consecuencias:** El seguimiento tiene página propia en `/seguimiento` y los accesos comparten la página `/acceso` (ADR-05). La portada no inventa estados de expedición: sin servicio de seguimiento, la consulta muestra un aviso.
+
+## ADR-05 · Cliente y trabajador comparten la página de acceso
+
+**Contexto:** El cliente se identifica con CIF y el trabajador, con correo electrónico. Son dos públicos con la misma tarea inmediata: iniciar sesión.
+**Decisión:** Usar una sola página, `/acceso`, con un selector de perfil que cambia la etiqueta y la validación del identificador. El parámetro `perfil=trabajador` abre directamente el acceso de trabajadores.
+**Alternativas descartadas:** Dos páginas y dos rutas separadas, como `/entrar` y `/entrada-trabajadores`. Duplicar formulario, validación y estilos no aportaba nada al usuario y complicaba la cabecera.
+**Consecuencias:** La cabecera enlaza a `/acceso` y la portada enlaza a `/acceso?perfil=trabajador` desde «Acceso trabajadores». Mientras no exista la autenticación, el formulario avisa de que no se inicia sesión.

@@ -12,10 +12,10 @@
 
       <nav class="cabecera__acciones" aria-label="Navegación principal">
         <button matButton type="button" (click)="calcular.emit()">Calcular</button>
-        <button matButton type="button">Seguimiento</button>
+        <button matButton type="button" routerLink="/seguimiento">Seguimiento</button>
         <span class="cabecera__separador" aria-hidden="true"></span>
-        <button matButton="outlined" type="button">Entrar</button>
-        <button matButton="filled" type="button">Registrarse</button>
+        <button matButton="outlined" type="button" routerLink="/acceso">Entrar</button>
+        <button matButton="filled" type="button" routerLink="/registro">Registrarse</button>
       </nav>
 
       <button
@@ -33,7 +33,7 @@
 
 <mat-menu #menu="matMenu">
   <button mat-menu-item type="button" (click)="calcular.emit()">Calcular</button>
-  <button mat-menu-item type="button">Seguimiento</button>
-  <button mat-menu-item type="button">Entrar</button>
-  <button mat-menu-item type="button">Registrarse</button>
+  <button mat-menu-item type="button" routerLink="/seguimiento">Seguimiento</button>
+  <button mat-menu-item type="button" routerLink="/acceso">Entrar</button>
+  <button mat-menu-item type="button" routerLink="/registro">Registrarse</button>
 </mat-menu>

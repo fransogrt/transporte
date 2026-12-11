@@ -1,0 +1,51 @@
+<mlt-cabecera />
+<main class="l-contenido registro">
+  <h1>Registrarse</h1>
+
+  <form class="registro__formulario" [formGroup]="formulario" (ngSubmit)="registrar()">
+    <mat-form-field>
+      <mat-label>Nombre de la empresa</mat-label>
+      <input
+        matInput
+        formControlName="empresa"
+        placeholder="Fábrica Hermanos García S.L."
+        autocomplete="organization"
+      />
+      <mat-error>Indica el nombre de la empresa.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>CIF</mat-label>
+      <input matInput formControlName="cif" placeholder="B46987654" autocomplete="off" />
+      <mat-error>Escribe un CIF válido: letra, siete dígitos y dígito de control.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>IBAN</mat-label>
+      <input
+        matInput
+        formControlName="iban"
+        placeholder="ES79 1234 0001 2000 0012 3456"
+        autocomplete="off"
+      />
+      <mat-error>Escribe un IBAN español válido: ES, dos dígitos y veinte más, en grupos de cuatro.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field>
+      <mat-label>Contraseña</mat-label>
+      <input
+        matInput
+        type="password"
+        formControlName="contrasena"
+        autocomplete="new-password"
+      />
+      <mat-error>La contraseña debe tener al menos ocho caracteres.</mat-error>
+    </mat-form-field>
+
+    <div class="registro__acciones">
+      <button matButton="outlined" type="button" routerLink="/">Cancelar</button>
+      <button matButton="filled" type="submit">Registrarse</button>
+    </div>
+  </form>
+</main>
+<mlt-footer />

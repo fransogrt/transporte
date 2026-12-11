@@ -1,10 +1,10 @@
 import { Component } from '@angular/core';
 
 @Component({
-  selector: 'mlt-pie',
-  templateUrl: './pie.html',
-  styleUrl: './pie.scss',
+  selector: 'mlt-footer',
+  templateUrl: './footer.html',
+  styleUrl: './footer.scss',
 })
-export class Pie {
+export class Footer {
   protected readonly ejercicio = new Date().getFullYear();
 }
