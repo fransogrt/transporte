@@ -12,19 +12,28 @@ describe('Mis datos del cliente', () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
 
-  it('muestra la cabecera de cliente y un CIF que no forma parte del formulario', async () => {
+  it('muestra la cabecera de cliente y el formulario con el CIF de solo lectura', async () => {
     const harness = await RouterTestingHarness.create('/mis-datos');
     const pagina = harness.routeNativeElement!;
 
-    expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Detalle del cliente');
-    expect(pagina.querySelector('.mis-datos__identidad')?.textContent).toContain('B46987654');
-    expect(pagina.querySelector('input[formControlName="cif"]')).toBeNull();
-    expect(pagina.querySelector('form')?.textContent).not.toContain('B46987654');
-    expect(pagina.querySelector('mat-hint')?.textContent).toContain('ES00 0000');
+    expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Mis datos');
+    expect(pagina.querySelector('main')?.textContent).not.toContain(
+      'Cuenta de cliente / Perfil empresarial',
+    );
+    expect(pagina.querySelector('.mis-datos__identidad')).toBeNull();
+    const cif = pagina.querySelector<HTMLInputElement>('input[formControlName="cif"]')!;
+    expect(cif.value).toBe('B46987654');
+    expect(cif.readOnly).toBe(true);
+    const contrasena = pagina.querySelector<HTMLInputElement>(
+      'input[formControlName="contrasena"]',
+    );
+    expect(contrasena).toBeNull();
+    expect(pagina.querySelector('mat-hint')).toBeNull();
     expect(pagina.querySelector('h2')?.textContent?.trim()).toBe('Información de la empresa');
     const texto = pagina.querySelector('main')?.textContent ?? '';
     expect(texto).not.toContain('Vista de ejemplo');
     expect(texto).not.toContain('no se cambia');
+    expect(texto).not.toContain('no se puede cambiar');
 
     const acciones = [...pagina.querySelectorAll('nav button, nav a')].map((elemento) =>
       elemento.textContent?.trim(),
@@ -63,9 +72,15 @@ describe('Mis datos del cliente', () => {
     const harness = await RouterTestingHarness.create('/mis-datos');
     const pagina = harness.routeNativeElement!;
     const nombre = pagina.querySelector<HTMLInputElement>('input[formControlName="nombre"]')!;
+    const email = pagina.querySelector<HTMLInputElement>('input[formControlName="email"]')!;
+    const telefono = pagina.querySelector<HTMLInputElement>('input[formControlName="telefono"]')!;
     const iban = pagina.querySelector<HTMLInputElement>('input[formControlName="iban"]')!;
     nombre.value = '';
     nombre.dispatchEvent(new Event('input'));
+    email.value = 'no-es-un-email';
+    email.dispatchEvent(new Event('input'));
+    telefono.value = 'abc';
+    telefono.dispatchEvent(new Event('input'));
     iban.value = 'invalido';
     iban.dispatchEvent(new Event('input'));
 
@@ -74,6 +89,8 @@ describe('Mis datos del cliente', () => {
 
     expect([...pagina.querySelectorAll('mat-error')].map((e) => e.textContent?.trim())).toEqual([
       'Indica el nombre de la empresa.',
+      'Indica un email de contacto válido.',
+      'Indica un teléfono de contacto válido.',
       'Escribe un IBAN español válido: ES, dos dígitos y veinte más, en grupos de cuatro.',
     ]);
     expect(pagina.querySelector('[role="status"]')).toBeNull();
@@ -116,7 +133,7 @@ describe('Mis datos del cliente', () => {
     await harness.fixture.whenStable();
     expect(pagina.querySelector('[role="status"]')?.textContent).toContain('no se han guardado');
 
-    [...pagina.querySelectorAll<HTMLButtonElement>('form button')]
+    [...pagina.querySelectorAll('button')]
       .find((boton) => boton.textContent?.trim() === 'Cambiar la contraseña')!
       .click();
     await harness.fixture.whenStable();

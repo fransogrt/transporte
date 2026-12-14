@@ -19,27 +19,6 @@
   margin-inline: auto;
 }
 
-// Antetítulo con la raya roja de la marca, como en acceso y registro
-.mis-datos__contexto {
-  display: flex;
-  align-items: center;
-  gap: var(--mlt-sys-margin-3);
-  margin: 0;
-  color: var(--mlt-sys-color-gris-2);
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
-
-.mis-datos__contexto::before {
-  content: '';
-  flex: none;
-  width: 2.25rem;
-  height: 2px;
-  background: var(--mlt-sys-color-rojo-1);
-}
-
 .mis-datos h1 {
   margin: var(--mlt-sys-margin-4) 0 0;
   color: var(--mlt-sys-color-azul-1);
@@ -57,50 +36,15 @@
   line-height: 1.6;
 }
 
+// Tarjeta plana: el blanco flota sobre el canvas con una sombra suave, sin borde duro (ADR-09)
 .mis-datos__panel {
   position: relative;
   box-sizing: border-box;
   width: 100%;
   margin-top: var(--mlt-sys-margin-6);
-  border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 10%, transparent);
   border-radius: var(--mlt-sys-border-radius-3);
   background: var(--mlt-sys-color-blanco-9);
-  box-shadow: 0 1.5rem 3rem color-mix(in srgb, var(--mlt-sys-color-azul-1) 8%, transparent);
-  overflow: hidden;
-}
-
-// Acento de marca rematando la tarjeta
-.mis-datos__panel::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 3px;
-  background: var(--mlt-sys-color-rojo-1);
-}
-
-// Banda de identidad: el CIF encabeza la ficha como dato de solo lectura
-.mis-datos__identidad {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: var(--mlt-sys-margin-3);
-  padding: clamp(1.25rem, 3vw, 1.75rem) clamp(1.5rem, 4vw, 2.5rem);
-  background: var(--mlt-sys-color-azul-2);
-  color: var(--mlt-sys-color-blanco-9);
-}
-
-.mis-datos__identidad span {
-  font-size: 0.75rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
-}
-
-.mis-datos__identidad strong {
-  font-size: 1.25rem;
-  font-weight: var(--mlt-sys-font-weight-bold);
-  letter-spacing: 0.06em;
+  box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--mlt-sys-color-azul-1) 7%, transparent);
 }
 
 .mis-datos__cuerpo {
