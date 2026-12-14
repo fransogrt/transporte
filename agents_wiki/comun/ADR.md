@@ -43,7 +43,7 @@ capacidad de delegación.
 ## ADR-05 · La aprobación previa se limita al ciclo de planificación
 
 **Contexto:** La planificación pedía confirmaciones separadas para decisiones, guardado y aprobación del plan, incluso cuando la persona usuaria quería delegar esas decisiones desde el inicio.
-**Decisión:** `do-plan --approve=decisions,save,plan` permite delegar explícitamente uno o varios de esos pasos durante una única planificación; `--approve-all` es el alias de los tres. Las decisiones se registran como delegadas y justificadas. La delegación no autoriza implementación, operaciones Git, PR, merge, publicación ni despliegue, que conservan sus flujos y aprobaciones propios.
+**Decisión:** `do-plan --approve=decisions,save,plan` permite delegar explícitamente uno o varios de esos pasos durante una única planificación; `--approve-all` es el alias de los tres. Las decisiones se registran como delegadas y justificadas. La delegación no autoriza implementación, commits, PR, merge, publicación ni despliegue. Al cerrar el plan se prepara su issue y su rama con `do-git-actions` (ADR-10).
 **Alternativas descartadas:** Suprimir todas las confirmaciones globalmente o reutilizar la delegación para Git: perderían el límite de alcance y debilitarían controles que dependen del estado actual y de GitHub.
 **Consecuencias:** Quien prefiera revisar cada decisión conserva el comportamiento sin el argumento. Quien delegue el ciclo de planificación evita confirmaciones intermedias, pero debe autorizar por separado los cambios y publicaciones posteriores.
 
@@ -74,3 +74,10 @@ capacidad de delegación.
 **Decisión:** Las ramas de trabajo se llaman `<tipo>/<slug>`, sin número. La asociación con el issue la acredita el vínculo Development creado por `gh issue develop` (que además reutiliza una rama ya vinculada) o el `Fixes #N` de la PR. `issue-start` descubre candidatas listando las ramas vinculadas del issue, no por patrón del nombre.
 **Alternativas descartadas:** Mantener el número en el nombre: duplicaba información que GitHub ya relaciona y obligaba a checks de nombre ajeno al issue. Nombrar por Development sin verificar el repositorio: un vínculo de otro remoto no se considera válido.
 **Consecuencias:** Renombrar una rama vinculada rompe el vínculo; para renombrar se crea la rama nueva vinculada desde `develop` y se elimina la anterior. La verificación de pertenencia deja de depender del nombre y pasa a depender del estado de GitHub.
+
+## ADR-10 · Cada encargo se prepara en una issue y una rama de trabajo
+
+**Contexto:** Las tareas directas ya podían crear issue y rama, pero un plan especificado terminaba sin issue y podía guardarse en `develop`. Los cambios manuales posteriores del usuario podían dejar la wiki desactualizada.
+**Decisión:** Una tarea directa reutiliza o crea una issue con alcance y criterios antes de editar. En `do-plan`, primero se acuerda el contenido; al cerrar el plan se prepara su issue y la rama vinculada antes de guardar sus archivos, sin iniciar la implementación. Todo trabajo y commit ocurre en `<tipo>/<slug>`; `develop` solo recibe PR. Cada commit contiene un cambio coherente y completo. El PR se abre cuando lo indique el usuario, con la aprobación del flujo Git. Cuando el usuario aporte información o ediciones manuales, el agente comprueba el estado real y actualiza la wiki afectada en la rama.
+**Alternativas descartadas:** Guardar planes o editar tareas en `develop` y registrar la issue solo al publicar: perderían la trazabilidad desde el comienzo y expondrían commits directos a la rama de integración.
+**Consecuencias:** La planificación obtiene una rama aunque no implemente. `do-plan-aplicar` reutiliza su issue y worktree; la wiki se revisa de nuevo tras aportaciones manuales antes del siguiente commit o PR.

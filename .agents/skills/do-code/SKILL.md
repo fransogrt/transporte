@@ -15,6 +15,10 @@ description: >-
   fuentes revisadas, decisiones vigentes y criterios de aceptación.
 - Lee las instrucciones del repositorio y revisa los cambios locales, los
   puntos de entrada y las comprobaciones existentes que toquen el cambio.
+- Para una tarea directa, carga `do-git-actions`, busca o crea su issue y
+  prepara la rama vinculada y el worktree antes de editar. Para un plan
+  recibido de `do-plan-aplicar`, verifica la issue y el worktree preparados
+  por ese flujo. Nunca edites ni hagas commits en `develop`.
 - Si falta una decisión que cambiaría el comportamiento esperado o el alcance,
   plantea la pregunta concreta antes de editar la parte afectada. Para una
   decisión técnica reversible, sigue las convenciones del proyecto y comunica
@@ -79,6 +83,9 @@ y atribuye cada regla a su fuente. En la entrega indica qué páginas de la
 wiki consultaste y qué aplicaste de ellas. Si el cambio deja documentación
 vigente desactualizada, corrígela siguiendo la skill de la wiki. Cuando
 ejecutes un plan, coordina esa actualización con `do-plan-aplicar`.
+Si el usuario incorpora información nueva o modifica archivos manualmente
+después del trabajo del agente, comprueba los cambios efectivos, conserva
+su autoría y actualiza las páginas de wiki afectadas en la rama de trabajo.
 
 ### Subagentes
 
