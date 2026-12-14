@@ -32,7 +32,7 @@ describe('Mis datos del cliente', () => {
     expect(acciones).toEqual(['Calcular', 'Seguimiento', 'Pedidos', 'Expediciones', 'Carrito']);
     expect(pagina.querySelector('nav')?.textContent).not.toContain('Mis datos');
     expect(pagina.querySelector('.cabecera__marca img')?.getAttribute('src')).toBe(
-      'identidad/isotipo-tl.png',
+      'identidad/isotipo-tl-blanco.png',
     );
     const usuario = pagina.querySelector('a.cabecera__usuario');
     expect(usuario?.getAttribute('href')).toBe('/mis-datos');
@@ -54,7 +54,7 @@ describe('Mis datos del cliente', () => {
     );
     expect(salir).toBeDefined();
     expect(pagina.querySelector('.cabecera__menu')?.getAttribute('aria-label')).toBe(
-      'Abrir el menú del cliente',
+      'Abrir el menú del portal',
     );
     expect(pagina.querySelector('nav')?.textContent).not.toContain('Registrarse');
   });
@@ -144,11 +144,11 @@ describe('Mis datos del cliente', () => {
 
   it('aplica la variante oscura solo a la cabecera de cliente', async () => {
     const harness = await RouterTestingHarness.create('/mis-datos');
-    expect(harness.routeNativeElement!.querySelector('header.cabecera--cliente')).not.toBeNull();
+    expect(harness.routeNativeElement!.querySelector('header.cabecera--portal')).not.toBeNull();
 
     await harness.navigateByUrl('/registro');
     expect(harness.routeNativeElement!.querySelector('header.cabecera')).not.toBeNull();
-    expect(harness.routeNativeElement!.querySelector('header.cabecera--cliente')).toBeNull();
+    expect(harness.routeNativeElement!.querySelector('header.cabecera--portal')).toBeNull();
   });
 
   it('incluye las acciones de cliente en el menú compacto', async () => {

@@ -1,11 +1,11 @@
-<header class="cabecera" [class.cabecera--cliente]="cliente()">
+<header class="cabecera" [class.cabecera--portal]="portal()">
   <mat-toolbar>
     <div class="l-contenido cabecera__fila">
-      @if (cliente()) {
+      @if (portal()) {
         <div class="cabecera__marca">
           <a class="cabecera__logo" routerLink="/">
             <img
-              src="identidad/isotipo-tl.png"
+              src="identidad/isotipo-tl-blanco.png"
               width="192"
               height="192"
               alt="Transportes Levante"
@@ -15,8 +15,8 @@
         </div>
 
         <nav
-          class="cabecera__acciones cabecera__acciones--cliente"
-          aria-label="Navegación del cliente"
+          class="cabecera__acciones cabecera__acciones--portal"
+          aria-label="Navegación del portal"
         >
           <button matButton type="button" (click)="calcular.emit()">Calcular</button>
           <a matButton routerLink="/seguimiento">Seguimiento</a>
@@ -33,8 +33,8 @@
             routerLink="/mis-datos"
             routerLinkActive="cabecera__activo"
             ariaCurrentWhenActive="page"
-            [title]="'Datos de la empresa ' + nombreCliente()"
-            [attr.aria-label]="'Datos de la empresa ' + nombreCliente()"
+            [title]="'Datos de la empresa ' + nombreUsuario()"
+            [attr.aria-label]="'Datos de la empresa ' + nombreUsuario()"
           >
             <img
               class="cabecera__usuario-icono"
@@ -46,7 +46,7 @@
           </a>
 
           <button
-            matButton="outlined"
+            matButton
             class="cabecera__salir"
             type="button"
             (click)="noDisponible.emit('Salir')"
@@ -77,7 +77,7 @@
         matIconButton
         class="cabecera__menu"
         type="button"
-        [attr.aria-label]="cliente() ? 'Abrir el menú del cliente' : 'Abrir el menú'"
+        [attr.aria-label]="portal() ? 'Abrir el menú del portal' : 'Abrir el menú'"
         [matMenuTriggerFor]="menu"
       >
         <mat-icon>menu</mat-icon>
@@ -89,14 +89,14 @@
 <mat-menu #menu="matMenu">
   <button mat-menu-item type="button" (click)="calcular.emit()">Calcular</button>
   <button mat-menu-item type="button" routerLink="/seguimiento">Seguimiento</button>
-  @if (cliente()) {
+  @if (portal()) {
     <button mat-menu-item type="button" (click)="noDisponible.emit('Pedidos')">Pedidos</button>
     <button mat-menu-item type="button" (click)="noDisponible.emit('Expediciones')">
       Expediciones
     </button>
     <button mat-menu-item type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
     <button mat-menu-item type="button" (click)="noDisponible.emit('Salir')">Salir</button>
-    <span class="cabecera__nombre-menu">{{ nombreCliente() }}</span>
+    <span class="cabecera__nombre-menu">{{ nombreUsuario() }}</span>
   } @else {
     <button mat-menu-item type="button" routerLink="/acceso">Entrar</button>
     <button mat-menu-item type="button" routerLink="/registro">Registrarse</button>
