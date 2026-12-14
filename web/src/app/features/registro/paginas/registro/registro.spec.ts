@@ -18,6 +18,9 @@ describe('Página de registro', () => {
       pagina.querySelector('main.registro > .registro__contenido > .registro__panel form'),
     ).not.toBeNull();
     expect(pagina.querySelector('mlt-footer')).not.toBeNull();
+    const contenido = pagina.querySelector<HTMLElement>('main.registro')!;
+    expect(getComputedStyle(contenido).display).toBe('flex');
+    expect(getComputedStyle(contenido).alignItems).toBe('center');
 
     const etiquetas = [...pagina.querySelectorAll('mat-form-field mat-label')].map((etiqueta) =>
       etiqueta.textContent?.trim(),

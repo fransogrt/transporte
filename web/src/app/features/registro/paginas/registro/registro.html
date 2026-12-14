@@ -1,6 +1,6 @@
 <mlt-cabecera />
 <main class="registro">
-  <section class="l-contenido registro__contenido" aria-labelledby="registro-titulo">
+  <section class="registro__contenido" aria-labelledby="registro-titulo">
     <div class="registro__panel">
       <header class="registro__cabecera">
         <p class="registro__antetitulo">Transportes Levante</p>
@@ -9,7 +9,7 @@
       </header>
 
       <form class="registro__formulario" [formGroup]="formulario" (ngSubmit)="registrar()">
-        <mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
           <mat-label>Nombre de la empresa</mat-label>
           <input
             matInput
@@ -20,13 +20,13 @@
           <mat-error>Indica el nombre de la empresa.</mat-error>
         </mat-form-field>
 
-        <mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
           <mat-label>CIF</mat-label>
           <input matInput formControlName="cif" placeholder="B46987654" autocomplete="off" />
           <mat-error>Escribe un CIF válido: letra, siete dígitos y dígito de control.</mat-error>
         </mat-form-field>
 
-        <mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
           <mat-label>IBAN</mat-label>
           <input
             matInput
@@ -40,7 +40,7 @@
           >
         </mat-form-field>
 
-        <mat-form-field>
+        <mat-form-field subscriptSizing="dynamic">
           <mat-label>Contraseña</mat-label>
           <input
             matInput
