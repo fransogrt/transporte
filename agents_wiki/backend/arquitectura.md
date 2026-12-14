@@ -50,4 +50,4 @@ Un caso de uso coordina un flujo; las entidades y los servicios de dominio expre
 - [Validación e invariantes](https://cesguiro.es/doku.php/clase/daw/dws/validacion), notas locales `Java - Value Objects` y `Java - Validacion de Entrada`.
 - Notas locales `Java - Arquitectura por Capas`, `Java - Arquitectura Hexagonal`, `Java - Arquitectura Limpia` y `Java - Arquitectura de Cebolla`.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartados 12 y 13.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartados 12 y 13.

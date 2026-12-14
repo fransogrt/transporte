@@ -22,7 +22,7 @@ Las pantallas de gestión siguen el patrón de listado y detalle. La interfaz pr
 
 La [arquitectura del frontend](arquitectura.md) recoge las decisiones sobre Angular, Angular Material, navegación y estilos que comparten las tres áreas.
 
-[Especificación unificada, apartado 17](../fuentes/transportes_levante.html#s17)
+[Especificación unificada, apartado 17](../fuentes/transportes-levante-v2.pdf)
 
 ## Accesibilidad y diseño adaptable
 

@@ -31,4 +31,4 @@ Una llamada síncrona espera el resultado del receptor. Publicar un mensaje desa
 - [API First](https://cesguiro.es/doku.php/clase/daw/dws/api_first), sintetizado a partir de las notas locales `Java - API First`, `Java - Contrato de API`, `Java - OpenAPI` y `Java - Swagger`.
 - Nota local `Java - Comunicacion entre Servicios`, para distinguir colaboración interna y mensajería.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartados 15 y 16.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartados 15 y 16.
