@@ -1,0 +1,77 @@
+<mlt-dialogo [titulo]="data.titulo">
+  <form class="selector-territorial__formulario" [formGroup]="formulario" (ngSubmit)="confirmar()">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Comunidad autónoma</mat-label>
+      <mat-select formControlName="comunidad">
+        @for (opcion of comunidades().opciones; track opcion.codigo) {
+          <mat-option [value]="opcion.codigo">{{ opcion.nombre }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (comunidades().fase === 'cargando') {
+      <p class="selector-territorial__nota">Cargando comunidades…</p>
+    }
+    @if (comunidades().fase === 'listo' && comunidades().opciones.length === 0) {
+      <p class="selector-territorial__nota">No hay comunidades disponibles.</p>
+    }
+    @if (comunidades().fase === 'error') {
+      <p class="selector-territorial__nota selector-territorial__nota--error" role="alert">
+        {{ comunidades().mensaje }}
+      </p>
+      <button matButton="outlined" type="button" (click)="reintentarComunidades()">
+        Reintentar
+      </button>
+    }
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Provincia</mat-label>
+      <mat-select formControlName="provincia">
+        @for (opcion of provincias().opciones; track opcion.codigo) {
+          <mat-option [value]="opcion.codigo">{{ opcion.nombre }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (provincias().fase === 'cargando') {
+      <p class="selector-territorial__nota">Cargando provincias…</p>
+    }
+    @if (provincias().fase === 'listo' && provincias().opciones.length === 0) {
+      <p class="selector-territorial__nota">No hay provincias en esta comunidad.</p>
+    }
+    @if (provincias().fase === 'error') {
+      <p class="selector-territorial__nota selector-territorial__nota--error" role="alert">
+        {{ provincias().mensaje }}
+      </p>
+      <button matButton="outlined" type="button" (click)="reintentarProvincias()">
+        Reintentar
+      </button>
+    }
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Municipio</mat-label>
+      <mat-select formControlName="municipio">
+        @for (opcion of municipios().opciones; track opcion.codigo) {
+          <mat-option [value]="opcion.codigo">{{ opcion.nombre }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (municipios().fase === 'cargando') {
+      <p class="selector-territorial__nota">Cargando municipios…</p>
+    }
+    @if (municipios().fase === 'listo' && municipios().opciones.length === 0) {
+      <p class="selector-territorial__nota">No hay municipios en esta provincia.</p>
+    }
+    @if (municipios().fase === 'error') {
+      <p class="selector-territorial__nota selector-territorial__nota--error" role="alert">
+        {{ municipios().mensaje }}
+      </p>
+      <button matButton="outlined" type="button" (click)="reintentarMunicipios()">
+        Reintentar
+      </button>
+    }
+
+    <div class="selector-territorial__acciones">
+      <button matButton="outlined" type="button" mat-dialog-close>Cancelar</button>
+      <button matButton="filled" type="submit" [disabled]="!confirmable()">Seleccionar</button>
+    </div>
+  </form>
+</mlt-dialogo>
