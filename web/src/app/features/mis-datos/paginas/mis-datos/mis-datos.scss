@@ -11,8 +11,11 @@
   background: var(--mlt-sys-color-arena-1);
 }
 
+// El bloque de la vista se centra en la pantalla
 .mis-datos__contenido {
   box-sizing: border-box;
+  width: min(calc(100% - 2 * var(--mlt-sys-margin-4)), 44rem);
+  margin-inline: auto;
 }
 
 // Antetítulo con la raya roja de la marca, como en acceso y registro
@@ -46,24 +49,9 @@
   text-wrap: balance;
 }
 
-// La vista es de ejemplo mientras no exista sesión; el aviso acompaña al título
-.mis-datos__ejemplo {
-  box-sizing: border-box;
-  max-width: 44rem;
-  margin: var(--mlt-sys-margin-4) 0 0;
-  padding: var(--mlt-sys-margin-4);
-  border-left: 4px solid var(--mlt-sys-color-azul-1);
-  border-radius: 0 var(--mlt-sys-border-radius-2) var(--mlt-sys-border-radius-2) 0;
-  background: var(--mlt-sys-color-blanco-9);
-  font-size: var(--mlt-sys-font-size-2);
-  line-height: 1.55;
-  color: var(--mlt-sys-color-gris-2);
-}
-
 .mis-datos__panel {
   box-sizing: border-box;
   width: 100%;
-  max-width: 44rem;
   margin-top: var(--mlt-sys-margin-5);
   padding: clamp(1.5rem, 4vw, 2.5rem);
   border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 14%, transparent);
@@ -94,15 +82,6 @@
   color: var(--mlt-sys-color-azul-1);
   font-size: var(--mlt-sys-font-size-5);
   letter-spacing: 0.02em;
-}
-
-.mis-datos__cif small {
-  padding: 0.15rem 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 20%, transparent);
-  border-radius: 999px;
-  color: var(--mlt-sys-color-gris-2);
-  font-size: 0.75rem;
-  white-space: nowrap;
 }
 
 .mis-datos form {

@@ -16,11 +16,13 @@ describe('Mis datos del cliente', () => {
     const harness = await RouterTestingHarness.create('/mis-datos');
     const pagina = harness.routeNativeElement!;
 
-    expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Detalle del cliente (edición)');
+    expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Detalle del cliente');
     expect(pagina.querySelector('.mis-datos__cif')?.textContent).toContain('B46987654');
     expect(pagina.querySelector('input[formControlName="cif"]')).toBeNull();
     expect(pagina.querySelector('form')?.textContent).not.toContain('B46987654');
-    expect(pagina.querySelector('main')?.textContent).toContain('Vista de ejemplo');
+    const texto = pagina.querySelector('main')?.textContent ?? '';
+    expect(texto).not.toContain('Vista de ejemplo');
+    expect(texto).not.toContain('no se cambia');
 
     const acciones = [...pagina.querySelectorAll('nav button, nav a')].map((elemento) =>
       elemento.textContent?.trim(),

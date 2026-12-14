@@ -49,6 +49,6 @@ description: Decisiones vigentes sobre Angular, la estructura docente, los diál
 ## ADR-07 · La vista de cuenta de cliente no simula una sesión ni un guardado
 
 **Contexto:** La referencia visual de «Mis datos» requiere una cabecera y edición de perfil, pero el acceso todavía no inicia sesión y no hay API de perfil.
-**Decisión:** Presentar la vista con datos ficticios claramente identificados como ejemplo y acciones que avisan cuando no hay servicio. Mantener la navegación pública en el resto de páginas.
+**Decisión:** Presentar la vista con datos ficticios de ejemplo y sin rótulos que rompan la maqueta; las acciones avisan en cuanto se intentan y no hay servicio. Mantener la navegación pública en el resto de páginas.
 **Alternativas descartadas:** Guardar los datos del ejemplo en el navegador o afirmar que se han actualizado, porque aparentaría una cuenta real y expondría información privada sin autorización; bloquear toda la vista hasta que exista el backend impediría construir y revisar la interfaz solicitada.
 **Consecuencias:** La pantalla podrá conectarse a una sesión y un servicio de perfil autorizados más adelante; hasta entonces no modifica datos de ningún cliente ni permite cerrar sesión.

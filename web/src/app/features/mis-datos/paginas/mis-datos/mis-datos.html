@@ -8,22 +8,17 @@
 <main class="mis-datos">
   <div class="l-contenido mis-datos__contenido">
     <p class="mis-datos__contexto">Cuenta de cliente / Perfil empresarial</p>
-    <h1>Detalle del cliente (edición)</h1>
+    <h1>Detalle del cliente</h1>
     @if (avisoNavegacion()) {
       <p class="mis-datos__aviso mis-datos__aviso--navegacion" role="status">
         {{ avisoNavegacion() }}
       </p>
     }
-    <p class="mis-datos__ejemplo">
-      Vista de ejemplo con datos ficticios. Todavía no hay sesión de cliente ni conexión para
-      guardar.
-    </p>
 
     <section class="mis-datos__panel" aria-label="Datos del cliente">
       <div class="mis-datos__cif">
         <span>CIF</span>
         <strong>{{ cif }}</strong>
-        <small>(no se cambia)</small>
       </div>
 
       <form [formGroup]="formulario" (ngSubmit)="guardar()">
