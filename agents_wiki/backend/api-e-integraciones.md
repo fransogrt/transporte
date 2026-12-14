@@ -32,6 +32,26 @@ defecto y un máximo de 100. Todas las consultas mantienen orden ascendente por
 código. Una búsqueda sin coincidencias o una página posterior al final devuelve
 una lista vacía con su total; los parámetros inválidos producen 400.
 
+Para el selector se utiliza una única consulta provincial completa, según
+ADR-05 de [Decisiones del backend](ADR.md). El contrato OpenAPI define
+`GET /api/provinces/{code}/municipalities`: devuelve un array de municipios
+ordenado por código ascendente, sin búsqueda ni paginación. La provincia es
+obligatoria en la ruta y la consulta SQL siempre la filtra; no se descarga
+el catálogo nacional ni se consultan todas las provincias para construir la lista.
+No se fija un máximo numérico ni se trunca la respuesta: su alcance es una sola
+provincia. La carga versionada tiene como máximo 371 municipios por provincia
+(Burgos), frente a los 7.975 del catálogo peninsular.
+
+Un código provincial mal formado produce 400; una provincia inexistente,
+incluidas las excluidas del catálogo, produce 404; una provincia existente sin
+municipios devuelve 200 y un array vacío. Se conserva la autenticación vigente.
+La lista se obtiene con una sola consulta de municipios dentro de la transacción
+de lectura de `CatalogService`, sin concatenar páginas. No se garantiza que el
+catálogo permanezca igual tras la respuesta. El consumidor debe descartar
+respuestas de una selección provincial anterior y mostrar un error si la carga
+falla, sin presentar datos antiguos como si fueran de la provincia elegida.
+La integración Angular queda fuera de este contrato.
+
 La implementación en `backend/src/main/java/es/transporteslevante/modules/logistics/internal/`
 rechaza campos desconocidos, cuerpos vacíos y referencias inválidas. Los códigos
 son texto y no se cambian al editar; tampoco se cambia la provincia de un municipio.

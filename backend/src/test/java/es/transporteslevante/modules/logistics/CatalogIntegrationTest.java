@@ -1,5 +1,8 @@
 package es.transporteslevante.modules.logistics;
 
+import java.util.ArrayList;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -95,6 +98,60 @@ class CatalogIntegrationTest {
         invalid(get("/api/municipalities").param("size", "101"));
         invalid(get("/api/municipalities").param("page", "uno"));
         invalid(get("/api/provinces").param("communityCode", "1"));
+    }
+
+    @Test
+    void loadsCompleteProvinceListsWithoutDownloadingOtherProvinces() throws Exception {
+        var json = new ObjectMapper();
+        int largestProvince = jdbc.sql("""
+                SELECT MAX(total) FROM (
+                    SELECT COUNT(*) AS total FROM municipalities GROUP BY province_code
+                ) AS provincial_totals
+                """).query(Integer.class).single();
+        assertThat(largestProvince).isEqualTo(371);
+        for (String province : new String[]{"09", "03", "01"}) {
+            var expected = jdbc.sql("""
+                    SELECT code FROM municipalities WHERE province_code = :province ORDER BY code
+                    """).param("province", province).query(String.class).list();
+            var response = perform(get("/api/provinces/{code}/municipalities", province))
+                    .andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+            var items = json.readTree(response);
+            assertThat(items.isArray()).isTrue();
+            var codes = new ArrayList<String>();
+            for (var item : items) {
+                assertThat(item.path("provinceCode").asText()).isEqualTo(province);
+                codes.add(item.path("code").asText());
+            }
+            assertThat(codes).containsExactlyElementsOf(expected).doesNotHaveDuplicates();
+            perform(get("/api/provinces/{code}/municipalities", province))
+                    .andExpect(status().isOk()).andExpect(content().bytes(response));
+        }
+        perform(get("/api/provinces/09/municipalities"))
+                .andExpect(jsonPath("$.length()").value(371));
+        // El endpoint paginado de mantenimiento conserva su contrato.
+        perform(get("/api/municipalities").param("provinceCode", "09"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(25))
+                .andExpect(jsonPath("$.page").value(0)).andExpect(jsonPath("$.size").value(25))
+                .andExpect(jsonPath("$.totalElements").value(371));
+    }
+
+    @Test
+    void distinguishesEmptyProvincesMissingProvincesAndInvalidCodes() throws Exception {
+        json(post("/api/provinces"),
+                "{\"code\":\"98\",\"name\":\"Sin municipios\",\"communityCode\":\"01\",\"zoneId\":1}")
+                .andExpect(status().isCreated());
+        perform(get("/api/provinces/98/municipalities"))
+                .andExpect(status().isOk()).andExpect(content().json("[]"));
+        for (String code : new String[]{"99", "07"}) {
+            perform(get("/api/provinces/{code}/municipalities", code))
+                    .andExpect(status().isNotFound())
+                    .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON));
+        }
+        for (String code : new String[]{"1", "001", "ab", "-1"}) {
+            invalid(get("/api/provinces/{code}/municipalities", code));
+        }
+        http.perform(get("/api/provinces/09/municipalities").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isUnauthorized()).andExpect(TerritorialContractTest.matchesResponse());
     }
 
     @Test

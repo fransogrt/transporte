@@ -32,6 +32,25 @@ description: Decisiones sobre la organización modular, la fuente del contrato H
 **Alternativas descartadas:** Conservar el catálogo nacional y dejar sin zona los territorios extrapeninsulares.
 **Consecuencias:** Flyway carga los registros peninsulares y la API rechaza las altas de Illes Balears, Canarias, Ceuta y Melilla y de sus entradas provinciales y municipales. Las provincias cargadas tienen zona y capital.
 
+## ADR-05 · El selector obtiene la lista provincial completa en una llamada
+
+**Contexto:** El selector necesita todos los municipios de la provincia elegida;
+el mantenimiento pagina en bloques de hasta 100. La carga versionada contiene
+7.975 municipios, con un máximo provincial de 371.
+**Decisión:** Ofrecer una consulta provincial completa con provincia obligatoria
+en la ruta, sin búsqueda, paginación ni truncado y con orden ascendente por código.
+El usuario eligió una respuesta provincial frente a recorrer las páginas existentes.
+**Alternativas descartadas:** Concatenar páginas de mantenimiento, que requiere
+varias peticiones y puede sufrir desplazamientos entre páginas si cambia el
+catálogo; ampliar el tamaño global de página o descargar el catálogo nacional,
+que amplía innecesariamente el alcance de la lectura.
+**Consecuencias:** El mantenimiento conserva su contrato. El selector obtiene
+solo una provincia mediante una consulta SQL filtrada. No hay un máximo
+numérico artificial: el tamaño depende de los municipios de esa provincia.
+Un código inválido produce 400, una provincia inexistente 404 y una provincia
+existente sin municipios un array vacío. Se mantiene la autenticación y no se
+implementa el consumidor Angular ni se garantiza la vigencia posterior de la lista.
+
 ## Fuentes
 
 - Acuerdos explícitos del usuario durante la incorporación de conocimientos de la bóveda.

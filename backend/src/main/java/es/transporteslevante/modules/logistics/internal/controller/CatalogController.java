@@ -75,6 +75,11 @@ public class CatalogController {
         return catalog.province(CatalogRequest.territorialCode(code));
     }
 
+    @GetMapping("/provinces/{code}/municipalities")
+    public List<MunicipalityResponse> provinceMunicipalities(@PathVariable String code) {
+        return catalog.provinceMunicipalities(CatalogRequest.territorialCode(code));
+    }
+
     @PostMapping("/provinces")
     public ResponseEntity<ProvinceResponse> createProvince(@RequestBody Map<String, Object> input) {
         CatalogRequest.checkFields(input, "code", "name", "communityCode", "zoneId");
