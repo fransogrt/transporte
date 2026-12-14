@@ -61,15 +61,15 @@
   }
 }
 
-// El logo oscuro de la marca necesita fondo propio sobre la barra azul
+// El logo mantiene la marca pero sin competir con la navegación del portal
 .cabecera--cliente .cabecera__logo {
-  padding: 0.3rem 0.6rem;
+  padding: 0.2rem 0.5rem;
   border-radius: var(--mlt-sys-border-radius-2);
   background: var(--mlt-sys-color-blanco-9);
 }
 
 .cabecera--cliente .cabecera__logo img {
-  width: 160px;
+  width: 120px;
 }
 
 .cabecera__acciones {
@@ -126,38 +126,13 @@
 }
 
 .cabecera__usuario-icono {
-  position: relative;
   display: block;
   width: 2rem;
   height: 2rem;
   border-radius: 999px;
-  background: var(--mlt-sys-color-blanco-9);
 }
 
-// Silueta de persona dibujada sin fuente de iconos (patrón de la hamburguesa)
-.cabecera__usuario-icono::before {
-  content: '';
-  position: absolute;
-  top: 18%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0.7rem;
-  height: 0.7rem;
-  border-radius: 999px;
-  background: var(--mlt-sys-color-azul-2);
-}
-
-.cabecera__usuario-icono::after {
-  content: '';
-  position: absolute;
-  top: 52%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 1.35rem;
-  height: 0.7rem;
-  border-radius: 0.7rem 0.7rem 0 0;
-  background: var(--mlt-sys-color-azul-2);
-}
+// El recorte circular evita el fondo blanco del PNG sobre la barra oscura
 
 .cabecera__usuario.cabecera__activo .cabecera__usuario-icono,
 .cabecera__usuario:hover .cabecera__usuario-icono,

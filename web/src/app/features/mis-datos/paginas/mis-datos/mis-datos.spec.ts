@@ -37,7 +37,10 @@ describe('Mis datos del cliente', () => {
     expect(usuario?.getAttribute('aria-label')).toBe(
       'Datos de la empresa Fábrica Hermanos García S.L.',
     );
-    expect(usuario?.querySelector('.cabecera__usuario-icono')).not.toBeNull();
+    expect(usuario?.querySelector('img.cabecera__usuario-icono')).not.toBeNull();
+    expect(usuario?.querySelector('img.cabecera__usuario-icono')?.getAttribute('src')).toBe(
+      'identidad/usuario-por-defecto.png',
+    );
     expect(usuario?.textContent?.trim()).toBe('');
     expect(pagina.querySelector('header')?.textContent).not.toContain(
       'Fábrica Hermanos García S.L.',
