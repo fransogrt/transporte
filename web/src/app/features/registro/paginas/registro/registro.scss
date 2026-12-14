@@ -1,26 +1,87 @@
-.registro {
-  // Tokens de diseño
-  --registro-tinta: var(--mlt-sys-color-azul-1);
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
 
-  display: grid;
-  gap: var(--mlt-sys-margin-4);
-  padding-block: var(--mlt-sys-padding-5);
+.registro {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2rem, 5vw, 4rem) var(--mlt-sys-margin-4);
+  background: var(--mlt-sys-color-arena-1);
+}
+
+.registro__contenido {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 36rem;
+}
+
+.registro__panel {
+  padding: clamp(1.5rem, 4vw, 3rem);
+  border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 14%, transparent);
+  border-radius: var(--mlt-sys-border-radius-3);
+  background: var(--mlt-sys-color-blanco-9);
+  box-shadow: 0 1.5rem 3rem rgb(0 33 71 / 8%);
+}
+
+.registro__antetitulo {
+  display: flex;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
+  margin: 0 0 var(--mlt-sys-margin-4);
+  color: var(--mlt-sys-color-gris-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.registro__antetitulo::before {
+  content: '';
+  width: 2.25rem;
+  height: 2px;
+  background: var(--mlt-sys-color-rojo-1);
 }
 
 .registro h1 {
   margin: 0;
-  color: var(--registro-tinta);
+  color: var(--mlt-sys-color-azul-1);
+  font-size: clamp(2rem, 3.5vw, 2.75rem);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+
+.registro__entrada {
+  margin: var(--mlt-sys-margin-4) 0 0;
+  color: var(--mlt-sys-color-gris-2);
+  line-height: 1.6;
 }
 
 .registro__formulario {
   display: grid;
   gap: var(--mlt-sys-margin-3);
-  max-width: 34rem;
+  margin-top: var(--mlt-sys-margin-6);
 }
 
 .registro__acciones {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--mlt-sys-margin-3);
   margin-top: var(--mlt-sys-margin-3);
+}
+
+.registro__acciones button {
+  min-height: 3rem;
+}
+
+@media (max-width: 30rem) {
+  .registro__acciones {
+    display: grid;
+  }
 }
