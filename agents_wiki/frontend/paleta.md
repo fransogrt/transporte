@@ -4,19 +4,19 @@ description: Colores de referencia de las variantes Ruta clásica y Logística p
 
 # Paleta de color
 
-La identidad visual tiene dos variantes, **Ruta clásica** y **Logística premium**. Cada una combina azul oscuro, verde, gris azulado y gris claro. Ambas comparten el ámbar cálido como color alternativo de acento (ADR-06 de [Decisiones de frontend](ADR.md)). Los valores de la columna «Base» proceden de la paleta visual aportada para el proyecto.
+La identidad visual tiene dos variantes, **Ruta clásica** y **Logística premium**. Cada una combina azul oscuro, verde, gris azulado y gris claro. Ambas comparten el ámbar cálido como color alternativo de acento (ADR-06 de [Decisiones de frontend](ADR.md)). Los valores hexadecimales de la columna «Base» proceden de la paleta visual aportada para el proyecto y son la referencia; HSL expresa esos mismos colores con cifras redondeadas a una décima.
 
-| Variante | Color | Base |
-| --- | --- | --- |
-| Ruta clásica | Azul oscuro | `#10243A` |
-| Ruta clásica | Verde bosque | `#176B4D` |
-| Ruta clásica | Gris azulado | `#B7C7D1` |
-| Ruta clásica | Gris claro | `#F1F4F6` |
-| Logística premium | Azul oscuro | `#111E34` |
-| Logística premium | Verde esmeralda | `#008A70` |
-| Logística premium | Gris azulado | `#88A1AF` |
-| Logística premium | Gris claro | `#EAF0F2` |
-| Ambas | Ámbar cálido, acento alternativo | `#E6A33A` |
+| Variante | Color | Base HEX | HSL aproximado |
+| --- | --- | --- | --- |
+| Ruta clásica | Azul oscuro | `#10243A` | `hsl(211.4 56.8% 14.5%)` |
+| Ruta clásica | Verde bosque | `#176B4D` | `hsl(158.6 64.6% 25.5%)` |
+| Ruta clásica | Gris azulado | `#B7C7D1` | `hsl(203.1 22.0% 76.9%)` |
+| Ruta clásica | Gris claro | `#F1F4F6` | `hsl(204.0 21.7% 95.5%)` |
+| Logística premium | Azul oscuro | `#111E34` | `hsl(217.7 50.7% 13.5%)` |
+| Logística premium | Verde esmeralda | `#008A70` | `hsl(168.7 100.0% 27.1%)` |
+| Logística premium | Gris azulado | `#88A1AF` | `hsl(201.5 19.6% 61.0%)` |
+| Logística premium | Gris claro | `#EAF0F2` | `hsl(195.0 23.5% 93.3%)` |
+| Ambas | Ámbar cálido, acento alternativo | `#E6A33A` | `hsl(36.6 77.5% 56.5%)` |
 
 ## Tonos derivados
 
