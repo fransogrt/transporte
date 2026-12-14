@@ -1,6 +1,12 @@
-# transporte
+# Transportes Levante
 
-La documentación vigente del proyecto está en [agents_wiki](agents_wiki/index.md);
+<img src="docs/identidad/logos/logo-horizontal.png" alt="Logo de Transportes Levante" width="380">
+
+Proyecto del curso de Spec-Driven Development para una plataforma de transporte de mercancías por carretera.
+
+## Documentación y planificación
+
+La documentación vigente del proyecto está en [agents_wiki](https://github.com/fransogrt/transporte/blob/develop/agents_wiki/index.md);
 las reglas para leerla y mantenerla están en la skill
 `.agents/skills/wiki/SKILL.md`, que se carga antes de consultarla o
 editarla. Las propuestas de cambio se guardan en `agents_plans/`, una
