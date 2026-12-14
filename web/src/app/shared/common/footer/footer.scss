@@ -16,12 +16,9 @@
   padding-block: var(--mlt-sys-padding-5);
 }
 
-// El logo oscuro necesita fondo propio sobre el azul del footer
+// El logo llega en silueta blanca, a juego con la tinta del footer, sin fondo propio
 .footer__marca {
   display: block;
-  padding: 0.3rem 0.6rem;
-  border-radius: var(--mlt-sys-border-radius-2);
-  background: var(--mlt-sys-color-blanco-9);
 }
 
 .footer__legal {
