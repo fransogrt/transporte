@@ -26,4 +26,4 @@ Según ADR-01 de [Decisiones del backend](../backend/ADR.md), la especificación
 
 **Referencias de conocimiento:** notas locales `Java - API First`, `Java - Validacion de Entrada`, `Java - Value Objects` y `Java - Monolito Modular y Spring Modulith`. Fuentes docentes: [API First](https://cesguiro.es/doku.php/clase/daw/dws/api_first), [validación](https://cesguiro.es/doku.php/clase/daw/dws/validacion) y [Modulith](https://cesguiro.es/doku.php/clase/daw/dws/modulith).
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartado 19.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartado 19.

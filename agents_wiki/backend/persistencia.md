@@ -12,4 +12,4 @@ Los datos contractuales de una expedición son históricos: ruta, kilómetros, d
 
 Las restricciones clave incluyen identificadores comerciales únicos, cobros bancarios no duplicados, cantidades y medidas positivas, orden único de tramos por expedición y ausencia de tramos bidireccionales duplicados. Las actualizaciones concurrentes de pedidos deben reevaluar sus invariantes antes de persistir cambios.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartado 14.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartado 14.

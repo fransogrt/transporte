@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/identidad/logos/icono-app-192.png" alt="Logotipo de Transportes Levante" width="104">
+  <img src="fuentes/identidad/logos/icono-app-192.png" alt="Logotipo de Transportes Levante" width="104">
 </p>
 
 <h1 align="center">Transportes Levante</h1>
