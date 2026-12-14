@@ -7,7 +7,7 @@ import {
   Validators,
 } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatError, MatFormField, MatHint, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 
 import { DialogoDisponibilidadService } from '../../../inicio/dialogos/dialogo-disponibilidad/dialogo-disponibilidad-service';
@@ -39,6 +39,7 @@ function ibanEspanolValido(control: AbstractControl): { iban: true } | null {
     MatButton,
     MatError,
     MatFormField,
+    MatHint,
     MatInput,
     MatLabel,
     ReactiveFormsModule,

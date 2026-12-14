@@ -5,10 +5,17 @@
   min-height: 100dvh;
 }
 
+// Veladura azul muy sutil sobre la arena para profundidad, como el resto del portal
 .mis-datos {
   flex: 1;
   padding-block: clamp(2.5rem, 5vw, 4rem) clamp(3.5rem, 7vw, 5.5rem);
-  background: var(--mlt-sys-color-arena-1);
+  background:
+    radial-gradient(
+      60rem 26rem at 50% -10rem,
+      color-mix(in srgb, var(--mlt-sys-color-azul-1) 8%, transparent),
+      transparent 70%
+    ),
+    var(--mlt-sys-color-arena-1);
 }
 
 // El bloque de la vista se centra en la pantalla
@@ -49,45 +56,66 @@
   text-wrap: balance;
 }
 
+.mis-datos__entrada {
+  margin: var(--mlt-sys-margin-4) 0 0;
+  max-width: 52ch;
+  color: var(--mlt-sys-color-gris-2);
+  line-height: 1.6;
+}
+
 .mis-datos__panel {
+  position: relative;
   box-sizing: border-box;
   width: 100%;
-  margin-top: var(--mlt-sys-margin-5);
-  padding: clamp(1.5rem, 4vw, 2.5rem);
+  margin-top: var(--mlt-sys-margin-6);
   border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 14%, transparent);
   border-radius: var(--mlt-sys-border-radius-3);
   background: var(--mlt-sys-color-blanco-9);
   box-shadow: 0 1.5rem 3rem rgb(0 33 71 / 8%);
+  overflow: hidden;
 }
 
-// El CIF es identificativo y fijo: se muestra como dato de solo lectura
-.mis-datos__cif {
+// Acento de marca rematando la tarjeta
+.mis-datos__panel::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--mlt-sys-color-rojo-1);
+}
+
+// Banda de identidad: el CIF encabeza la ficha como dato de solo lectura
+.mis-datos__identidad {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
   gap: var(--mlt-sys-margin-3);
-  padding-bottom: var(--mlt-sys-margin-4);
-  border-bottom: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
+  padding: clamp(1.25rem, 3vw, 1.75rem) clamp(1.5rem, 4vw, 2.5rem);
+  background: var(--mlt-sys-color-azul-2);
+  color: var(--mlt-sys-color-blanco-9);
 }
 
-.mis-datos__cif span {
-  color: var(--mlt-sys-color-gris-2);
+.mis-datos__identidad span {
   font-size: 0.75rem;
   font-weight: 600;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
+  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
 }
 
-.mis-datos__cif strong {
-  color: var(--mlt-sys-color-azul-1);
-  font-size: var(--mlt-sys-font-size-5);
-  letter-spacing: 0.02em;
+.mis-datos__identidad strong {
+  font-size: 1.25rem;
+  font-weight: var(--mlt-sys-font-weight-bold);
+  letter-spacing: 0.06em;
+}
+
+.mis-datos__cuerpo {
+  padding: clamp(1.5rem, 4vw, 2.5rem);
 }
 
 .mis-datos form {
   display: grid;
   gap: var(--mlt-sys-margin-4);
-  margin-top: var(--mlt-sys-margin-5);
 }
 
 .mis-datos__acciones {
@@ -96,7 +124,9 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--mlt-sys-margin-3);
-  margin-top: var(--mlt-sys-margin-3);
+  margin-top: var(--mlt-sys-margin-5);
+  padding-top: var(--mlt-sys-margin-4);
+  border-top: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
 }
 
 // La contraseña es una acción secundaria: texto discreto frente al par principal

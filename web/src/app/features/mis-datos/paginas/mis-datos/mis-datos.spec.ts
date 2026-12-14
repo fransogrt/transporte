@@ -17,9 +17,10 @@ describe('Mis datos del cliente', () => {
     const pagina = harness.routeNativeElement!;
 
     expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Detalle del cliente');
-    expect(pagina.querySelector('.mis-datos__cif')?.textContent).toContain('B46987654');
+    expect(pagina.querySelector('.mis-datos__identidad')?.textContent).toContain('B46987654');
     expect(pagina.querySelector('input[formControlName="cif"]')).toBeNull();
     expect(pagina.querySelector('form')?.textContent).not.toContain('B46987654');
+    expect(pagina.querySelector('mat-hint')?.textContent).toContain('ES00 0000');
     const texto = pagina.querySelector('main')?.textContent ?? '';
     expect(texto).not.toContain('Vista de ejemplo');
     expect(texto).not.toContain('no se cambia');
