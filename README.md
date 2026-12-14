@@ -1,10 +1,10 @@
 # Transportes Levante
 
-<img src="docs/identidad/logos/logo-horizontal.png" alt="Logo de Transportes Levante" width="380">
+<img src="docs/identidad/logos/icono-app-192.png" alt="Logotipo de Transportes Levante" width="96">
 
-Proyecto del curso de Spec-Driven Development para una plataforma de transporte de mercancías por carretera.
+Plataforma web de logística para el transporte de mercancías por carretera. Está diseñada para que las empresas puedan gestionar sus envíos y seguir cada expedición desde la recogida hasta la entrega.
 
-En el proyecto participan Fran y Alicia.
+Trabajo de Desarrollo de Aplicaciones Web (DAW) realizado por **Fran y Alicia**.
 
 ## Documentación y planificación
 
