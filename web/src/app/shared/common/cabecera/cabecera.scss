@@ -67,20 +67,66 @@
   white-space: nowrap;
 }
 
+// Marca y etiqueta de área del portal de cliente
+.cabecera__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
+  min-width: 0;
+}
+
+.cabecera__area {
+  display: none;
+  padding-left: var(--mlt-sys-margin-3);
+  border-left: 1px solid var(--cabecera-linea);
+  color: var(--mlt-sys-color-gris-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+// Zona de usuario: avatar con iniciales y nombre de la empresa
+.cabecera__usuario {
+  display: none;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.cabecera__avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
+  background: var(--mlt-sys-color-azul-2);
+  color: var(--mlt-sys-color-blanco-9);
+  font-size: 0.75rem;
+  font-weight: var(--mlt-sys-font-weight-bold);
+  letter-spacing: 0.05em;
+}
+
+.cabecera__usuario-nombre {
+  overflow: hidden;
+  max-width: 12rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mlt-sys-color-azul-1);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.cabecera__salir {
+  display: none;
+}
+
 .cabecera__activo {
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 0.4rem;
-}
-
-.cabecera__nombre {
-  max-width: 13rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  padding-left: var(--mlt-sys-margin-3);
-  border-left: 1px solid var(--cabecera-linea);
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 
 .cabecera__nombre-menu {
@@ -135,11 +181,23 @@
   .cabecera__menu {
     display: none;
   }
+
+  .cabecera__usuario {
+    display: inline-flex;
+  }
 }
 
 @media (min-width: 85rem) {
   .cabecera__acciones--cliente {
     display: flex;
+  }
+
+  .cabecera__area {
+    display: inline;
+  }
+
+  .cabecera__salir {
+    display: inline-flex;
   }
 
   .cabecera:has(.cabecera__acciones--cliente) .cabecera__menu {

@@ -1,16 +1,19 @@
 <header class="cabecera">
   <mat-toolbar>
     <div class="l-contenido cabecera__fila">
-      <a class="cabecera__logo" routerLink="/">
-        <img
-          src="identidad/logo-horizontal.png"
-          width="1415"
-          height="283"
-          alt="Transportes Levante"
-        />
-      </a>
-
       @if (cliente()) {
+        <div class="cabecera__marca">
+          <a class="cabecera__logo" routerLink="/">
+            <img
+              src="identidad/logo-horizontal.png"
+              width="1415"
+              height="283"
+              alt="Transportes Levante"
+            />
+          </a>
+          <span class="cabecera__area">Portal del cliente</span>
+        </div>
+
         <nav
           class="cabecera__acciones cabecera__acciones--cliente"
           aria-label="Navegación del cliente"
@@ -29,10 +32,33 @@
             ariaCurrentWhenActive="page"
             >Mis datos</a
           >
-          <button matButton type="button" (click)="noDisponible.emit('Salir')">Salir</button>
-          <span class="cabecera__nombre" [title]="nombreCliente()">{{ nombreCliente() }}</span>
         </nav>
+
+        <div class="cabecera__usuario">
+          <span class="cabecera__avatar" aria-hidden="true">{{ inicialesCliente() }}</span>
+          <span class="cabecera__usuario-nombre" [title]="nombreCliente()">{{
+            nombreCliente()
+          }}</span>
+        </div>
+
+        <button
+          matButton
+          class="cabecera__salir"
+          type="button"
+          (click)="noDisponible.emit('Salir')"
+        >
+          Salir
+        </button>
       } @else {
+        <a class="cabecera__logo" routerLink="/">
+          <img
+            src="identidad/logo-horizontal.png"
+            width="1415"
+            height="283"
+            alt="Transportes Levante"
+          />
+        </a>
+
         <nav class="cabecera__acciones" aria-label="Navegación principal">
           <button matButton type="button" (click)="calcular.emit()">Calcular</button>
           <button matButton type="button" routerLink="/seguimiento">Seguimiento</button>
@@ -64,7 +90,7 @@
       Expediciones
     </button>
     <button mat-menu-item type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
-    <a mat-menu-item routerLink="/mis-datos">Mis datos</a>
+    <button mat-menu-item type="button" routerLink="/mis-datos">Mis datos</button>
     <button mat-menu-item type="button" (click)="noDisponible.emit('Salir')">Salir</button>
     <span class="cabecera__nombre-menu">{{ nombreCliente() }}</span>
   } @else {

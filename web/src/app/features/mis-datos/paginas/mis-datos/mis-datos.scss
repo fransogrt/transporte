@@ -113,6 +113,14 @@
   padding: clamp(1.5rem, 4vw, 2.5rem);
 }
 
+.mis-datos__cuerpo h2 {
+  margin: 0 0 var(--mlt-sys-margin-4);
+  color: var(--mlt-sys-color-azul-1);
+  font-size: 1rem;
+  font-weight: var(--mlt-sys-font-weight-bold);
+  letter-spacing: 0.01em;
+}
+
 .mis-datos form {
   display: grid;
   gap: var(--mlt-sys-margin-4);

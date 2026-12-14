@@ -21,6 +21,7 @@ describe('Mis datos del cliente', () => {
     expect(pagina.querySelector('input[formControlName="cif"]')).toBeNull();
     expect(pagina.querySelector('form')?.textContent).not.toContain('B46987654');
     expect(pagina.querySelector('mat-hint')?.textContent).toContain('ES00 0000');
+    expect(pagina.querySelector('h2')?.textContent?.trim()).toBe('Información de la empresa');
     const texto = pagina.querySelector('main')?.textContent ?? '';
     expect(texto).not.toContain('Vista de ejemplo');
     expect(texto).not.toContain('no se cambia');
@@ -35,13 +36,22 @@ describe('Mis datos del cliente', () => {
       'Expediciones',
       'Carrito',
       'Mis datos',
-      'Salir',
     ]);
     expect(pagina.querySelector('nav a[aria-current="page"]')?.textContent?.trim()).toBe(
       'Mis datos',
     );
-    expect(pagina.querySelector('nav')?.textContent).toContain('Fábrica Hermanos García S.L.');
-    expect(pagina.querySelector('button[aria-label="Abrir el menú del cliente"]')).not.toBeNull();
+    expect(pagina.querySelector('.cabecera__area')?.textContent?.trim()).toBe('Portal del cliente');
+    expect(pagina.querySelector('.cabecera__avatar')?.textContent?.trim()).toBe('FH');
+    expect(pagina.querySelector('.cabecera__usuario-nombre')?.textContent?.trim()).toBe(
+      'Fábrica Hermanos García S.L.',
+    );
+    const salir = [...pagina.querySelectorAll('button')].find(
+      (boton) => boton.textContent?.trim() === 'Salir',
+    );
+    expect(salir).toBeDefined();
+    expect(pagina.querySelector('.cabecera__menu')?.getAttribute('aria-label')).toBe(
+      'Abrir el menú del cliente',
+    );
     expect(pagina.querySelector('nav')?.textContent).not.toContain('Registrarse');
   });
 
@@ -110,7 +120,7 @@ describe('Mis datos del cliente', () => {
       'todavía no está disponible',
     );
 
-    [...pagina.querySelectorAll<HTMLButtonElement>('nav button')]
+    [...pagina.querySelectorAll('button')]
       .find((boton) => boton.textContent?.trim() === 'Salir')!
       .click();
     await harness.fixture.whenStable();
