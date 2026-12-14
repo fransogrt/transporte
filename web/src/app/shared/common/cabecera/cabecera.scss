@@ -27,9 +27,6 @@
   --cabecera-tinta: var(--mlt-sys-color-blanco-9);
   --cabecera-linea: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 22%, transparent);
 
-  // El foco de Material sale del primary; en oscuro se sustituye por un aro claro
-  --mat-focus-ring-color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 60%, transparent);
-
   background: var(--mlt-sys-color-azul-2);
   box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 30%);
 }
@@ -243,9 +240,14 @@
   }
 }
 
-// La etiqueta de área solo cuando la barra tiene hueco de sobra
+// La etiqueta de área solo cuando la barra tiene hueco de sobra: además de mostrarla
+// desde 90 rem, la fila del portal rompe el tope de 72 rem del layout común
 @media (min-width: 90rem) {
   .cabecera__area {
     display: inline;
+  }
+
+  .cabecera--cliente .cabecera__fila {
+    width: min(calc(100% - 2rem), 90rem);
   }
 }
