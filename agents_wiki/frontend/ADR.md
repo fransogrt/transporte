@@ -1,5 +1,5 @@
 ---
-description: Decisiones vigentes sobre Angular, la estructura docente y los diálogos de Angular Material.
+description: Decisiones vigentes sobre Angular, la estructura docente, los diálogos y las dos variantes de color.
 ---
 
 # Decisiones de frontend
@@ -38,3 +38,10 @@ description: Decisiones vigentes sobre Angular, la estructura docente y los diá
 **Decisión:** Usar una sola página, `/acceso`, con un selector de perfil que cambia la etiqueta y la validación del identificador. El parámetro `perfil=trabajador` abre directamente el acceso de trabajadores.
 **Alternativas descartadas:** Dos páginas y dos rutas separadas, como `/entrar` y `/entrada-trabajadores`. Duplicar formulario, validación y estilos no aportaba nada al usuario y complicaba la cabecera.
 **Consecuencias:** La cabecera enlaza a `/acceso` y la portada enlaza a `/acceso?perfil=trabajador` desde «Acceso trabajadores». Mientras no exista la autenticación, el formulario avisa de que no se inicia sesión.
+
+## ADR-06 · La identidad visual admite dos variantes de color
+
+**Contexto:** La referencia visual de la aplicación presenta Ruta clásica y Logística premium, con cuatro colores por variante y un acento alternativo común. Los estilos actuales de `web/src/styles/s01_utilities/_variables.scss` todavía contienen la paleta anterior.
+**Decisión:** Conservar ambas variantes como referencias vigentes de la identidad visual. Sus colores base y los tonos derivados se documentan en la [paleta](paleta.md); el ámbar cálido es el acento alternativo compartido. La asignación de funciones a tokens requiere comprobar contraste y queda pendiente de su implementación.
+**Alternativas descartadas:** Elegir una sola de las dos variantes de la referencia, pues perdería la otra opción que forma parte de la identidad acordada.
+**Consecuencias:** Los futuros tokens y el tema de Angular Material deberán poder representar ambas variantes. Esta decisión no implica que la interfaz actual ya las aplique.
