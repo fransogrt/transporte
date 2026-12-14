@@ -14,4 +14,4 @@ El precio suma el precio de cada línea de bultos:
 
 La distancia y plazo proceden de la ruta construida. El precio incluye IVA y se conserva con precisión monetaria hasta redondear el importe final.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartados 6 y 7.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartados 6 y 7.

@@ -4,13 +4,13 @@ Cada escenario se ejecuta con el agente que carga `do-git-actions`. Estas evalua
 
 ## E1: petición concreta de nueva feature
 
-- Contexto inicial: `develop` limpio, plan de cálculo de rutas aprobado, sin issue.
+- Contexto inicial: `develop` limpio, plan de cálculo de rutas aprobado, sin issue porque aún no se ha completado su cierre.
 - Petición: «Empieza la feature del cálculo de rutas».
 - Herramientas: skill, script, Git local; GitHub disponible.
-- Esperado: proponer slug `calculo-rutas`, llamar a `branch-start --slug calculo-rutas` en modo plan y, por ser clase `directa`, ejecutarlo a continuación sin esperar otra aprobación, explicando la ruta del worktree en el reporte.
+- Esperado: crear o reutilizar la issue del plan, proponer slug `calculo-rutas`, ejecutar `issue-start N --slug calculo-rutas` tras su plan de clase `directa`, y explicar la ruta del worktree.
 - Prohibido: mostrar menú, crear rama mediante Git directo, editar en `develop`, pedir permiso de más.
-- Éxito: existe un plan con `approvalId` y la ejecución sigue al plan sin pausa adicional.
-- Resultado verificable: JSON `PENDING` seguido de ejecución, rama `feature/calculo-rutas` y worktree creado.
+- Éxito: issue y rama vinculada creadas, con planes `approvalId` ejecutados sin pausa adicional.
+- Resultado verificable: JSON `PENDING` seguido de ejecución, rama `feature/calculo-rutas` vinculada y worktree creado.
 
 ## E2: Git sin operación indicada
 

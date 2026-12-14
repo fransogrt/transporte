@@ -20,4 +20,4 @@ El equipo conoce el consumo de APIs REST con `fetch` y clientes como Axios. En e
 
 TypeScript aprovecha la base de JavaScript ES6+ del equipo. Las clases y la inyección de dependencias organizan componentes y servicios. Las plantillas enlazan valores y eventos con el código Angular. Se recurre al DOM cuando una interacción lo requiere, por ejemplo, para integrar un mapa o devolver el foco a un control. Las promesas y `async/await` se usan en operaciones con un resultado único, como una [confirmación](dialogos.md), y los observables en flujos que emiten cambios asíncronos.
 
-[Especificación unificada, apartado 17](../fuentes/transportes_levante.html#s17) · [Referencia docente sobre estructura de carpetas](https://logongas.es/doku.php?id=clase:daw:diw:angular-estructura-carpetas)
+[Especificación unificada, apartado 17](../fuentes/transportes-levante-v2.pdf) · [Referencia docente sobre estructura de carpetas](https://logongas.es/doku.php?id=clase:daw:diw:angular-estructura-carpetas)

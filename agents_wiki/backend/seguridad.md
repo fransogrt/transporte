@@ -22,4 +22,4 @@ Los apuntes de tokens opacos aportan conceptos de caducidad, revocación, almace
 
 **Referencias de conocimiento:** notas locales `Java - Login con Tokens`, `Java - Hilos en Tomcat` y `Java - Spring Boot`, en `1 - Apuntes/Java/` de la bóveda.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartado 18.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartado 18.

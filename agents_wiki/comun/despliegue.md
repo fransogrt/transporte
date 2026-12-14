@@ -10,4 +10,4 @@ El despliegue debe ser reproducible con Docker Compose y separar la configuraci�
 
 Spring Boot, MariaDB, Flyway, Angular, Angular Material, OpenAPI, Docker Compose y Nginx se identifican como tecnologías obligatorias o de referencia docente. El resto del stack propuesto debe contrastarse con el repositorio y la documentación oficial antes de adoptarse.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartado 20.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartado 20.

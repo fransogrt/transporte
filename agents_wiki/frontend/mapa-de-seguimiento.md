@@ -18,4 +18,4 @@ Debe ofrecer cronología textual, pausa y respeto de la preferencia de movimient
 
 El mapa y la cronología son componentes de la funcionalidad de seguimiento. La consulta del estado y los modelos de respuesta se organizan por controlador en `api/`, según el ADR-02 de [Decisiones de frontend](ADR.md) y la [estructura de carpetas](arquitectura.md). La animación queda en la interfaz y utiliza exclusivamente los datos autorizados por el servidor. El seguimiento público consume la representación que aplica la [regla de privacidad](../dominio/seguimiento.md).
 
-[Especificación unificada, apartados 10.4 y 17.6](../fuentes/transportes_levante.html#s10)
+[Especificación unificada, apartados 10.4 y 17.6](../fuentes/transportes-levante-v2.pdf)

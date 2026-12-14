@@ -12,4 +12,4 @@ Al contratar se congela la información contractual relevante: categoría, tarif
 
 El pedido puede estar pendiente de pago, recibido, pendiente del segundo pago, enviado, entregado o cancelado. Solo se cancela entero antes del primer cobro. El primer cobro genera la factura y confirma comercialmente el pedido; la recogida exige pago completo. El pedido pasa a enviado con la primera recogida y a entregado al entregar su última expedición.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartados 3, 8 y 9.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartados 3, 8 y 9.

@@ -1,6 +1,21 @@
-# transporte
+<p align="center">
+  <img src="fuentes/identidad/logos/icono-app-192.png" alt="Logotipo de Transportes Levante" width="104">
+</p>
 
-La documentación vigente del proyecto está en [agents_wiki](agents_wiki/index.md);
+<h1 align="center">Transportes Levante</h1>
+
+<p align="center">Proyecto de Desarrollo de Aplicaciones Web (DAW) · Fran y Alicia</p>
+
+Transportes Levante es una plataforma web para empresas que envían mercancías por carretera. Su objetivo es facilitar la estimación del precio y el plazo del envío antes de contratarlo, así como el seguimiento de la expedición hasta la entrega.
+
+## Código del proyecto
+
+- [`web/`](web/README.md) · Aplicación en Angular con seguimiento de expediciones.
+- [`back/`](backend/) · API en Java con Spring Boot y Spring Modulith.
+
+## Documentación y planificación
+
+La documentación vigente del proyecto está en [agents_wiki](https://github.com/fransogrt/transporte/blob/develop/agents_wiki/index.md);
 las reglas para leerla y mantenerla están en la skill
 `.agents/skills/wiki/SKILL.md`, que se carga antes de consultarla o
 editarla. Las propuestas de cambio se guardan en `agents_plans/`, una
