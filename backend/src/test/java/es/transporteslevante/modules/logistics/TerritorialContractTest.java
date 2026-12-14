@@ -2,6 +2,7 @@ package es.transporteslevante.modules.logistics;
 
 import java.nio.file.Path;
 import java.util.Locale;
+import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -42,7 +43,16 @@ class TerritorialContractTest {
         return result -> {
             String uri = result.getRequest().getRequestURI();
             var paths = DOCUMENT.path("paths");
-            String path = paths.has(uri) ? uri : uri.substring(0, uri.lastIndexOf('/') + 1) + "{code}";
+            String path = null;
+            var names = paths.fieldNames();
+            while (names.hasNext()) {
+                String candidate = names.next();
+                if (uri.matches(Pattern.quote(candidate).replace("{code}", "\\E[^/]+\\Q"))) {
+                    path = candidate;
+                    break;
+                }
+            }
+            assertThat(path).as("Ruta documentada %s", uri).isNotNull();
             var operation = paths.path(path).path(result.getRequest().getMethod().toLowerCase(Locale.ROOT));
             assertThat(operation.isMissingNode()).as("Operación de contrato %s", uri).isFalse();
             int status = result.getResponse().getStatus();

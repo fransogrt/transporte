@@ -114,6 +114,13 @@ public class CatalogRepository {
         return jdbc.sql("DELETE FROM provinces WHERE code = :code").param("code", code).update();
     }
 
+    public List<MunicipalityResponse> provinceMunicipalities(String provinceCode) {
+        return jdbc.sql("""
+                SELECT code, name, province_code FROM municipalities
+                WHERE province_code = :province ORDER BY code
+                """).param("province", provinceCode).query(MunicipalityResponse.class).list();
+    }
+
     public MunicipalityPage municipalities(String provinceCode, String search, int page, int size) {
         String filter = """
                 FROM municipalities

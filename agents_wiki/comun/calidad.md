@@ -36,6 +36,12 @@ requiere las variables indicadas en [Persistencia](../backend/persistencia.md).
 No constituyen una prueba de compatibilidad entre versiones ni validan
 automáticamente todas las solicitudes posibles.
 
+La integración también contrasta la respuesta provincial completa del selector
+con los códigos de MariaDB en orden, sin duplicados ni municipios de otras
+provincias, incluida Burgos con 371 entradas. Comprueba repetibilidad sobre el
+catálogo sin modificaciones, provincias vacías o inexistentes, formatos inválidos,
+autenticación y conservación de la paginación de mantenimiento.
+
 **Referencias de conocimiento:** notas locales `Java - API First`, `Java - Validacion de Entrada`, `Java - Value Objects` y `Java - Monolito Modular y Spring Modulith`. Fuentes docentes: [API First](https://cesguiro.es/doku.php/clase/daw/dws/api_first), [validación](https://cesguiro.es/doku.php/clase/daw/dws/validacion) y [Modulith](https://cesguiro.es/doku.php/clase/daw/dws/modulith).
 
 **Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartado 19.

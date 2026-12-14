@@ -95,6 +95,11 @@ public class CatalogService {
         return catalog.municipalities(provinceCode, search, page, size);
     }
 
+    public List<MunicipalityResponse> provinceMunicipalities(String code) {
+        province(code);
+        return catalog.provinceMunicipalities(code);
+    }
+
     public MunicipalityResponse municipality(String code) {
         return catalog.municipality(code).orElseThrow(CatalogException::missing);
     }
