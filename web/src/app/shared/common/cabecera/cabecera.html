@@ -10,19 +10,43 @@
         />
       </a>
 
-      <nav class="cabecera__acciones" aria-label="Navegación principal">
-        <button matButton type="button" (click)="calcular.emit()">Calcular</button>
-        <button matButton type="button" routerLink="/seguimiento">Seguimiento</button>
-        <span class="cabecera__separador" aria-hidden="true"></span>
-        <button matButton="outlined" type="button" routerLink="/acceso">Entrar</button>
-        <button matButton="filled" type="button" routerLink="/registro">Registrarse</button>
-      </nav>
+      @if (cliente()) {
+        <nav
+          class="cabecera__acciones cabecera__acciones--cliente"
+          aria-label="Navegación del cliente"
+        >
+          <button matButton type="button" (click)="calcular.emit()">Calcular</button>
+          <a matButton routerLink="/seguimiento">Seguimiento</a>
+          <button matButton type="button" (click)="noDisponible.emit('Pedidos')">Pedidos</button>
+          <button matButton type="button" (click)="noDisponible.emit('Expediciones')">
+            Expediciones
+          </button>
+          <button matButton type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
+          <a
+            matButton
+            routerLink="/mis-datos"
+            routerLinkActive="cabecera__activo"
+            ariaCurrentWhenActive="page"
+            >Mis datos</a
+          >
+          <button matButton type="button" (click)="noDisponible.emit('Salir')">Salir</button>
+          <span class="cabecera__nombre" [title]="nombreCliente()">{{ nombreCliente() }}</span>
+        </nav>
+      } @else {
+        <nav class="cabecera__acciones" aria-label="Navegación principal">
+          <button matButton type="button" (click)="calcular.emit()">Calcular</button>
+          <button matButton type="button" routerLink="/seguimiento">Seguimiento</button>
+          <span class="cabecera__separador" aria-hidden="true"></span>
+          <button matButton="outlined" type="button" routerLink="/acceso">Entrar</button>
+          <button matButton="filled" type="button" routerLink="/registro">Registrarse</button>
+        </nav>
+      }
 
       <button
         matIconButton
         class="cabecera__menu"
         type="button"
-        aria-label="Abrir el menú"
+        [attr.aria-label]="cliente() ? 'Abrir el menú del cliente' : 'Abrir el menú'"
         [matMenuTriggerFor]="menu"
       >
         <mat-icon>menu</mat-icon>
@@ -34,6 +58,17 @@
 <mat-menu #menu="matMenu">
   <button mat-menu-item type="button" (click)="calcular.emit()">Calcular</button>
   <button mat-menu-item type="button" routerLink="/seguimiento">Seguimiento</button>
-  <button mat-menu-item type="button" routerLink="/acceso">Entrar</button>
-  <button mat-menu-item type="button" routerLink="/registro">Registrarse</button>
+  @if (cliente()) {
+    <button mat-menu-item type="button" (click)="noDisponible.emit('Pedidos')">Pedidos</button>
+    <button mat-menu-item type="button" (click)="noDisponible.emit('Expediciones')">
+      Expediciones
+    </button>
+    <button mat-menu-item type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
+    <a mat-menu-item routerLink="/mis-datos">Mis datos</a>
+    <button mat-menu-item type="button" (click)="noDisponible.emit('Salir')">Salir</button>
+    <span class="cabecera__nombre-menu">{{ nombreCliente() }}</span>
+  } @else {
+    <button mat-menu-item type="button" routerLink="/acceso">Entrar</button>
+    <button mat-menu-item type="button" routerLink="/registro">Registrarse</button>
+  }
 </mat-menu>

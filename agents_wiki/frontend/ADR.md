@@ -45,3 +45,10 @@ description: Decisiones vigentes sobre Angular, la estructura docente, los diál
 **Decisión:** Conservar ambas variantes como referencias vigentes de la identidad visual. Sus colores base y los tonos derivados se documentan en la [paleta](paleta.md); el ámbar cálido es el acento alternativo compartido. La asignación de funciones a tokens requiere comprobar contraste y queda pendiente de su implementación.
 **Alternativas descartadas:** Elegir una sola de las dos variantes de la referencia, pues perdería la otra opción que forma parte de la identidad acordada.
 **Consecuencias:** Los futuros tokens y el tema de Angular Material deberán poder representar ambas variantes. Esta decisión no implica que la interfaz actual ya las aplique.
+
+## ADR-07 · La vista de cuenta de cliente no simula una sesión ni un guardado
+
+**Contexto:** La referencia visual de «Mis datos» requiere una cabecera y edición de perfil, pero el acceso todavía no inicia sesión y no hay API de perfil.
+**Decisión:** Presentar la vista con datos ficticios claramente identificados como ejemplo y acciones que avisan cuando no hay servicio. Mantener la navegación pública en el resto de páginas.
+**Alternativas descartadas:** Guardar los datos del ejemplo en el navegador o afirmar que se han actualizado, porque aparentaría una cuenta real y expondría información privada sin autorización; bloquear toda la vista hasta que exista el backend impediría construir y revisar la interfaz solicitada.
+**Consecuencias:** La pantalla podrá conectarse a una sesión y un servicio de perfil autorizados más adelante; hasta entonces no modifica datos de ningún cliente ni permite cerrar sesión.

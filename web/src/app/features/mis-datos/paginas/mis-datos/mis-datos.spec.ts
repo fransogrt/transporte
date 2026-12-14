@@ -1,0 +1,144 @@
+import { TestBed } from '@angular/core/testing';
+import { MatDialogHarness } from '@angular/material/dialog/testing';
+import { MatMenuHarness } from '@angular/material/menu/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+
+import { routes } from '../../../../app.routes';
+
+describe('Mis datos del cliente', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
+  });
+
+  it('muestra la cabecera de cliente y un CIF que no forma parte del formulario', async () => {
+    const harness = await RouterTestingHarness.create('/mis-datos');
+    const pagina = harness.routeNativeElement!;
+
+    expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Detalle del cliente (edición)');
+    expect(pagina.querySelector('.mis-datos__cif')?.textContent).toContain('B46987654');
+    expect(pagina.querySelector('input[formControlName="cif"]')).toBeNull();
+    expect(pagina.querySelector('form')?.textContent).not.toContain('B46987654');
+    expect(pagina.querySelector('main')?.textContent).toContain('Vista de ejemplo');
+
+    const acciones = [...pagina.querySelectorAll('nav button, nav a')].map((elemento) =>
+      elemento.textContent?.trim(),
+    );
+    expect(acciones).toEqual([
+      'Calcular',
+      'Seguimiento',
+      'Pedidos',
+      'Expediciones',
+      'Carrito',
+      'Mis datos',
+      'Salir',
+    ]);
+    expect(pagina.querySelector('nav a[aria-current="page"]')?.textContent?.trim()).toBe(
+      'Mis datos',
+    );
+    expect(pagina.querySelector('nav')?.textContent).toContain('Fábrica Hermanos García S.L.');
+    expect(pagina.querySelector('button[aria-label="Abrir el menú del cliente"]')).not.toBeNull();
+    expect(pagina.querySelector('nav')?.textContent).not.toContain('Registrarse');
+  });
+
+  it('marca los errores de los campos al intentar guardar datos inválidos', async () => {
+    const harness = await RouterTestingHarness.create('/mis-datos');
+    const pagina = harness.routeNativeElement!;
+    const nombre = pagina.querySelector<HTMLInputElement>('input[formControlName="nombre"]')!;
+    const iban = pagina.querySelector<HTMLInputElement>('input[formControlName="iban"]')!;
+    nombre.value = '';
+    nombre.dispatchEvent(new Event('input'));
+    iban.value = 'invalido';
+    iban.dispatchEvent(new Event('input'));
+
+    pagina.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await harness.fixture.whenStable();
+
+    expect([...pagina.querySelectorAll('mat-error')].map((e) => e.textContent?.trim())).toEqual([
+      'Indica el nombre de la empresa.',
+      'Escribe un IBAN español válido: ES, dos dígitos y veinte más, en grupos de cuatro.',
+    ]);
+    expect(pagina.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('rechaza un IBAN con formato correcto pero dígitos de control incorrectos', async () => {
+    const harness = await RouterTestingHarness.create('/mis-datos');
+    const pagina = harness.routeNativeElement!;
+    const iban = pagina.querySelector<HTMLInputElement>('input[formControlName="iban"]')!;
+    iban.value = 'ES79 1234 0001 2000 0012 3456';
+    iban.dispatchEvent(new Event('input'));
+    pagina.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await harness.fixture.whenStable();
+
+    expect(pagina.querySelector('mat-error')?.textContent).toContain('IBAN español válido');
+    expect(pagina.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('descarta ediciones al cancelar sin salir de la vista', async () => {
+    const harness = await RouterTestingHarness.create('/mis-datos');
+    const pagina = harness.routeNativeElement!;
+    const nombre = pagina.querySelector<HTMLInputElement>('input[formControlName="nombre"]')!;
+    nombre.value = 'Otra empresa';
+    nombre.dispatchEvent(new Event('input'));
+    const cancelar = [...pagina.querySelectorAll<HTMLButtonElement>('form button')].find(
+      (boton) => boton.textContent?.trim() === 'Cancelar',
+    )!;
+    cancelar.click();
+    await harness.fixture.whenStable();
+
+    expect(nombre.value).toBe('Fábrica Hermanos García S.L.');
+    expect(TestBed.inject(Router).url).toBe('/mis-datos');
+    expect(pagina.querySelector('[role="status"]')?.textContent).toContain('descartado');
+  });
+
+  it('no simula guardado, cambio de contraseña ni cierre de sesión', async () => {
+    const harness = await RouterTestingHarness.create('/mis-datos');
+    const pagina = harness.routeNativeElement!;
+    pagina.querySelector<HTMLButtonElement>('button[type="submit"]')!.click();
+    await harness.fixture.whenStable();
+    expect(pagina.querySelector('[role="status"]')?.textContent).toContain('no se han guardado');
+
+    [...pagina.querySelectorAll<HTMLButtonElement>('form button')]
+      .find((boton) => boton.textContent?.trim() === 'Cambiar la contraseña')!
+      .click();
+    await harness.fixture.whenStable();
+    expect(pagina.querySelector('[role="status"]')?.textContent).toContain(
+      'todavía no está disponible',
+    );
+
+    [...pagina.querySelectorAll<HTMLButtonElement>('nav button')]
+      .find((boton) => boton.textContent?.trim() === 'Salir')!
+      .click();
+    await harness.fixture.whenStable();
+    expect(pagina.querySelector('[role="status"]')?.textContent).toContain('No hay ninguna sesión');
+  });
+
+  it('abre el aviso de cálculo desde la cabecera del cliente', async () => {
+    const harness = await RouterTestingHarness.create('/mis-datos');
+    const pagina = harness.routeNativeElement!;
+    pagina.querySelector<HTMLButtonElement>('nav button')!.click();
+
+    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    const dialogo = await documentos.getHarness(MatDialogHarness);
+    expect(await dialogo.getText()).toContain('El cotizador todavía no está disponible.');
+    await dialogo.close();
+  });
+
+  it('incluye las acciones de cliente en el menú compacto', async () => {
+    const harness = await RouterTestingHarness.create('/mis-datos');
+    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    const menu = await documentos.getHarness(MatMenuHarness);
+    await menu.open();
+    const etiquetas = await Promise.all((await menu.getItems()).map((item) => item.getText()));
+    expect(etiquetas).toEqual([
+      'Calcular',
+      'Seguimiento',
+      'Pedidos',
+      'Expediciones',
+      'Carrito',
+      'Mis datos',
+      'Salir',
+    ]);
+  });
+});

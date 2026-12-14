@@ -1,0 +1,94 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.mis-datos {
+  flex: 1;
+  padding: clamp(2rem, 5vw, 4rem) 0;
+  background: var(--mlt-sys-color-arena-1);
+}
+
+.mis-datos__contenido {
+  box-sizing: border-box;
+}
+
+.mis-datos__contexto {
+  margin: 0 0 0.75rem;
+  color: var(--mlt-sys-color-gris-2);
+  font-size: 0.875rem;
+}
+
+.mis-datos h1 {
+  margin: 0;
+  color: var(--mlt-sys-color-azul-1);
+  font-size: clamp(1.75rem, 3vw, 2.5rem);
+  line-height: 1.2;
+}
+
+.mis-datos__ejemplo {
+  margin: 1rem 0 1.5rem;
+  color: var(--mlt-sys-color-gris-2);
+  line-height: 1.5;
+}
+
+.mis-datos__panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 44rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 14%, transparent);
+  border-radius: var(--mlt-sys-border-radius-3);
+  background: var(--mlt-sys-color-blanco-9);
+  box-shadow: 0 1.5rem 3rem rgb(0 33 71 / 8%);
+}
+
+.mis-datos__cif {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.mis-datos__cif span,
+.mis-datos__cif small {
+  color: var(--mlt-sys-color-gris-2);
+}
+
+.mis-datos__cif strong {
+  color: var(--mlt-sys-color-azul-1);
+  font-size: 1.125rem;
+}
+
+.mis-datos form {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.mis-datos__acciones {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.mis-datos__acciones button {
+  min-height: 3rem;
+}
+
+.mis-datos__aviso {
+  margin: 1.5rem 0 0;
+  padding: 0.875rem 1rem;
+  border-left: 3px solid var(--mlt-sys-color-azul-1);
+  background: var(--mlt-sys-color-arena-1);
+  line-height: 1.5;
+}
+
+@media (max-width: 35rem) {
+  .mis-datos__acciones {
+    display: grid;
+  }
+}

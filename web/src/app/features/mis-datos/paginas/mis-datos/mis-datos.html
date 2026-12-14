@@ -1,0 +1,64 @@
+<mlt-cabecera
+  [cliente]="true"
+  [nombreCliente]="nombreCliente"
+  (calcular)="abrirCotizador()"
+  (noDisponible)="mostrarNoDisponible($event, true)"
+/>
+
+<main class="mis-datos">
+  <div class="l-contenido mis-datos__contenido">
+    <p class="mis-datos__contexto">Cuenta de cliente / Perfil empresarial</p>
+    <h1>Detalle del cliente (edición)</h1>
+    @if (avisoNavegacion()) {
+      <p class="mis-datos__aviso mis-datos__aviso--navegacion" role="status">
+        {{ avisoNavegacion() }}
+      </p>
+    }
+    <p class="mis-datos__ejemplo">
+      Vista de ejemplo con datos ficticios. Todavía no hay sesión de cliente ni conexión para
+      guardar.
+    </p>
+
+    <section class="mis-datos__panel" aria-label="Datos del cliente">
+      <div class="mis-datos__cif">
+        <span>CIF</span>
+        <strong>{{ cif }}</strong>
+        <small>(no se cambia)</small>
+      </div>
+
+      <form [formGroup]="formulario" (ngSubmit)="guardar()">
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>Nombre</mat-label>
+          <input matInput formControlName="nombre" autocomplete="organization" />
+          <mat-error>Indica el nombre de la empresa.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field subscriptSizing="dynamic">
+          <mat-label>IBAN</mat-label>
+          <input matInput formControlName="iban" autocomplete="off" />
+          <mat-error
+            >Escribe un IBAN español válido: ES, dos dígitos y veinte más, en grupos de
+            cuatro.</mat-error
+          >
+        </mat-form-field>
+
+        <div class="mis-datos__acciones">
+          <button
+            matButton="outlined"
+            type="button"
+            (click)="mostrarNoDisponible('Cambiar la contraseña')"
+          >
+            Cambiar la contraseña
+          </button>
+          <button matButton="outlined" type="button" (click)="cancelar()">Cancelar</button>
+          <button matButton="filled" type="submit">Guardar</button>
+        </div>
+      </form>
+
+      @if (aviso()) {
+        <p class="mis-datos__aviso" role="status">{{ aviso() }}</p>
+      }
+    </section>
+  </div>
+</main>
+<mlt-footer />

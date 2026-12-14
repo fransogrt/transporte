@@ -21,4 +21,9 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/registro/paginas/registro.routes').then((module) => module.routes),
   },
+  {
+    path: 'mis-datos',
+    loadChildren: () =>
+      import('./features/mis-datos/paginas/mis-datos.routes').then((module) => module.routes),
+  },
 ];
