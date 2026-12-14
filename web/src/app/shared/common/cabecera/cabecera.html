@@ -32,11 +32,10 @@
           routerLink="/mis-datos"
           routerLinkActive="cabecera__activo"
           ariaCurrentWhenActive="page"
+          [title]="'Datos de la empresa ' + nombreCliente()"
+          [attr.aria-label]="'Datos de la empresa ' + nombreCliente()"
         >
-          <span class="cabecera__avatar" aria-hidden="true">{{ inicialesCliente() }}</span>
-          <span class="cabecera__usuario-nombre" [title]="nombreCliente()">{{
-            nombreCliente()
-          }}</span>
+          <span class="cabecera__usuario-icono" aria-hidden="true"></span>
         </a>
 
         <button

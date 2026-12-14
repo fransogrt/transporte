@@ -34,12 +34,15 @@ describe('Mis datos del cliente', () => {
     const usuario = pagina.querySelector('a.cabecera__usuario');
     expect(usuario?.getAttribute('href')).toBe('/mis-datos');
     expect(usuario?.getAttribute('aria-current')).toBe('page');
-    expect(usuario?.textContent).toContain('Fábrica Hermanos García S.L.');
-    expect(pagina.querySelector('.cabecera__area')?.textContent?.trim()).toBe('Portal del cliente');
-    expect(pagina.querySelector('.cabecera__avatar')?.textContent?.trim()).toBe('FH');
-    expect(pagina.querySelector('.cabecera__usuario-nombre')?.textContent?.trim()).toBe(
+    expect(usuario?.getAttribute('aria-label')).toBe(
+      'Datos de la empresa Fábrica Hermanos García S.L.',
+    );
+    expect(usuario?.querySelector('.cabecera__usuario-icono')).not.toBeNull();
+    expect(usuario?.textContent?.trim()).toBe('');
+    expect(pagina.querySelector('header')?.textContent).not.toContain(
       'Fábrica Hermanos García S.L.',
     );
+    expect(pagina.querySelector('.cabecera__area')?.textContent?.trim()).toBe('Portal del cliente');
     const salir = [...pagina.querySelectorAll('button')].find(
       (boton) => boton.textContent?.trim() === 'Salir',
     );

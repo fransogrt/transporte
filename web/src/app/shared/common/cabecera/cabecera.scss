@@ -117,50 +117,52 @@
   color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
 }
 
-// Zona de usuario: avatar con iniciales y nombre de la empresa
-// Es el enlace a la vista de datos de la cuenta (no hay entrada «Mis datos» en el menú)
+// Zona de usuario: el icono clásico de persona enlaza a la vista de datos de la cuenta
+// Sin nombre en la barra; el accesible lo aporta aria-label y el menú muestra la empresa
 .cabecera__usuario {
   display: none;
   align-items: center;
-  gap: 0.5rem;
   min-width: 0;
-  text-decoration: none;
 }
 
-.cabecera__usuario:hover .cabecera__usuario-nombre,
-.cabecera__usuario:focus-visible .cabecera__usuario-nombre {
-  text-decoration: underline;
-  text-underline-offset: 0.3rem;
-}
-
-.cabecera__avatar {
-  display: grid;
-  flex: none;
-  place-items: center;
+.cabecera__usuario-icono {
+  position: relative;
+  display: block;
   width: 2rem;
   height: 2rem;
   border-radius: 999px;
-  background: var(--mlt-sys-color-azul-2);
-  color: var(--mlt-sys-color-blanco-9);
-  font-size: 0.75rem;
-  font-weight: var(--mlt-sys-font-weight-bold);
-  letter-spacing: 0.05em;
-}
-
-// Sobre la barra oscura el avatar se invierte: claro, con la tinta de la marca
-.cabecera--cliente .cabecera__avatar {
   background: var(--mlt-sys-color-blanco-9);
-  color: var(--mlt-sys-color-azul-2);
 }
 
-.cabecera__usuario-nombre {
-  overflow: hidden;
-  max-width: 9rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--cabecera-tinta);
-  font-size: 0.875rem;
-  font-weight: 600;
+// Silueta de persona dibujada sin fuente de iconos (patrón de la hamburguesa)
+.cabecera__usuario-icono::before {
+  content: '';
+  position: absolute;
+  top: 18%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: var(--mlt-sys-color-azul-2);
+}
+
+.cabecera__usuario-icono::after {
+  content: '';
+  position: absolute;
+  top: 52%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 1.35rem;
+  height: 0.7rem;
+  border-radius: 0.7rem 0.7rem 0 0;
+  background: var(--mlt-sys-color-azul-2);
+}
+
+.cabecera__usuario.cabecera__activo .cabecera__usuario-icono,
+.cabecera__usuario:hover .cabecera__usuario-icono,
+.cabecera__usuario:focus-visible .cabecera__usuario-icono {
+  box-shadow: 0 0 0 2px var(--cabecera-linea);
 }
 
 .cabecera__salir {
@@ -248,14 +250,10 @@
   }
 }
 
-// La etiqueta de área solo cuando la barra tiene hueco de sobra: además de mostrarla
-// desde 90 rem, la fila del portal rompe el tope de 72 rem del layout común
+// La etiqueta de área solo cuando la barra tiene hueco de sobra; con el icono de
+// usuario el presupuesto sobra y no hace falta ensanchar la fila
 @media (min-width: 90rem) {
   .cabecera__area {
     display: inline;
-  }
-
-  .cabecera--cliente .cabecera__fila {
-    width: min(calc(100% - 2rem), 90rem);
   }
 }
