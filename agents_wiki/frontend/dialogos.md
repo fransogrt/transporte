@@ -19,4 +19,6 @@ Se aplica el ADR-03 de [Decisiones de frontend](ADR.md).
 
 Un diálogo informativo puede devolver la referencia `MatDialogRef`. En una confirmación, el servicio resuelve `Promise<boolean>` a partir de `afterClosed()` y devuelve `true` solo al aceptar explícitamente. Cancelar, cerrar con la cruz, pulsar Escape o hacer clic en el fondo devuelve `false`. La página ejecuta la acción únicamente tras obtener `true`.
 
+El selector territorial, en `shared/ui/dialogos/selector-territorial/`, es el primer diálogo genérico y el primero con resultado tipado: su servicio resuelve una `Promise` con la comunidad, la provincia y el municipio confirmados, o `null` si se cierra sin confirmar. El proveedor de datos se pasa tras la configuración, según el ADR-07 de [Decisiones de frontend](ADR.md).
+
 [Patrón docente de diálogos](https://logongas.es/doku.php?id=clase:daw:diw:angular-dialogos) · [Documentación de MatDialog](https://material.angular.dev/components/dialog/overview)

@@ -8,6 +8,8 @@ description: Consumo de la API REST, estado de interfaz, almacenamiento local y 
 
 El acceso a la [API de Transporte](../backend/api-e-integraciones.md) se concentra en los servicios de `web/src/app/api/` según la [arquitectura](arquitectura.md). Se utiliza el cliente HTTP de Angular siguiendo el patrón docente. El punto común `api.ts` reúne la URL base, la construcción de URLs y la extracción de mensajes de error. Las pantallas consumen modelos tipados y muestran los estados de carga, error y éxito que correspondan a cada interacción.
 
+El primer servicio es el del catálogo territorial, en `api/catalog/`, alineado con su contrato OpenAPI. Todavía no lo consume ninguna pantalla en producción: la integración real del selector espera la autenticación y la pantalla anfitriona, y mientras tanto se comprueba con el cliente HTTP de pruebas. El selector territorial consulta por nivel —comunidades al abrir, provincias al elegir comunidad y municipios al elegir provincia— para no transferir el catálogo municipal completo, y descarta las respuestas de una selección anterior que ya no corresponde a las opciones vigentes.
+
 El equipo conoce el consumo de APIs REST con `fetch` y clientes como Axios. En esta SPA, el cliente de Angular permite conectar los servicios con la configuración y los interceptores comunes de la aplicación (ADR-01 y ADR-02 de [Decisiones de frontend](ADR.md)).
 
 ## Estado y almacenamiento

@@ -46,7 +46,14 @@ description: Decisiones vigentes sobre Angular, la estructura docente, los diál
 **Alternativas descartadas:** Elegir una sola de las dos variantes de la referencia, pues perdería la otra opción que forma parte de la identidad acordada.
 **Consecuencias:** Los futuros tokens y el tema de Angular Material deberán poder representar ambas variantes. Esta decisión no implica que la interfaz actual ya las aplique.
 
-## ADR-07 · La vista de cuenta de cliente no simula una sesión ni un guardado
+## ADR-07 · El selector territorial recibe sus datos por un proveedor propio
+
+**Contexto:** El selector territorial es un diálogo genérico de `shared/ui/`, pero la tabla de dependencias de la [arquitectura](arquitectura.md) no permite que `shared/ui/` importe `api/` ni al revés. Además, la autenticación y la pantalla anfitriona aún no existen, así que el consumo real del catálogo no se puede verificar.
+**Decisión:** El diálogo define en su carpeta la interfaz `ProveedorDatosTerritoriales` y el servicio de apertura la recibe como argumento tras la configuración. El servicio del catálogo, en `api/catalog/`, queda independiente y la futura pantalla anfitriona construirá en su funcionalidad el adaptador entre ambos, donde las dependencias cruzadas sí están permitidas. El proveedor rechaza con un `Error` de mensaje mostrable, de modo que la adaptación del `problem+json` del backend queda en el adaptador.
+**Alternativas descartadas:** Inyectar el servicio del catálogo en el diálogo o registrar un `InjectionToken` desde `api/`, ambas rompen la tabla de dependencias; y un proveedor exclusivamente simulado, que condenaba la integración real a rehacer el diálogo.
+**Consecuencias:** Las pruebas del diálogo usan proveedores simulados y las del servicio de catálogo, el cliente HTTP de pruebas. La integración real se decide en la pantalla anfitriona y queda pendiente de la autenticación.
+
+## ADR-08 · La vista de cuenta de cliente no simula una sesión ni un guardado
 
 **Contexto:** La referencia visual de «Mis datos» requiere una cabecera y edición de perfil, pero el acceso todavía no inicia sesión y no hay API de perfil.
 **Decisión:** Presentar la vista con datos ficticios de ejemplo y sin rótulos que rompan la maqueta; las acciones avisan en cuanto se intentan y no hay servicio. Mantener la navegación pública en el resto de páginas.

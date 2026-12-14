@@ -62,10 +62,10 @@ def check_frontmatter(root: Path, paths: list[str]) -> dict:
 
 def checks(root: Path, paths: list[str]) -> list[dict]:
     results = [check_frontmatter(root, paths)]
-    backend = [p for p in paths if p.startswith("backend/")]
+    backend = [p for p in paths if p.startswith("back/")]
     if backend:
-        pom = root / "backend/pom.xml"
-        wrapper = root / "backend/mvnw"
+        pom = root / "back/pom.xml"
+        wrapper = root / "back/mvnw"
         tool = "./mvnw" if wrapper.is_file() else "mvn" if shutil.which("mvn") else None
         results.append(run_check("maven-verify", [tool, "verify"], pom.parent, 600)
                        if pom.is_file() and tool else {"name": "maven-verify", "status": "PENDING" if pom.is_file() else "NOT_CONFIGURED"})

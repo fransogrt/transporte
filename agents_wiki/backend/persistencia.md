@@ -6,20 +6,20 @@ description: Configuración de MariaDB, migraciones del catálogo territorial y 
 
 ## Catálogo territorial
 
-El módulo `logistics` usa MariaDB a través de Spring JDBC para el catálogo. Flyway administra el esquema. Las migraciones en `backend/src/main/resources/db/migration/` crean las tablas, cargan los códigos INE peninsulares y asignan las cuatro zonas con sus centros y las capitales de provincia. El resto de datos territoriales se excluye según el ADR-04 de [Decisiones del backend](ADR.md). Las migraciones contienen los datos de carga y se aplican sin descargas al arrancar.
+El módulo `logistics` usa MariaDB a través de Spring JDBC para el catálogo. Flyway administra el esquema. Las migraciones en `back/src/main/resources/db/migration/` crean las tablas, cargan los códigos INE peninsulares y asignan las cuatro zonas con sus centros y las capitales de provincia. El resto de datos territoriales se excluye según el ADR-04 de [Decisiones del backend](ADR.md). Las migraciones contienen los datos de carga y se aplican sin descargas al arrancar.
 
 Las claves foráneas preservan las relaciones entre comunidades, provincias y municipios, y bloquean bajas de registros con referencias. La clave foránea de la capital incluye el código de la provincia para garantizar su pertenencia.
 
 La carga incluye 15 comunidades, 47 provincias y 7.975 municipios. Las 47 parejas
 capital/zona y los cuatro centros logísticos se contrastan en
-`backend/src/test/java/es/transporteslevante/modules/logistics/CatalogIntegrationTest.java`
+`back/src/test/java/es/transporteslevante/modules/logistics/CatalogIntegrationTest.java`
 con la tabla del enunciado (`fuentes/enunciado/enunciado-transporte.pdf`, página 17).
 La búsqueda convierte el código ASCII municipal a `utf8mb4` al compararlo con
 texto Unicode, sin cambiar el almacenamiento ni el orden de los códigos.
 
-La conexión se configura con `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`. Los valores predeterminados de URL y usuario se declaran en `backend/src/main/resources/application.properties`.
+La conexión se configura con `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`. Los valores predeterminados de URL y usuario se declaran en `back/src/main/resources/application.properties`.
 
-Para ejecutar las pruebas de integración del catálogo con `mvn -f backend/pom.xml test`, usa una base MariaDB desechable y configura `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`.
+Para ejecutar las pruebas de integración del catálogo con `mvn -f back/pom.xml test`, usa una base MariaDB desechable y configura `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`.
 
 Flyway migra la base al arrancar las pruebas. Se puede repetir el comando sobre
 la misma base para verificar los checksums sin recargar datos. Sin la URL de

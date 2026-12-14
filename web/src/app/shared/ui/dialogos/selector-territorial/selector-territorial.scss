@@ -1,0 +1,40 @@
+// Tokens de diseño
+// -- Formulario en columna con una nota de estado por nivel y acciones al pie.
+
+.selector-territorial__formulario {
+  display: grid;
+  gap: var(--mlt-sys-margin-3);
+}
+
+.selector-territorial__formulario mat-form-field {
+  width: 100%;
+}
+
+.selector-territorial__nota {
+  margin: 0;
+  color: var(--mlt-sys-color-gris-2);
+  font-size: var(--mlt-sys-font-size-2);
+  line-height: 1.4;
+}
+
+.selector-territorial__nota--error {
+  color: var(--mlt-sys-color-rojo-1);
+}
+
+.selector-territorial__formulario > button {
+  justify-self: start;
+}
+
+.selector-territorial__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--mlt-sys-margin-3);
+  margin-top: var(--mlt-sys-margin-3);
+}
+
+@media (max-width: 30rem) {
+  .selector-territorial__acciones {
+    display: grid;
+  }
+}

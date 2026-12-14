@@ -24,7 +24,7 @@ Los cambios se revisan desde el consumidor: quitar campos, cambiar tipos, hacer 
 
 ## Catálogo territorial
 
-El contrato de mantenimiento está en `backend/openapi/territorial-catalog.yaml`.
+El contrato de mantenimiento está en `back/openapi/territorial-catalog.yaml`.
 Las comunidades y provincias se consultan completas, con filtro de comunidad
 para las provincias. Los municipios se consultan con filtro de provincia,
 búsqueda parcial por nombre o código y paginación desde cero: 25 elementos por
@@ -52,7 +52,7 @@ respuestas de una selección provincial anterior y mostrar un error si la carga
 falla, sin presentar datos antiguos como si fueran de la provincia elegida.
 La integración Angular queda fuera de este contrato.
 
-La implementación en `backend/src/main/java/es/transporteslevante/modules/logistics/internal/`
+La implementación en `back/src/main/java/es/transporteslevante/modules/logistics/internal/`
 rechaza campos desconocidos, cuerpos vacíos y referencias inválidas. Los códigos
 son texto y no se cambian al editar; tampoco se cambia la provincia de un municipio.
 Los nombres y la búsqueda admiten hasta 200 puntos de código Unicode. El
