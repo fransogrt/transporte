@@ -10,4 +10,4 @@ Cada expedición genera un albarán al recogerse. El albarán acredita la mercan
 
 La contabilidad también gestiona facturas recibidas de gastos operativos y sus pagos salientes. Las facturas recibidas son inmutables: se pueden añadir pagos, pero no modificar sus datos económicos. Las consultas contables incluyen la liquidación trimestral de IVA y el saldo bancario esperado a partir de movimientos confirmados.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartado 11.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartado 11.

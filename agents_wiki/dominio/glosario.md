@@ -17,4 +17,4 @@ description: Términos funcionales de la contratación, el transporte y la factu
 - **Tramo**: conexión bidireccional del catálogo entre dos municipios, con medio de transporte, distancia y duración.
 - **Trabajador**: usuario interno que gestiona la operación logística y administrativa.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartados 3 y 11.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartados 3 y 11.

@@ -10,4 +10,4 @@ Un trabajador autoriza la recogida, el avance de cada tramo y la entrega. La int
 
 El seguimiento público se consulta por número de expedición y no expone nombres, direcciones ni bultos. El mapa animado es una representación visual de la ruta contratada y del tramo activo, no geolocalización GPS en directo.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartado 10.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartado 10.

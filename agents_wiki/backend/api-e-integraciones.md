@@ -22,6 +22,51 @@ Los DTO HTTP representan los datos acordados con los clientes, no las entidades 
 
 Los cambios se revisan desde el consumidor: quitar campos, cambiar tipos, hacer obligatorio un dato antes opcional o alterar códigos de respuesta puede romperlo. Los errores de formato se distinguen de los rechazos del negocio; sus códigos y estructura se acuerdan en el contrato, no se asignan mecánicamente a toda excepción.
 
+## Catálogo territorial
+
+El contrato de mantenimiento está en `backend/openapi/territorial-catalog.yaml`.
+Las comunidades y provincias se consultan completas, con filtro de comunidad
+para las provincias. Los municipios se consultan con filtro de provincia,
+búsqueda parcial por nombre o código y paginación desde cero: 25 elementos por
+defecto y un máximo de 100. Todas las consultas mantienen orden ascendente por
+código. Una búsqueda sin coincidencias o una página posterior al final devuelve
+una lista vacía con su total; los parámetros inválidos producen 400.
+
+Para el selector se utiliza una única consulta provincial completa, según
+ADR-05 de [Decisiones del backend](ADR.md). El contrato OpenAPI define
+`GET /api/provinces/{code}/municipalities`: devuelve un array de municipios
+ordenado por código ascendente, sin búsqueda ni paginación. La provincia es
+obligatoria en la ruta y la consulta SQL siempre la filtra; no se descarga
+el catálogo nacional ni se consultan todas las provincias para construir la lista.
+No se fija un máximo numérico ni se trunca la respuesta: su alcance es una sola
+provincia. La carga versionada tiene como máximo 371 municipios por provincia
+(Burgos), frente a los 7.975 del catálogo peninsular.
+
+Un código provincial mal formado produce 400; una provincia inexistente,
+incluidas las excluidas del catálogo, produce 404; una provincia existente sin
+municipios devuelve 200 y un array vacío. Se conserva la autenticación vigente.
+La lista se obtiene con una sola consulta de municipios dentro de la transacción
+de lectura de `CatalogService`, sin concatenar páginas. No se garantiza que el
+catálogo permanezca igual tras la respuesta. El consumidor debe descartar
+respuestas de una selección provincial anterior y mostrar un error si la carga
+falla, sin presentar datos antiguos como si fueran de la provincia elegida.
+La integración Angular queda fuera de este contrato.
+
+La implementación en `backend/src/main/java/es/transporteslevante/modules/logistics/internal/`
+rechaza campos desconocidos, cuerpos vacíos y referencias inválidas. Los códigos
+son texto y no se cambian al editar; tampoco se cambia la provincia de un municipio.
+Los nombres y la búsqueda admiten hasta 200 puntos de código Unicode. El
+identificador de zona acepta representaciones numéricas enteras, incluidas `1.0`
+y `1e0`, sin redondear fracciones ni desbordamientos. La configuración Jackson
+conserva los decimales recibidos en mapas antes de validarlos.
+
+Los errores del catálogo usan `application/problem+json`: 400 para entradas o
+referencias inválidas, 404 para recursos inexistentes y 409 para duplicados,
+bajas con referencias o conflictos concurrentes. La seguridad sigue siendo la
+predeterminada de Spring, con autenticación y CSRF en las escrituras; no supone
+que estén implementados los permisos de trabajador. La comprobación de contrato
+y sus límites se describen en [Calidad y pruebas](../comun/calidad.md).
+
 ## Comunicación e idempotencia
 
 Una llamada síncrona espera el resultado del receptor. Publicar un mensaje desacopla parte del flujo en el tiempo, pero requiere definir qué sucede ante duplicados, fallos y reintentos. La presencia de un broker no garantiza por sí sola procesamiento exactamente una vez ni atomicidad entre guardar datos y publicar.
@@ -31,4 +76,4 @@ Una llamada síncrona espera el resultado del receptor. Publicar un mensaje desa
 - [API First](https://cesguiro.es/doku.php/clase/daw/dws/api_first), sintetizado a partir de las notas locales `Java - API First`, `Java - Contrato de API`, `Java - OpenAPI` y `Java - Swagger`.
 - Nota local `Java - Comunicacion entre Servicios`, para distinguir colaboración interna y mensajería.
 
-**Fuente:** [Especificación unificada](../fuentes/transportes_levante.html), apartados 15 y 16.
+**Fuente:** [Especificación unificada](../fuentes/transportes-levante-v2.pdf), apartados 15 y 16.
