@@ -39,8 +39,16 @@
 }
 
 .cabecera--cliente .cabecera__fila {
-  // Presupuesto del ancho conjunto: la navegación cabe desde 85 rem sin pisarse
+  // En anchos estrechos todo queda a los lados; la zona derecha se agrupa
+  justify-content: flex-start;
   gap: 0.75rem;
+}
+
+.cabecera__lateral {
+  display: flex;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
+  margin-left: auto;
 }
 
 .cabecera__logo {
@@ -61,15 +69,10 @@
   }
 }
 
-// El logo mantiene la marca pero sin competir con la navegación del portal
-.cabecera--cliente .cabecera__logo {
-  padding: 0.2rem 0.5rem;
-  border-radius: var(--mlt-sys-border-radius-2);
-  background: var(--mlt-sys-color-blanco-9);
-}
-
+// El isotipo cuadrado identifica la marca sin pesar: el horizontal es para la web pública
 .cabecera--cliente .cabecera__logo img {
-  width: 120px;
+  width: 36px;
+  height: 36px;
 }
 
 .cabecera__acciones {
@@ -212,6 +215,26 @@
 
   .cabecera--cliente .cabecera__menu {
     display: none;
+  }
+
+  // Tres zonas centradas: marca a un lado, navegación al centro, usuario al otro
+  .cabecera--cliente .cabecera__fila {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+
+  .cabecera--cliente .cabecera__marca {
+    justify-self: start;
+  }
+
+  .cabecera--cliente .cabecera__acciones--cliente {
+    justify-self: center;
+  }
+
+  .cabecera--cliente .cabecera__lateral {
+    justify-self: end;
+    margin-left: 0;
   }
 }
 

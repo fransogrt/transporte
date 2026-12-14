@@ -31,6 +31,9 @@ describe('Mis datos del cliente', () => {
     );
     expect(acciones).toEqual(['Calcular', 'Seguimiento', 'Pedidos', 'Expediciones', 'Carrito']);
     expect(pagina.querySelector('nav')?.textContent).not.toContain('Mis datos');
+    expect(pagina.querySelector('.cabecera__marca img')?.getAttribute('src')).toBe(
+      'identidad/isotipo-tl.png',
+    );
     const usuario = pagina.querySelector('a.cabecera__usuario');
     expect(usuario?.getAttribute('href')).toBe('/mis-datos');
     expect(usuario?.getAttribute('aria-current')).toBe('page');
