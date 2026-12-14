@@ -59,3 +59,10 @@ description: Decisiones vigentes sobre Angular, la estructura docente, los diál
 **Decisión:** Presentar la vista con datos ficticios de ejemplo y sin rótulos que rompan la maqueta; las acciones avisan en cuanto se intentan y no hay servicio. Mantener la navegación pública en el resto de páginas.
 **Alternativas descartadas:** Guardar los datos del ejemplo en el navegador o afirmar que se han actualizado, porque aparentaría una cuenta real y expondría información privada sin autorización; bloquear toda la vista hasta que exista el backend impediría construir y revisar la interfaz solicitada.
 **Consecuencias:** La pantalla podrá conectarse a una sesión y un servicio de perfil autorizados más adelante; hasta entonces no modifica datos de ningún cliente ni permite cerrar sesión.
+
+## ADR-09 · El portal de cliente usa barra oscura sobre canvas claro
+
+**Contexto:** La zona de cliente (`/mis-datos`) compartía presentación con la web pública (cabecera blanca y fondo arena), su navegación se solapaba en anchos intermedios y se pidió un aspecto de portal real sin inventar datos operativos (ADR-08).
+**Decisión:** La variante de cliente de la cabecera usa el azul profundo de la marca (`azul-2`) como barra con tinta blanca: enlaces, estado activo subrayado, avatar claro con iniciales y «Salir» en contorno; el logo se apoya en un chip blanco para conservar su legibilidad, sin cambiar el activo de identidad. El canvas de la zona es blanco con un 5 % del azul de marca y las tarjetas flotan sin borde duro. Los overrides oscuros quedan acotados a la clase de la variante y la cabecera pública permanece clara. El panel del menú compacto sigue blanco.
+**Alternativas descartadas:** Mantener la cabecera clara, que no distinguía la zona privada; widgets con datos ficticios, que contradicen ADR-08; sustituir el logo, que rompería la identidad compartida con la web pública.
+**Consecuencias:** Las futuras páginas del portal reutilizarán la variante oscura y el canvas claro. El contraste blanco sobre `azul-2` es ≈17,9:1 (AA holgado) y el foco usa un aro claro definido en la variante. La cabecera pública conserva sus tokens base porque los oscuros no la alcanzan.

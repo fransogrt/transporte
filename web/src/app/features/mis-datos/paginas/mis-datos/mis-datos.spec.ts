@@ -138,6 +138,15 @@ describe('Mis datos del cliente', () => {
     await dialogo.close();
   });
 
+  it('aplica la variante oscura solo a la cabecera de cliente', async () => {
+    const harness = await RouterTestingHarness.create('/mis-datos');
+    expect(harness.routeNativeElement!.querySelector('header.cabecera--cliente')).not.toBeNull();
+
+    await harness.navigateByUrl('/registro');
+    expect(harness.routeNativeElement!.querySelector('header.cabecera')).not.toBeNull();
+    expect(harness.routeNativeElement!.querySelector('header.cabecera--cliente')).toBeNull();
+  });
+
   it('incluye las acciones de cliente en el menú compacto', async () => {
     const harness = await RouterTestingHarness.create('/mis-datos');
     const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);

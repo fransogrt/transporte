@@ -1,4 +1,4 @@
-<header class="cabecera">
+<header class="cabecera" [class.cabecera--cliente]="cliente()">
   <mat-toolbar>
     <div class="l-contenido cabecera__fila">
       @if (cliente()) {
@@ -42,7 +42,7 @@
         </div>
 
         <button
-          matButton
+          matButton="outlined"
           class="cabecera__salir"
           type="button"
           (click)="noDisponible.emit('Salir')"

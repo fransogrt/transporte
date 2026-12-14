@@ -5,17 +5,11 @@
   min-height: 100dvh;
 }
 
-// Veladura azul muy sutil sobre la arena para profundidad, como el resto del portal
+// Canvas del portal: blanco con un matiz del azul de marca, sin beige
 .mis-datos {
   flex: 1;
   padding-block: clamp(2.5rem, 5vw, 4rem) clamp(3.5rem, 7vw, 5.5rem);
-  background:
-    radial-gradient(
-      60rem 26rem at 50% -10rem,
-      color-mix(in srgb, var(--mlt-sys-color-azul-1) 8%, transparent),
-      transparent 70%
-    ),
-    var(--mlt-sys-color-arena-1);
+  background: color-mix(in srgb, var(--mlt-sys-color-azul-1) 5%, var(--mlt-sys-color-blanco-9));
 }
 
 // El bloque de la vista se centra en la pantalla
@@ -68,10 +62,10 @@
   box-sizing: border-box;
   width: 100%;
   margin-top: var(--mlt-sys-margin-6);
-  border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 10%, transparent);
   border-radius: var(--mlt-sys-border-radius-3);
   background: var(--mlt-sys-color-blanco-9);
-  box-shadow: 0 1.5rem 3rem rgb(0 33 71 / 8%);
+  box-shadow: 0 1.5rem 3rem color-mix(in srgb, var(--mlt-sys-color-azul-1) 8%, transparent);
   overflow: hidden;
 }
 
@@ -158,7 +152,7 @@
   padding: var(--mlt-sys-margin-4);
   border-left: 4px solid var(--mlt-sys-color-azul-1);
   border-radius: 0 var(--mlt-sys-border-radius-2) var(--mlt-sys-border-radius-2) 0;
-  background: var(--mlt-sys-color-arena-1);
+  background: color-mix(in srgb, var(--mlt-sys-color-azul-1) 5%, var(--mlt-sys-color-blanco-9));
   font-size: var(--mlt-sys-font-size-2);
   line-height: 1.55;
   color: var(--mlt-sys-color-gris-2);

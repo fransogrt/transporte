@@ -21,11 +21,29 @@
   }
 }
 
+// Variante del portal de cliente: barra en azul profundo con tinta blanca (ADR-09)
+// La tinta blanca hereda a toolbar, botones, hamburguesa y líneas sin tocar la pública
+.cabecera--cliente {
+  --cabecera-tinta: var(--mlt-sys-color-blanco-9);
+  --cabecera-linea: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 22%, transparent);
+
+  // El foco de Material sale del primary; en oscuro se sustituye por un aro claro
+  --mat-focus-ring-color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 60%, transparent);
+
+  background: var(--mlt-sys-color-azul-2);
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 30%);
+}
+
 .cabecera__fila {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--mlt-sys-margin-4);
+}
+
+.cabecera--cliente .cabecera__fila {
+  // Presupuesto del ancho conjunto: la navegación cabe desde 85 rem sin pisarse
+  gap: 0.75rem;
 }
 
 .cabecera__logo {
@@ -46,12 +64,23 @@
   }
 }
 
+// El logo oscuro de la marca necesita fondo propio sobre la barra azul
+.cabecera--cliente .cabecera__logo {
+  padding: 0.3rem 0.6rem;
+  border-radius: var(--mlt-sys-border-radius-2);
+  background: var(--mlt-sys-color-blanco-9);
+}
+
+.cabecera--cliente .cabecera__logo img {
+  width: 160px;
+}
+
 .cabecera__acciones {
   display: none;
   align-items: center;
   gap: var(--mlt-sys-margin-3);
 
-  // Botones con la tinta de la marca sobre fondo claro
+  // Botones con la tinta de la marca sobre su fondo
   --mat-button-text-label-text-color: var(--cabecera-tinta);
   --mat-button-text-state-layer-color: var(--cabecera-tinta);
   --mat-button-outlined-label-text-color: var(--cabecera-tinta);
@@ -87,6 +116,10 @@
   white-space: nowrap;
 }
 
+.cabecera--cliente .cabecera__area {
+  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
+}
+
 // Zona de usuario: avatar con iniciales y nombre de la empresa
 .cabecera__usuario {
   display: none;
@@ -99,8 +132,8 @@
   display: grid;
   flex: none;
   place-items: center;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2rem;
+  height: 2rem;
   border-radius: 999px;
   background: var(--mlt-sys-color-azul-2);
   color: var(--mlt-sys-color-blanco-9);
@@ -109,12 +142,18 @@
   letter-spacing: 0.05em;
 }
 
+// Sobre la barra oscura el avatar se invierte: claro, con la tinta de la marca
+.cabecera--cliente .cabecera__avatar {
+  background: var(--mlt-sys-color-blanco-9);
+  color: var(--mlt-sys-color-azul-2);
+}
+
 .cabecera__usuario-nombre {
   overflow: hidden;
-  max-width: 12rem;
+  max-width: 9rem;
   text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--mlt-sys-color-azul-1);
+  color: var(--cabecera-tinta);
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -129,19 +168,12 @@
   text-underline-offset: 0.4rem;
 }
 
+// El menú vive en el overlay de la CDK, fuera de la cabecera: color literal
 .cabecera__nombre-menu {
   display: block;
   padding: 0.75rem 1rem;
   color: var(--mlt-sys-color-gris-2);
-  border-top: 1px solid var(--cabecera-linea);
-}
-
-.cabecera:has(.cabecera__acciones--cliente) .cabecera__fila {
-  max-width: 90rem;
-}
-
-.cabecera:has(.cabecera__acciones--cliente) .cabecera__logo img {
-  width: 190px;
+  border-top: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
 }
 
 .cabecera__separador {
@@ -192,15 +224,11 @@
     display: flex;
   }
 
-  .cabecera__area {
-    display: inline;
-  }
-
   .cabecera__salir {
     display: inline-flex;
   }
 
-  .cabecera:has(.cabecera__acciones--cliente) .cabecera__menu {
+  .cabecera--cliente .cabecera__menu {
     display: none;
   }
 }
@@ -210,7 +238,14 @@
     display: none;
   }
 
-  .cabecera:has(.cabecera__acciones--cliente) .cabecera__menu {
+  .cabecera--cliente .cabecera__menu {
     display: inline-flex;
+  }
+}
+
+// La etiqueta de área solo cuando la barra tiene hueco de sobra
+@media (min-width: 90rem) {
+  .cabecera__area {
+    display: inline;
   }
 }
