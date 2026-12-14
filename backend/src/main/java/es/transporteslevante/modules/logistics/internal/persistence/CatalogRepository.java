@@ -118,7 +118,8 @@ public class CatalogRepository {
         String filter = """
                 FROM municipalities
                 WHERE (:province IS NULL OR province_code = :province)
-                    AND (:search IS NULL OR LOCATE(:search, name) > 0 OR LOCATE(:search, code) > 0)
+                    AND (:search IS NULL OR LOCATE(:search, name) > 0
+                        OR LOCATE(:search, CONVERT(code USING utf8mb4)) > 0)
                 """;
         Long total = municipalityQuery("SELECT COUNT(*) " + filter, provinceCode, search)
                 .query(Long.class).single();

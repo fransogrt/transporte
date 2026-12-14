@@ -1,5 +1,6 @@
 package es.transporteslevante.modules.logistics.internal.controller;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Set;
 
@@ -35,8 +36,12 @@ final class CatalogRequest {
     }
 
     static long zoneId(Object value) {
-        if (value instanceof Integer || value instanceof Long) {
-            return LogisticZone.validateId(((Number) value).longValue());
+        if (value instanceof Number number) {
+            try {
+                return LogisticZone.validateId(new BigDecimal(number.toString()).longValueExact());
+            } catch (NumberFormatException | ArithmeticException ignored) {
+                // OpenAPI integer admite 1.0, pero no fracciones ni desbordamientos.
+            }
         }
         throw CatalogException.invalid("El identificador de zona debe ser un entero positivo.");
     }

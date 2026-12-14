@@ -10,9 +10,21 @@ El módulo `logistics` usa MariaDB a través de Spring JDBC para el catálogo. F
 
 Las claves foráneas preservan las relaciones entre comunidades, provincias y municipios, y bloquean bajas de registros con referencias. La clave foránea de la capital incluye el código de la provincia para garantizar su pertenencia.
 
+La carga incluye 15 comunidades, 47 provincias y 7.975 municipios. Las 47 parejas
+capital/zona y los cuatro centros logísticos se contrastan en
+`backend/src/test/java/es/transporteslevante/modules/logistics/CatalogIntegrationTest.java`
+con la tabla del enunciado (`fuentes/enunciado/enunciado-transporte.pdf`, página 17).
+La búsqueda convierte el código ASCII municipal a `utf8mb4` al compararlo con
+texto Unicode, sin cambiar el almacenamiento ni el orden de los códigos.
+
 La conexión se configura con `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`. Los valores predeterminados de URL y usuario se declaran en `backend/src/main/resources/application.properties`.
 
 Para ejecutar las pruebas de integración del catálogo con `mvn -f backend/pom.xml test`, usa una base MariaDB desechable y configura `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`.
+
+Flyway migra la base al arrancar las pruebas. Se puede repetir el comando sobre
+la misma base para verificar los checksums sin recargar datos. Sin la URL de
+pruebas, la clase de integración se omite: un build correcto en ese caso no
+demuestra ni la carga ni el CRUD sobre MariaDB.
 
 ## Integridad e históricos
 

@@ -176,13 +176,20 @@ class CatalogIntegrationTest {
 
     @Test
     void keepsTheDefaultSecurityBehavior() throws Exception {
+        String originalName = jdbc.sql("SELECT name FROM autonomous_communities WHERE code = '01'")
+                .query(String.class).single();
         http.perform(get("/api/communities").accept(MediaType.APPLICATION_JSON))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isUnauthorized()).andExpect(TerritorialContractTest.matchesResponse());
+        http.perform(patch("/api/communities/01").with(csrf()).accept(MediaType.APPLICATION_JSON)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Sin autenticación\"}"))
+                .andExpect(status().isUnauthorized()).andExpect(TerritorialContractTest.matchesResponse());
         perform(patch("/api/communities/01").contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"name":"Nombre de prueba"}
                         """))
                 .andExpect(status().isForbidden());
+        assertThat(jdbc.sql("SELECT name FROM autonomous_communities WHERE code = '01'")
+                .query(String.class).single()).isEqualTo(originalName);
     }
 
     @Test
@@ -191,8 +198,89 @@ class CatalogIntegrationTest {
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
+    @Test
+    void acceptsIntegralZoneNumbersWithoutRoundingFractionsOrOverflow() throws Exception {
+        json(post("/api/provinces"), """
+                {"code":"98","name":"Prueba","communityCode":"01","zoneId":1.0}
+                """).andExpect(status().isCreated()).andExpect(jsonPath("$.zoneId").value(1));
+        json(patch("/api/provinces/98"), "{\"zoneId\":2e0}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.zoneId").value(2));
+        for (String value : new String[]{"1.5", "1.00000000000000001", "9223372036854775808",
+                "9223372036854775807.5", "1e100", "\"1\"", "true", "null", "0", "-1"}) {
+            invalid(json(patch("/api/provinces/98"), "{\"zoneId\":" + value + "}"));
+        }
+        perform(get("/api/provinces/98")).andExpect(jsonPath("$.zoneId").value(2));
+    }
+
+    @Test
+    void rejectsMissingReferencesAndDuplicateCodes() throws Exception {
+        invalid(json(post("/api/provinces"),
+                "{\"code\":\"98\",\"name\":\"Prueba\",\"communityCode\":\"98\",\"zoneId\":1}"));
+        invalid(json(patch("/api/provinces/01"), "{\"communityCode\":\"98\"}"));
+        invalid(json(post("/api/municipalities"),
+                "{\"code\":\"98001\",\"name\":\"Prueba\",\"provinceCode\":\"98\"}"));
+        invalid(json(patch("/api/provinces/01"), "{\"capitalCode\":\"01999\"}"));
+        json(post("/api/provinces"),
+                "{\"code\":\"01\",\"name\":\"Duplicada\",\"communityCode\":\"01\",\"zoneId\":1}")
+                .andExpect(status().isConflict());
+        json(post("/api/municipalities"),
+                "{\"code\":\"01001\",\"name\":\"Duplicado\",\"provinceCode\":\"01\"}")
+                .andExpect(status().isConflict());
+    }
+
+    @Test
+    void rejectsMalformedBodiesAndChecksUnicodeAndPaginationLimits() throws Exception {
+        for (String body : new String[]{"", "null", "[]", "{}", "{\"name\":null}",
+                "{\"name\":1}", "{\"name\":\"Prueba\",\"unknown\":true}", "{\"name\":"}) {
+            invalid(json(patch("/api/communities/01"), body));
+        }
+        String name = "🚚".repeat(200);
+        json(patch("/api/communities/01"), "{\"name\":\"" + name + "\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value(name));
+        invalid(json(patch("/api/communities/01"), "{\"name\":\"" + name + "a\"}"));
+        perform(get("/api/municipalities").param("search", name).param("size", "100"))
+                .andExpect(status().isOk());
+        invalid(get("/api/municipalities").param("search", name + "a"));
+        invalid(get("/api/municipalities").param("page", "-1"));
+        invalid(get("/api/municipalities").param("size", "0"));
+        perform(get("/api/municipalities").param("page", "2147483647").param("size", "100"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items.length()").value(0));
+    }
+
+    @Test
+    void checksAllSeededCapitalsAndZones() {
+        // Parejas capital/zona de la tabla territorial del enunciado.
+        String expected = """
+                01:01059:3 02:02003:4 03:03014:2 04:04013:1 05:05019:4 06:06015:1
+                08:08019:2 09:09059:4 10:10037:1 11:11012:1 12:12040:2 13:13034:4
+                14:14021:1 15:15030:3 16:16078:4 17:17079:2 18:18087:1 19:19130:4
+                20:20069:3 21:21041:1 22:22125:3 23:23050:1 24:24089:4 25:25120:2
+                26:26089:3 27:27028:3 28:28079:4 29:29067:1 30:30030:2 31:31201:3
+                32:32054:3 33:33044:3 34:34120:4 36:36038:3 37:37274:4 39:39075:3
+                40:40194:4 41:41091:1 42:42173:4 43:43148:2 44:44216:3 45:45168:4
+                46:46250:2 47:47186:4 48:48020:3 49:49275:4 50:50297:3
+                """;
+        assertThat(jdbc.sql("""
+                SELECT CONCAT(code, ':', capital_code, ':', zone_id) FROM provinces ORDER BY code
+                """).query(String.class).list()).containsExactly(expected.strip().split("\\s+"));
+    }
+
+    @Test
+    void databaseProtectsTerritorialCodesAndRequiredReferences() {
+        for (String sql : new String[]{
+                "INSERT INTO autonomous_communities VALUES ('04', 'Excluida')",
+                "INSERT INTO provinces VALUES ('07', 'Excluida', '01', 1, NULL)",
+                "INSERT INTO municipalities VALUES ('98001', 'Prefijo incorrecto', '01')",
+                "UPDATE provinces SET zone_id = NULL WHERE code = '01'",
+                "UPDATE provinces SET community_code = '98' WHERE code = '01'"}) {
+            assertThatThrownBy(() -> jdbc.sql(sql).update())
+                    .isInstanceOf(DataIntegrityViolationException.class);
+        }
+    }
+
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {
-        return http.perform(request.with(httpBasic("user", "test-catalog")));
+        return http.perform(request.with(httpBasic("user", "test-catalog")))
+                .andExpect(TerritorialContractTest.matchesResponse());
     }
 
     private ResultActions json(MockHttpServletRequestBuilder request, String body) throws Exception {
