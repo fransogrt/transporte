@@ -4,6 +4,8 @@
 
 Proyecto del curso de Spec-Driven Development para una plataforma de transporte de mercancías por carretera.
 
+En el proyecto participan Fran y Alicia.
+
 ## Documentación y planificación
 
 La documentación vigente del proyecto está en [agents_wiki](https://github.com/fransogrt/transporte/blob/develop/agents_wiki/index.md);
