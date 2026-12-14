@@ -9,7 +9,7 @@ description: Decisiones sobre la organización modular, la fuente del contrato H
 **Contexto:** Angular y el backend necesitan acordar operaciones, entradas, respuestas y errores antes de implementar. Los apuntes de API First permiten definir el contrato en una interfaz Java anotada o en un documento independiente.
 **Decisión:** Diseñar y revisar el contrato HTTP en un archivo OpenAPI YAML antes de implementar. El backend debe ajustarse a ese documento; Swagger UI sirve para mostrarlo y explorarlo. La decisión fue confirmada por el usuario el 10 de diciembre de 2026.
 **Alternativas descartadas:** Mantener una interfaz Java anotada como fuente principal del contrato, o editar manualmente dos contratos paralelos: se prioriza una especificación independiente del lenguaje y se evita su divergencia.
-**Consecuencias:** Los cambios de interfaz requieren revisar la especificación y comprobar la conformidad de la implementación. El contrato de mantenimiento territorial utiliza OpenAPI 3.1 y está en `backend/openapi/territorial-catalog.yaml`. Sus pruebas usan Swagger Parser para validar el documento y NetworkNT con JSON Schema 2020-12 para comprobar las respuestas HTTP ejercitadas; no se genera código ni se acredita compatibilidad entre versiones.
+**Consecuencias:** Los cambios de interfaz requieren revisar la especificación y comprobar la conformidad de la implementación. El contrato de mantenimiento territorial utiliza OpenAPI 3.1 y está en `back/openapi/territorial-catalog.yaml`. Sus pruebas usan Swagger Parser para validar el documento y NetworkNT con JSON Schema 2020-12 para comprobar las respuestas HTTP ejercitadas; no se genera código ni se acredita compatibilidad entre versiones.
 
 ## ADR-02 · Usar Spring Security como enfoque de seguridad
 

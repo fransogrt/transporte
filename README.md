@@ -11,7 +11,7 @@ Transportes Levante es una plataforma web para empresas que envían mercancías 
 ## Código del proyecto
 
 - [`web/`](web/README.md) · Aplicación en Angular con seguimiento de expediciones.
-- [`back/`](backend/) · API en Java con Spring Boot y Spring Modulith.
+- [`back/`](back/) · API en Java con Spring Boot y Spring Modulith.
 
 ## Documentación y planificación
 

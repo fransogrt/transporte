@@ -4,7 +4,7 @@ description: Estructura vigente del backend como monolito modular con Spring Boo
 
 # Arquitectura del backend
 
-El backend (`backend/`) es un proyecto Maven con Java 25, groupId y paquete base `es.transporteslevante` y artifactId `transporte`, construido sobre Spring Boot 4.2.0 y Spring Modulith 2.2.0. Sus dependencias, declaradas en `backend/pom.xml`, son web, JPA, MariaDB, Flyway con su módulo `flyway-mysql`, Security y Modulith. La clase de arranque es `backend/src/main/java/es/transporteslevante/TransporteApplication.java`.
+El backend (`back/`) es un proyecto Maven con Java 25, groupId y paquete base `es.transporteslevante` y artifactId `transporte`, construido sobre Spring Boot 4.2.0 y Spring Modulith 2.2.0. Sus dependencias, declaradas en `back/pom.xml`, son web, JPA, MariaDB, Flyway con su módulo `flyway-mysql`, Security y Modulith. La clase de arranque es `back/src/main/java/es/transporteslevante/TransporteApplication.java`.
 
 Según ADR-03 de [Decisiones del backend](ADR.md), la organización es un monolito modular: un único despliegue con límites explícitos entre módulos de negocio. Sus módulos iniciales son:
 
@@ -17,14 +17,14 @@ Ventas puede consultar identidad y red logística; contabilidad puede consultar 
 
 ## Organización vigente
 
-- El contenedor físico `modules/` agrupa los cuatro módulos y no es un módulo. `backend/src/main/resources/application.properties` fija `spring.modulith.detection-strategy=explicitly-annotated`, de modo que solo los paquetes anotados con `@ApplicationModule` se descubren como módulos; cada `package-info.java` de módulo declara su identificador corto (`identity`, `logistics`, `sales`, `accounting`).
+- El contenedor físico `modules/` agrupa los cuatro módulos y no es un módulo. `back/src/main/resources/application.properties` fija `spring.modulith.detection-strategy=explicitly-annotated`, de modo que solo los paquetes anotados con `@ApplicationModule` se descubren como módulos; cada `package-info.java` de módulo declara su identificador corto (`identity`, `logistics`, `sales`, `accounting`).
 - Cada módulo expone en su paquete base un contrato público vacío (`IdentityExternal`, `LogisticsExternal`, `SalesExternal`, `AccountingExternal`) y un paquete `dto/` público declarado con `@NamedInterface("dto")` en su `package-info.java`, reservado al intercambio entre módulos. Aún no hay DTO: los paquetes solo contienen su declaración.
 - Cada módulo conserva sus detalles en `internal/`, que incluye espacios para `application`, `controller`, `usecase`, `domain` y `persistence`. La separación general entre `application` y `usecase` sigue abierta.
 - `infrastructure/config/`, `infrastructure/security/` y `shared/` están reservadas sin contenido ni reglas de dependencia. La seguridad permanece con los valores predeterminados de Spring Security (ADR-02 de [Decisiones del backend](ADR.md)).
 
 ## Verificación de los límites
 
-`backend/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). La verificación no cubre reglas del grafo de dependencias, de capas ni de infraestructura porque no están configuradas; véase [Calidad y pruebas](../comun/calidad.md).
+`back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). La verificación no cubre reglas del grafo de dependencias, de capas ni de infraestructura porque no están configuradas; véase [Calidad y pruebas](../comun/calidad.md).
 
 Los controladores adaptan HTTP; los casos de uso coordinan una intención y sus permisos; el dominio protege invariantes; y los adaptadores implementan persistencia e integraciones. Esta dirección de diseño orientará el contenido de los espacios reservados al implementar negocio, y deberá validarse entonces.
 
@@ -40,7 +40,7 @@ La inyección por constructor hace explícitos los colaboradores y facilita sust
 
 El DTO transporta datos; el modelo protege reglas del negocio. Un value object representa un concepto por su valor y puede comprobar sus invariantes al construirse. Su inmutabilidad debe incluir los objetos que contiene: un record con una colección mutable no es profundamente inmutable por sí solo.
 
-En el catálogo territorial, los modelos Java de `backend/src/main/java/es/transporteslevante/modules/logistics/internal/domain/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. El servicio de aplicación coordina las transacciones y comprueba la existencia de las referencias. El adaptador JDBC reconstruye los modelos al editar, mientras que las consultas devuelven proyecciones con los datos que requiere el contrato HTTP.
+En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. El servicio de aplicación coordina las transacciones y comprueba la existencia de las referencias. El adaptador JDBC reconstruye los modelos al editar, mientras que las consultas devuelven proyecciones con los datos que requiere el contrato HTTP.
 
 La validación de una petición y la protección del dominio son complementarias. Jakarta Validation se ejecuta cuando se invoca un validador o la integración correspondiente del framework; anotar un tipo no hace que toda construcción con `new` sea validada. Las invariantes del dominio deben proteger también entradas que no pasan por HTTP.
 

@@ -6,7 +6,7 @@ description: Estrategia de pruebas, verificación de contratos y controles de ca
 
 La estrategia prioriza pruebas unitarias de rutas, clasificación, precios y estados; pruebas de integración para persistencia e integraciones; y pruebas de interfaz y extremo a extremo para los flujos de usuario.
 
-Los contratos de cálculo, contratación, cancelación, mensajes y seguridad requieren pruebas específicas de tipos, literales, códigos de respuesta, orden de validación e idempotencia. En el backend existe ya la prueba de arquitectura `backend/src/test/java/es/transporteslevante/ModulithArchitectureTest.java`, que verifica el descubrimiento de módulos, los contratos expuestos y los límites generales con `verify()` de Modulith; las reglas de dependencias entre capas siguen sin configurar y sin verificar.
+Los contratos de cálculo, contratación, cancelación, mensajes y seguridad requieren pruebas específicas de tipos, literales, códigos de respuesta, orden de validación e idempotencia. En el backend existe ya la prueba de arquitectura `back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java`, que verifica el descubrimiento de módulos, los contratos expuestos y los límites generales con `verify()` de Modulith; las reglas de dependencias entre capas siguen sin configurar y sin verificar.
 
 La fuente también propone cobertura, análisis estático, linters, aceptación, seguridad, carga y observabilidad. Cada práctica solo se considera realizada con una evidencia de ejecución; la selección de herramientas y umbrales se concretará al implementar.
 
@@ -27,11 +27,11 @@ Según ADR-01 de [Decisiones del backend](../backend/ADR.md), la especificación
 El catálogo territorial valida su documento OpenAPI 3.1 mediante Swagger Parser
 y las respuestas JSON ejercitadas mediante NetworkNT con JSON Schema 2020-12,
 incluidas referencias locales, campos requeridos, tipos y propiedades adicionales.
-`backend/src/test/java/es/transporteslevante/modules/logistics/TerritorialContractTest.java`
+`back/src/test/java/es/transporteslevante/modules/logistics/TerritorialContractTest.java`
 ejecuta la validación del documento sin base de datos; `CatalogIntegrationTest.java`,
 en la misma carpeta, aplica el contrato a las respuestas de sus flujos MockMvc con
 MariaDB real y comprueba reglas de negocio, límites y restricciones SQL.
-Estas pruebas se ejecutan con `mvn -f backend/pom.xml test`; la integración
+Estas pruebas se ejecutan con `mvn -f back/pom.xml test`; la integración
 requiere las variables indicadas en [Persistencia](../backend/persistencia.md).
 No constituyen una prueba de compatibilidad entre versiones ni validan
 automáticamente todas las solicitudes posibles.

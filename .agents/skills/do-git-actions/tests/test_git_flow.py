@@ -82,6 +82,22 @@ class GitFlowTests(unittest.TestCase):
         index.write_text("---\ndescription: No va aquí.\n---\n\n# Wiki\n")
         self.assertEqual(validation.check_frontmatter(self.repo, files)["status"], "FAIL")
 
+    def test_maven_validation_uses_back_directory(self):
+        project = self.repo / "back"
+        project.mkdir()
+        (project / "pom.xml").write_text("<project/>\n")
+        with patch.object(validation.shutil, "which", return_value="/usr/bin/mvn"), \
+             patch.object(validation, "run_check", return_value={
+                 "name": "maven-verify", "status": "PASS"
+             }) as run_check:
+            results = validation.checks(self.repo, ["back/pom.xml"])
+        self.assertEqual(results[1]["status"], "PASS")
+        run_check.assert_called_once_with("maven-verify", ["mvn", "verify"], project, 600)
+        self.assertEqual(
+            validation.checks(self.repo, ["agents_wiki/backend/arquitectura.md"])[1]["status"],
+            "NOT_APPLICABLE",
+        )
+
     def test_branch_name(self):
         self.assertEqual(common.work_branch("feature", "Calcular rutas"), "feature/calcular-rutas")
         self.assertEqual(common.work_branch("feature", "Git Skill"), "feature/git-skill")
@@ -485,6 +501,14 @@ class GitFlowTests(unittest.TestCase):
             {"message": "feat: second", "files": ["README.md"]}]}))
         with self.assertRaises(common.Blocked):
             flow.commit_plan(self.repo, str(path))
+
+    def test_commit_plan_accepts_destination_of_renamed_file(self):
+        self.git("switch", "-c", "feature/example")
+        self.git("mv", "README.md", "BACK.md")
+        path = self.repo / "plan.json"
+        path.write_text(json.dumps({"commits": [
+            {"message": "refactor: rename", "files": ["BACK.md"]}]}))
+        self.assertEqual(flow.commit_plan(self.repo, str(path))[0]["files"], ["BACK.md"])
 
     def test_commit_plan_rejects_sensitive_file(self):
         self.git("switch", "-c", "feature/example")
