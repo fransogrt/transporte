@@ -281,6 +281,39 @@ paths:
         schema:
           type: string
         description: Token CSRF de la sesión. También se puede enviar en el parámetro _csrf.
+  "/api/provinces/{code}/municipalities":
+    parameters:
+    - name: code
+      in: path
+      required: true
+      schema:
+        "$ref": "#/components/schemas/TerritorialCode"
+    get:
+      summary: Obtener todos los municipios de una provincia para el selector
+      description: >
+        Devuelve una lista completa sin paginación ni búsqueda, ordenada por código
+        ascendente. La provincia es obligatoria y nunca se devuelve el catálogo
+        nacional. No hay un máximo numérico ni truncado: el límite es la provincia.
+        Una provincia existente sin municipios devuelve una lista vacía.
+        Un código inválido produce 400 y una provincia inexistente produce 404.
+        La lectura no garantiza que el catálogo siga igual después de la respuesta.
+      responses:
+        '200':
+          description: Lista provincial completa, posiblemente vacía
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/Municipality"
+        '400':
+          "$ref": "#/components/responses/BadRequest"
+        '404':
+          "$ref": "#/components/responses/NotFound"
+        '401':
+          "$ref": "#/components/responses/Unauthorized"
+        '302':
+          "$ref": "#/components/responses/LoginRedirect"
   "/api/municipalities":
     get:
       summary: Listar municipios por código ascendente
