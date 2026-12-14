@@ -1,10 +1,17 @@
-# Transportes Levante
+<p align="center">
+  <img src="docs/identidad/logos/icono-app-192.png" alt="Logotipo de Transportes Levante" width="104">
+</p>
 
-<img src="docs/identidad/logos/icono-app-192.png" alt="Logotipo de Transportes Levante" width="96">
+<h1 align="center">Transportes Levante</h1>
 
-Plataforma web de logística para el transporte de mercancías por carretera. Está diseñada para que las empresas puedan gestionar sus envíos y seguir cada expedición desde la recogida hasta la entrega.
+<p align="center">Proyecto de Desarrollo de Aplicaciones Web (DAW) · Fran y Alicia</p>
 
-Trabajo de Desarrollo de Aplicaciones Web (DAW) realizado por **Fran y Alicia**.
+Transportes Levante es una plataforma web para empresas que envían mercancías por carretera. Su objetivo es facilitar la estimación del precio y el plazo del envío antes de contratarlo, así como el seguimiento de la expedición hasta la entrega.
+
+## Código del proyecto
+
+- [Web pública](web/README.md) · Aplicación en Angular con la portada y el acceso al seguimiento de expediciones.
+- [Backend](backend/) · API en Java con Spring Boot y Spring Modulith.
 
 ## Documentación y planificación
 
