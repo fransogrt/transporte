@@ -58,7 +58,9 @@ def commit_plan(cwd: Path, path: str | None) -> list[dict]:
     commits = data.get("commits")
     if not isinstance(commits, list) or not commits:
         raise Blocked("Plan sin commits")
-    changed = {line[3:] for line in status(cwd) if len(line) > 3}
+    # Porcelain v1 presenta un traslado como "origen -> destino"; el plan
+    # enumera el archivo en su ruta de destino, igual que git diff --name-only.
+    changed = {line[3:].rsplit(" -> ", 1)[-1] for line in status(cwd) if len(line) > 3}
     if not changed:
         raise Blocked("No hay cambios para commit")
     seen = set()
