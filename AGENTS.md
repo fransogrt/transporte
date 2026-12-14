@@ -1,41 +1,68 @@
-# Instrucciones del proyecto
+# Cómo trabajar en Transporte
 
-Toda tarea directa empieza buscando una issue de GitHub que cubra su alcance.
-Si no existe, créala con contexto, alcance y criterios verificables mediante
-`do-git-actions`. Prepara su rama vinculada `<tipo>/<slug>` y su worktree
-antes de editar. Si el encargo empieza con `do-plan`, especifica y aprueba
-primero el plan; al cerrarlo, crea o reutiliza la issue y prepara la rama
-antes de guardar archivos. Nunca edites ni hagas commits en `develop`:
-solo recibe cambios mediante pull requests.
+**Nunca edites archivos ni hagas commits en `develop`.** Es la rama de
+integración y solo recibe cambios mediante pull requests. Esta regla también
+se aplica a los planes, la wiki y las propias instrucciones del proyecto.
 
-Trabaja en la rama de la issue, verifica el resultado y registra cambios
-completos en commits atómicos. Abre la pull request hacia `develop` cuando
-el usuario lo indique, siguiendo `do-git-actions`. Si el usuario aporta
-información nueva o modifica archivos manualmente después del trabajo del
-agente, revisa el estado real y actualiza las páginas pertinentes de la wiki
-en esa rama, conservando los cambios ajenos.
+## Empezar una tarea
 
-Lee `agents.config.json` para localizar la wiki y los planes: la clave
-`wiki` apunta a la carpeta de la wiki (por defecto `agents_wiki`) y la clave
-`planes`, a la carpeta de los planes (por defecto `agents_plans`).
+- **Problema o tarea directa.** Usa [do-git-actions](.agents/skills/do-git-actions/SKILL.md)
+  para buscar una issue abierta que cubra el encargo. Si falta, créala.
+  Explica qué ocurre o qué se necesita, qué queda dentro y fuera del alcance
+  y cómo se comprobará el resultado. Para implementar, sigue
+  [do-code](.agents/skills/do-code/SKILL.md).
+- **Petición de planificación.** Usa [do-plan](.agents/skills/do-plan/SKILL.md)
+  para acordar el alcance y los criterios de aceptación. Al aprobarse el
+  plan, crea o reutiliza su issue. Si se ha autorizado guardar el plan,
+  escríbelo en la rama de esa issue. Cuando el usuario pida implementarlo,
+  retómalo con [do-plan-aplicar](.agents/skills/do-plan-aplicar/SKILL.md).
 
-Antes de leer o modificar la wiki, carga la skill local
-`.agents/skills/wiki/SKILL.md`: define dónde está, cómo está organizada y el
-formato de sus páginas. Empieza por `index.md` y abre solo las páginas
-pertinentes por su `description`. La wiki describe el estado vigente del
-proyecto; si discrepa del código, comprueba el código y corrige la wiki en
-el mismo cambio.
+Antes de editar, prepara o reutiliza la rama vinculada a la issue y su
+worktree. Las ramas nuevas parten de `develop` y se nombran con el tipo de
+trabajo y un nombre corto para la tarea, por ejemplo `fix/error-cotizacion`.
+Comprueba en qué rama estás y revisa los cambios locales para preservar el
+trabajo que ya haya allí.
 
-Registra las decisiones vigentes en el `ADR.md` de la parte o tema al que
-afecten; si son comunes a todo el proyecto, usa `agents_wiki/comun/ADR.md`.
+## Terminar y publicar
 
-Los planes describen trabajo propuesto y no se mantienen: no son
-documentación vigente. Van en `agents_plans/AAAA-MM-DD-slug/`, una carpeta
-por proyecto con un fichero Markdown por plan y anexos opcionales en una
-subcarpeta con el nombre del plan sin `.md`. El frontmatter de cada plan
-lleva `description` y, cuando parte de otros documentos, `sources`: entradas
-como objetos con `resource` obligatorio y `title` opcional. La cadena de un
-plan la forman sus `sources` y los planes anteriores no se reescriben. El
-plan que se va a aplicar lleva una sección de documentación con las páginas
-y los ADR que habrá que actualizar al ejecutarlo. Sigue su cadena `sources`
-cuando trabajes a partir de uno.
+1. Revisa el diff frente a los criterios de la issue y ejecuta las
+   comprobaciones que cubran el cambio.
+2. Actualiza la wiki si ha cambiado lo que describe. Si el usuario comunica
+   cambios manuales después de la entrega, revisa los archivos afectados y
+   actualiza las páginas correspondientes según el resultado real.
+3. Registra el trabajo en commits atómicos. Incluye en cada commit las
+   pruebas y la documentación que hagan falta para entender y verificar
+   ese cambio. Mantén los cambios ajenos fuera del commit.
+4. Cuando el usuario indique que se publique, abre la PR desde la rama de
+   trabajo hacia `develop`, vincúlala a la issue con `Fixes #N` y resume
+   qué se cambió y cómo se comprobó.
+
+## Consultar y mantener la wiki
+
+Lee [agents.config.json](agents.config.json) para localizar la wiki (clave
+`wiki`, por defecto `agents_wiki/`) y los planes (clave `planes`, por
+defecto `agents_plans/`).
+
+Antes de consultar o editar la wiki, carga la [skill wiki](.agents/skills/wiki/SKILL.md).
+Empieza por su `index.md` y elige las páginas por su `description`. La wiki
+describe el estado vigente. Si discrepa del código, comprueba el
+comportamiento y corrige la página en el mismo cambio.
+
+Registra cada decisión en el `ADR.md` de la parte o tema al que afecta.
+Las decisiones comunes van en `comun/ADR.md` dentro de la wiki.
+
+## Guardar y retomar planes
+
+Los planes conservan el trabajo propuesto. Al continuarlos, crea un plan
+nuevo y conserva los anteriores.
+
+- **Ubicación.** Usa una carpeta `AAAA-MM-DD-slug/` por proyecto dentro de
+  la carpeta de planes configurada. Guarda cada plan en un fichero Markdown
+  y sus anexos, si los hay, en una subcarpeta con el nombre del plan sin
+  `.md`.
+- **Fuentes.** Incluye `description` en el frontmatter. Si el plan parte de
+  otros documentos, añade `sources` con un objeto por fuente (`resource`
+  obligatorio y `title` opcional). Sigue esa cadena al retomar el trabajo.
+- **Documentación prevista.** El plan que se vaya a aplicar debe identificar
+  en una sección de documentación las páginas de la wiki y los ADR que habrá
+  que actualizar al ejecutarlo.
