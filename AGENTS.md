@@ -23,6 +23,12 @@ trabajo y un nombre corto para la tarea, por ejemplo `fix/error-cotizacion`.
 Comprueba en qué rama estás y revisa los cambios locales para preservar el
 trabajo que ya haya allí.
 
+Al empezar o retomar una tarea, ejecuta la operación `update` de
+`do-git-actions` desde el worktree limpio de la issue, antes de editar.
+Esta operación consulta `origin/develop` e incorpora los commits que
+falten en la rama de trabajo. Si hay conflictos, resuélvelos en esa rama
+antes de continuar.
+
 ## Terminar y publicar
 
 1. Revisa el diff frente a los criterios de la issue y ejecuta las
@@ -33,7 +39,8 @@ trabajo que ya haya allí.
 3. Registra el trabajo en commits atómicos. Incluye en cada commit las
    pruebas y la documentación que hagan falta para entender y verificar
    ese cambio. Mantén los cambios ajenos fuera del commit.
-4. Cuando el usuario indique que se publique, abre la PR desde la rama de
+4. Cuando el usuario indique que se publique, repite `update`. Si incorpora
+   novedades, vuelve a comprobar las partes afectadas. Abre o actualiza la PR desde la rama de
    trabajo hacia `develop`, vincúlala a la issue con `Fixes #N` y resume
    qué se cambió y cómo se comprobó.
 

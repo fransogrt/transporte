@@ -24,6 +24,12 @@ La skill presenta primero un plan de la operación, que trae su clase de aprobac
 
 El ruleset activo de `develop` permite squash y merge commit, requiere `validate-branch` y no exige aprobaciones numéricas. Los rulesets de `release` y `main` permiten solo merge commit y exigen una aprobación; además requieren aprobación del último push. Las promociones conservan así la ascendencia. Si esas reglas cambian y resultan incompatibles, la skill detiene la promoción sin modificar protecciones. Un issue solo pasa a `Done` después de comprobar que su PR se integró en `develop`; crear la PR no basta.
 
+Al empezar o retomar una tarea y antes de abrir o actualizar su PR, se
+ejecuta `update` desde el worktree limpio de la issue. La operación trae
+`origin/develop` e integra en la rama los commits que le falten. Los
+conflictos se resuelven allí y se verifica el resultado antes de continuar
+(ADR-11 de `comun/ADR.md`).
+
 Antes de integrar se comprueban el SHA actual, los checks exigidos por el ruleset, las aprobaciones requeridas y el estado de merge que devuelve GitHub.
 
 Las ramas existentes sin vínculo nativo pueden publicarse con una PR que incluya `Fixes #N`; no se afirma que la rama esté vinculada en Development. La relación de cierre de la PR se comprueba en GitHub al publicarla y antes de limpiar la rama integrada. Una PR existente sin relación verificable requiere corregirla y replanificar.

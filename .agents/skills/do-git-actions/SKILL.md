@@ -59,6 +59,18 @@ Ejecuta `status`; combina cambios, reflog, rama y worktrees para inferir hasta t
 
 Para una tarea, incluso si la persona no lo pidió explícitamente, comprueba si el resultado cabe en un entregable verificable y una PR. Propón dividirla si reúne varios resultados desplegables, criterios independientes o dependencias que requieren orden: muestra objetivo, criterios y exclusiones de cada issue, qué issue es padre y qué hijo queda bloqueado por cuál. No fuerces la división por tamaño de texto ni crees un issue por archivo. Enseña primero el desglose completo y pide conformidad; esa conformidad autoriza las operaciones de clase `directa` (crear issues, iniciar su rama y worktree, commitear). Las de clase `explícita` (issue-finish: push y PR) y `reforzada` (cleanup, publish) siguen necesitando su aprobación propia presentada como plan. Si la tarea es una unidad coherente, basta un issue.
 
+### Sincronizar la rama de trabajo
+
+Antes de editar al iniciar o retomar una tarea, ejecuta la operación
+`update` en el worktree de la rama de trabajo. Repítela justo antes de
+`issue-finish`, también al actualizar una PR abierta. Requiere un worktree
+limpio. Si hay cambios pendientes, identifica a qué trabajo pertenecen y
+presérvalos antes de sincronizar. El script consulta el remoto e integra
+`origin/develop` mediante merge. Si la rama ya contiene esos commits,
+la operación termina sin crear un commit. Ante un conflicto, resuélvelo en
+la rama de trabajo y verifica la integración antes de editar o publicar.
+Si se incorporan cambios antes del push, repite las comprobaciones afectadas.
+
 ### Issue y rama vinculada por defecto
 
 Cuando el usuario pida iniciar una tarea o crear una rama de trabajo, incluye automáticamente la preparación de su issue y la asociación de la rama. No esperes a que pida por separado «crea una issue» o «vincula la rama».

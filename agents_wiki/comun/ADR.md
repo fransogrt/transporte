@@ -81,3 +81,10 @@ capacidad de delegación.
 **Decisión:** Una tarea directa reutiliza o crea una issue con alcance y criterios antes de editar. En `do-plan`, primero se acuerda el contenido; al cerrar el plan se prepara su issue y la rama vinculada antes de guardar sus archivos, sin iniciar la implementación. Todo trabajo y commit ocurre en `<tipo>/<slug>`; `develop` solo recibe PR. Cada commit contiene un cambio coherente y completo. El PR se abre cuando lo indique el usuario, con la aprobación del flujo Git. Cuando el usuario aporte información o ediciones manuales, el agente comprueba el estado real y actualiza la wiki afectada en la rama.
 **Alternativas descartadas:** Guardar planes o editar tareas en `develop` y registrar la issue solo al publicar: perderían la trazabilidad desde el comienzo y expondrían commits directos a la rama de integración.
 **Consecuencias:** La planificación obtiene una rama aunque no implemente. `do-plan-aplicar` reutiliza su issue y worktree; la wiki se revisa de nuevo tras aportaciones manuales antes del siguiente commit o PR.
+
+## ADR-11 · Sincronizar con develop al empezar y antes de publicar
+
+**Contexto:** Una rama reutilizada puede estar atrasada, y otras PR pueden integrarse mientras la tarea sigue abierta.
+**Decisión:** Ejecutar `update` al iniciar o retomar el trabajo y antes de publicar. Incorporar el `develop` remoto mediante merge en la rama de la issue.
+**Alternativas descartadas:** Esperar hasta la PR retrasa la detección de incompatibilidades. Rebasar una rama ya compartida reescribiría su historial.
+**Consecuencias:** Los conflictos se resuelven y los cambios se verifican en la rama de trabajo. La comprobación cubre la versión de `develop` consultada en ese momento.
