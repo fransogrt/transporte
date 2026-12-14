@@ -22,7 +22,19 @@ El manejador compartido de errores puede probar su formato de forma centralizada
 
 ## Verificación del contrato OpenAPI
 
-Según ADR-01 de [Decisiones del backend](../backend/ADR.md), la especificación es la fuente de verdad. Validar su sintaxis, revisar compatibilidad entre versiones y comprobar solicitudes y respuestas de la implementación son comprobaciones distintas. Swagger UI no sustituye ninguna de ellas. La herramienta concreta de conformidad sigue sin seleccionarse.
+Según ADR-01 de [Decisiones del backend](../backend/ADR.md), la especificación es la fuente de verdad. Validar su sintaxis, revisar compatibilidad entre versiones y comprobar solicitudes y respuestas de la implementación son comprobaciones distintas. Swagger UI no sustituye ninguna de ellas.
+
+El catálogo territorial valida su documento OpenAPI 3.1 mediante Swagger Parser
+y las respuestas JSON ejercitadas mediante NetworkNT con JSON Schema 2020-12,
+incluidas referencias locales, campos requeridos, tipos y propiedades adicionales.
+`backend/src/test/java/es/transporteslevante/modules/logistics/TerritorialContractTest.java`
+ejecuta la validación del documento sin base de datos; `CatalogIntegrationTest.java`,
+en la misma carpeta, aplica el contrato a las respuestas de sus flujos MockMvc con
+MariaDB real y comprueba reglas de negocio, límites y restricciones SQL.
+Estas pruebas se ejecutan con `mvn -f backend/pom.xml test`; la integración
+requiere las variables indicadas en [Persistencia](../backend/persistencia.md).
+No constituyen una prueba de compatibilidad entre versiones ni validan
+automáticamente todas las solicitudes posibles.
 
 **Referencias de conocimiento:** notas locales `Java - API First`, `Java - Validacion de Entrada`, `Java - Value Objects` y `Java - Monolito Modular y Spring Modulith`. Fuentes docentes: [API First](https://cesguiro.es/doku.php/clase/daw/dws/api_first), [validación](https://cesguiro.es/doku.php/clase/daw/dws/validacion) y [Modulith](https://cesguiro.es/doku.php/clase/daw/dws/modulith).
 

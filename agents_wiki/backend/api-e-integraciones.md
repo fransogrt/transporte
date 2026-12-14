@@ -22,6 +22,31 @@ Los DTO HTTP representan los datos acordados con los clientes, no las entidades 
 
 Los cambios se revisan desde el consumidor: quitar campos, cambiar tipos, hacer obligatorio un dato antes opcional o alterar códigos de respuesta puede romperlo. Los errores de formato se distinguen de los rechazos del negocio; sus códigos y estructura se acuerdan en el contrato, no se asignan mecánicamente a toda excepción.
 
+## Catálogo territorial
+
+El contrato de mantenimiento está en `backend/openapi/territorial-catalog.yaml`.
+Las comunidades y provincias se consultan completas, con filtro de comunidad
+para las provincias. Los municipios se consultan con filtro de provincia,
+búsqueda parcial por nombre o código y paginación desde cero: 25 elementos por
+defecto y un máximo de 100. Todas las consultas mantienen orden ascendente por
+código. Una búsqueda sin coincidencias o una página posterior al final devuelve
+una lista vacía con su total; los parámetros inválidos producen 400.
+
+La implementación en `backend/src/main/java/es/transporteslevante/modules/logistics/internal/`
+rechaza campos desconocidos, cuerpos vacíos y referencias inválidas. Los códigos
+son texto y no se cambian al editar; tampoco se cambia la provincia de un municipio.
+Los nombres y la búsqueda admiten hasta 200 puntos de código Unicode. El
+identificador de zona acepta representaciones numéricas enteras, incluidas `1.0`
+y `1e0`, sin redondear fracciones ni desbordamientos. La configuración Jackson
+conserva los decimales recibidos en mapas antes de validarlos.
+
+Los errores del catálogo usan `application/problem+json`: 400 para entradas o
+referencias inválidas, 404 para recursos inexistentes y 409 para duplicados,
+bajas con referencias o conflictos concurrentes. La seguridad sigue siendo la
+predeterminada de Spring, con autenticación y CSRF en las escrituras; no supone
+que estén implementados los permisos de trabajador. La comprobación de contrato
+y sus límites se describen en [Calidad y pruebas](../comun/calidad.md).
+
 ## Comunicación e idempotencia
 
 Una llamada síncrona espera el resultado del receptor. Publicar un mensaje desacopla parte del flujo en el tiempo, pero requiere definir qué sucede ante duplicados, fallos y reintentos. La presencia de un broker no garantiza por sí sola procesamiento exactamente una vez ni atomicidad entre guardar datos y publicar.
