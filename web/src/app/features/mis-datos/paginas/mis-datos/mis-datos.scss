@@ -7,7 +7,7 @@
 
 .mis-datos {
   flex: 1;
-  padding: clamp(2rem, 5vw, 4rem) 0;
+  padding-block: clamp(2.5rem, 5vw, 4rem) clamp(3.5rem, 7vw, 5.5rem);
   background: var(--mlt-sys-color-arena-1);
 }
 
@@ -15,64 +15,121 @@
   box-sizing: border-box;
 }
 
+// Antetítulo con la raya roja de la marca, como en acceso y registro
 .mis-datos__contexto {
-  margin: 0 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
+  margin: 0;
   color: var(--mlt-sys-color-gris-2);
-  font-size: 0.875rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.mis-datos__contexto::before {
+  content: '';
+  flex: none;
+  width: 2.25rem;
+  height: 2px;
+  background: var(--mlt-sys-color-rojo-1);
 }
 
 .mis-datos h1 {
-  margin: 0;
+  margin: var(--mlt-sys-margin-4) 0 0;
   color: var(--mlt-sys-color-azul-1);
-  font-size: clamp(1.75rem, 3vw, 2.5rem);
-  line-height: 1.2;
+  font-size: clamp(2rem, 3.5vw, 2.5rem);
+  font-weight: var(--mlt-sys-font-weight-bold);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
 }
 
+// La vista es de ejemplo mientras no exista sesión; el aviso acompaña al título
 .mis-datos__ejemplo {
-  margin: 1rem 0 1.5rem;
+  box-sizing: border-box;
+  max-width: 44rem;
+  margin: var(--mlt-sys-margin-4) 0 0;
+  padding: var(--mlt-sys-margin-4);
+  border-left: 4px solid var(--mlt-sys-color-azul-1);
+  border-radius: 0 var(--mlt-sys-border-radius-2) var(--mlt-sys-border-radius-2) 0;
+  background: var(--mlt-sys-color-blanco-9);
+  font-size: var(--mlt-sys-font-size-2);
+  line-height: 1.55;
   color: var(--mlt-sys-color-gris-2);
-  line-height: 1.5;
 }
 
 .mis-datos__panel {
   box-sizing: border-box;
   width: 100%;
   max-width: 44rem;
-  padding: clamp(1.25rem, 4vw, 2.5rem);
+  margin-top: var(--mlt-sys-margin-5);
+  padding: clamp(1.5rem, 4vw, 2.5rem);
   border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 14%, transparent);
   border-radius: var(--mlt-sys-border-radius-3);
   background: var(--mlt-sys-color-blanco-9);
   box-shadow: 0 1.5rem 3rem rgb(0 33 71 / 8%);
 }
 
+// El CIF es identificativo y fijo: se muestra como dato de solo lectura
 .mis-datos__cif {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 1.5rem;
+  gap: var(--mlt-sys-margin-3);
+  padding-bottom: var(--mlt-sys-margin-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
 }
 
-.mis-datos__cif span,
-.mis-datos__cif small {
+.mis-datos__cif span {
   color: var(--mlt-sys-color-gris-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .mis-datos__cif strong {
   color: var(--mlt-sys-color-azul-1);
-  font-size: 1.125rem;
+  font-size: var(--mlt-sys-font-size-5);
+  letter-spacing: 0.02em;
+}
+
+.mis-datos__cif small {
+  padding: 0.15rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 20%, transparent);
+  border-radius: 999px;
+  color: var(--mlt-sys-color-gris-2);
+  font-size: 0.75rem;
+  white-space: nowrap;
 }
 
 .mis-datos form {
   display: grid;
-  gap: 1.25rem;
+  gap: var(--mlt-sys-margin-4);
+  margin-top: var(--mlt-sys-margin-5);
 }
 
 .mis-datos__acciones {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--mlt-sys-margin-3);
+  margin-top: var(--mlt-sys-margin-3);
+}
+
+// La contraseña es una acción secundaria: texto discreto frente al par principal
+.mis-datos__contrasena {
+  --mat-button-text-label-text-color: var(--mlt-sys-color-gris-2);
+  --mat-button-text-state-layer-color: var(--mlt-sys-color-gris-2);
+}
+
+.mis-datos__acciones-principales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--mlt-sys-margin-3);
 }
 
 .mis-datos__acciones button {
@@ -80,15 +137,22 @@
 }
 
 .mis-datos__aviso {
-  margin: 1.5rem 0 0;
-  padding: 0.875rem 1rem;
-  border-left: 3px solid var(--mlt-sys-color-azul-1);
+  margin: var(--mlt-sys-margin-4) 0 0;
+  padding: var(--mlt-sys-margin-4);
+  border-left: 4px solid var(--mlt-sys-color-azul-1);
+  border-radius: 0 var(--mlt-sys-border-radius-2) var(--mlt-sys-border-radius-2) 0;
   background: var(--mlt-sys-color-arena-1);
-  line-height: 1.5;
+  font-size: var(--mlt-sys-font-size-2);
+  line-height: 1.55;
+  color: var(--mlt-sys-color-gris-2);
 }
 
 @media (max-width: 35rem) {
   .mis-datos__acciones {
+    display: grid;
+  }
+
+  .mis-datos__acciones-principales {
     display: grid;
   }
 }

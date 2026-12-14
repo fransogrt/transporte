@@ -44,14 +44,17 @@
 
         <div class="mis-datos__acciones">
           <button
-            matButton="outlined"
+            matButton
+            class="mis-datos__contrasena"
             type="button"
             (click)="mostrarNoDisponible('Cambiar la contraseña')"
           >
             Cambiar la contraseña
           </button>
-          <button matButton="outlined" type="button" (click)="cancelar()">Cancelar</button>
-          <button matButton="filled" type="submit">Guardar</button>
+          <div class="mis-datos__acciones-principales">
+            <button matButton="outlined" type="button" (click)="cancelar()">Cancelar</button>
+            <button matButton="filled" type="submit">Guardar</button>
+          </div>
         </div>
       </form>
 

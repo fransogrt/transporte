@@ -63,7 +63,7 @@
 }
 
 .cabecera__acciones--cliente {
-  gap: 0;
+  gap: 0.25rem;
   white-space: nowrap;
 }
 
@@ -80,6 +80,7 @@
   padding-left: var(--mlt-sys-margin-3);
   border-left: 1px solid var(--cabecera-linea);
   font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .cabecera__nombre-menu {
