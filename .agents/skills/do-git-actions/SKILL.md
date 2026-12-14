@@ -30,7 +30,7 @@ Eres el coordinador del flujo Git de Transporte. Interpretas la intención y pre
 
 `$ARGUMENTS`: `help`, `status`, `branch-start --slug <nombre>`, `issue-create --title <texto> --body <texto> [--label <existente> ...] [--parent N] [--blocked-by N ...]`, `issue-start N [--slug <nombre-corto>]`, `update`, `commit --commit-plan <ruta.json>`, `review <PR>`, `issue-finish N [--pr-body <texto>] [--merge]`, `publish --phase release|main [--release-body <texto>]`, `cleanup N --branch <rama>` o `recover --recovery-sha <sha>`.
 
-La operación `branch-start` permite que el agente proponga `feature/<slug>` a partir del objetivo de un plan sin issue. `issue-start N [--branch <existente>]` reutiliza la rama indicada, la rama de trabajo actual o la única rama vinculada al issue en Development (listada por `gh issue develop --list`). Si no encuentra ninguna, crea `<tipo>/<slug>` desde `develop` usando `gh issue develop`, que la deja vinculada en Development; los nombres de rama nunca llevan el número del issue. Reutiliza el worktree registrado o prepara uno sin cambiar el checkout invocante; no exige estar en `develop`. Una rama existente sin vínculo nativo continúa mediante una PR con `Fixes #N`, sin afirmar un vínculo Development de la rama. Nunca aceptes un comando Git arbitrario como argumento.
+La operación `branch-start` permite que el agente proponga `feature/<slug>` solo cuando el usuario pide expresamente trabajar sin issue. `issue-start N [--branch <existente>]` reutiliza la rama indicada, la rama de trabajo actual o la única rama vinculada al issue en Development (listada por `gh issue develop --list`). Si no encuentra ninguna, crea `<tipo>/<slug>` desde `develop` usando `gh issue develop`, que la deja vinculada en Development; los nombres de rama nunca llevan el número del issue. Reutiliza el worktree registrado o prepara uno sin cambiar el checkout invocante; no exige estar en `develop`. Una rama existente sin vínculo nativo continúa mediante una PR con `Fixes #N`, sin afirmar un vínculo Development de la rama. Nunca aceptes un comando Git arbitrario como argumento.
 
 Invoca el script desde cualquier directorio mediante su ruta absoluta, calculada a partir de la ubicación real de esta skill; por ejemplo `python3 /ruta/al/repositorio/.agents/skills/do-git-actions/scripts/git_flow.py status`. Ejecuta dentro del checkout al que afectará. `--execute --approve <approvalId>` exige el identificador del plan devuelto para el estado actual. La invocación inicial sin `--execute` solo consulta y planifica.
 
@@ -59,6 +59,18 @@ Ejecuta `status`; combina cambios, reflog, rama y worktrees para inferir hasta t
 
 Para una tarea, incluso si la persona no lo pidió explícitamente, comprueba si el resultado cabe en un entregable verificable y una PR. Propón dividirla si reúne varios resultados desplegables, criterios independientes o dependencias que requieren orden: muestra objetivo, criterios y exclusiones de cada issue, qué issue es padre y qué hijo queda bloqueado por cuál. No fuerces la división por tamaño de texto ni crees un issue por archivo. Enseña primero el desglose completo y pide conformidad; esa conformidad autoriza las operaciones de clase `directa` (crear issues, iniciar su rama y worktree, commitear). Las de clase `explícita` (issue-finish: push y PR) y `reforzada` (cleanup, publish) siguen necesitando su aprobación propia presentada como plan. Si la tarea es una unidad coherente, basta un issue.
 
+### Sincronizar la rama de trabajo
+
+Antes de editar al iniciar o retomar una tarea, ejecuta la operación
+`update` en el worktree de la rama de trabajo. Repítela justo antes de
+`issue-finish`, también al actualizar una PR abierta. Requiere un worktree
+limpio. Si hay cambios pendientes, identifica a qué trabajo pertenecen y
+presérvalos antes de sincronizar. El script consulta el remoto e integra
+`origin/develop` mediante merge. Si la rama ya contiene esos commits,
+la operación termina sin crear un commit. Ante un conflicto, resuélvelo en
+la rama de trabajo y verifica la integración antes de editar o publicar.
+Si se incorporan cambios antes del push, repite las comprobaciones afectadas.
+
 ### Issue y rama vinculada por defecto
 
 Cuando el usuario pida iniciar una tarea o crear una rama de trabajo, incluye automáticamente la preparación de su issue y la asociación de la rama. No esperes a que pida por separado «crea una issue» o «vincula la rama».
@@ -74,6 +86,13 @@ Una petición explícita de trabajar sin issue, de crear solo el issue o de usar
 
 Para un plan aplicado por `do-plan-aplicar`, reutiliza su issue o crea uno para el entregable autorizado y usa `issue-start` antes de editar. Solo usa `branch-start` si el usuario ha pedido expresamente trabajar sin issue. El agente trabaja después en el worktree creado.
 
+Al cerrar `do-plan`, busca o crea la issue que corresponda al plan
+especificado y ejecuta `issue-start` para preparar la rama y el worktree
+antes de guardar el plan. La planificación no inicia la implementación ni
+autoriza commits o PR. Si el usuario añade información o cambios manuales
+después de una entrega, revisa el diff actual en la rama y coordina la
+actualización de la wiki pertinente antes del siguiente commit o PR.
+
 ## Fase 2: preparar
 
 Rellena `templates/issue.md` o `templates/pull-request.md` con hechos comprobados. Consulta las labels existentes, elige solo las pertinentes (puedes repetir `--label`) y, si falta una, propónla sin crearla. Crea el padre antes que los hijos y cada bloqueador antes que su dependiente. `--parent N` y `--blocked-by N` usan las relaciones nativas de GitHub, no solo menciones en el cuerpo. El script comprueba duplicados por título y contenido, revalida el estado antes de mutar y recupera enlaces y etiquetas solicitadas ausentes de un issue ya creado; ante un título ambiguo, contenido incompatible u otro padre se detiene. No inventes pruebas superadas ni campos del Project. Un issue solo pasa a Done tras verificar la PR integrada.
@@ -88,7 +107,7 @@ Antes de crear o actualizar un issue o una PR, consulta las labels existentes de
 - Conserva las etiquetas existentes salvo autorización para retirarlas. Si falta una etiqueta apropiada, propón su nombre y propósito sin crearla automáticamente.
 - Después de ejecutar, consulta las labels del issue o la PR y comprueba que las aprobadas se hayan aplicado. Informa de cualquier diferencia.
 
-Para `commit`, lee `subagents/commit-planner.md` si la plataforma puede ejecutarlo como subagente. Si no, el agente principal prepara el mismo JSON sin modificar Git durante la planificación. Valídalo contra `assets/commit-plan.schema.json`; el script repite las restricciones. El subagente nunca ejecuta comandos.
+Para `commit`, lee `subagents/commit-planner.md` si la plataforma puede ejecutarlo como subagente. Si no, el agente principal prepara el mismo JSON sin modificar Git durante la planificación. Valídalo contra `assets/commit-plan.schema.json`; el script repite las restricciones. El subagente nunca ejecuta comandos. Cada commit agrupa un cambio coherente y completo, incluidas sus pruebas y documentación inseparables, sin incorporar trabajo ajeno.
 
 En `commit`, `scripts/validation.py` lee los archivos de configuración presentes y ejecuta las comprobaciones pertinentes. Si faltan `pom.xml`, scripts de `package.json` o Compose, informa `NOT_CONFIGURED` o `NOT_APPLICABLE`; jamás inventa comandos ni declara `PASS` sin ejecución.
 

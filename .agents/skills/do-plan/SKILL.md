@@ -50,9 +50,10 @@ justificación. El usuario puede revocarla o limitarla en cualquier momento:
 registrar el cambio y actualizar el ámbito efectivo del plan. Sin el ámbito
 correspondiente se mantiene el flujo de aprobaciones explícitas de esa fase.
 
-Esta opción no autoriza implementar, crear ramas o worktrees, hacer commits,
-pushes, PR, merges, publicaciones ni despliegues. Esas acciones siguen sus
-skills y autorizaciones propias.
+Esta opción no autoriza implementar, hacer commits, pushes, PR, merges,
+publicaciones ni despliegues. Al cerrar el plan se prepara su issue, rama y
+worktree según el flujo obligatorio del proyecto; `do-git-actions` rige
+esas operaciones.
 
 ## 2. Restricciones obligatorias
 
@@ -62,15 +63,18 @@ con independencia del modo de la sesión. Si el cliente dispone de modo
 Plan, respetar además sus límites; la skill no puede activarlo ni
 depende de él para impedir acciones de implementación.
 
-- Usar herramientas solo para leer e investigar el proyecto y las fuentes.
+- Usar herramientas para leer e investigar el proyecto y las fuentes; al
+  cerrar el plan, usar `do-git-actions` para su issue y rama.
 - Pensar, preguntar, contrastar opciones y redactar el plan.
 - Escribir únicamente el plan y sus anexos en la carpeta de planes
   indicada en la sección 8, tras autorización explícita o con el ámbito
-  `save` delegado.
+  `save` delegado, y siempre en la rama de trabajo.
 - No implementar código ni ejecutar tareas del plan.
 - No modificar código, wiki, configuración ni otros archivos del proyecto.
-- No instalar dependencias ni ejecutar comandos que alteren el entorno.
-- No crear ramas, realizar commits ni modificar Git.
+- No instalar dependencias ni ejecutar comandos que alteren el entorno,
+  salvo la preparación de issue, rama y worktree al cerrar el plan.
+- No realizar commits ni modificar Git fuera de la preparación de la issue,
+  rama y worktree mediante `do-git-actions` al cerrar el plan.
 - No inventar requisitos.
 - No asumir decisiones no confirmadas ni delegadas explícitamente.
 - No seleccionar tecnologías unilateralmente salvo una decisión delegada de
@@ -427,9 +431,11 @@ plan sin `.md`; lo que es cada fichero lo dicen su nombre y su carpeta.
 Antes de escribir, mostrar el borrador y la ruta exacta de destino.
 Sin el ámbito `save`, preguntar si se puede guardar: solo un «sí» explícito
 autoriza a escribir ese plan y sus anexos en la ruta indicada. Con el ámbito
-`save`, guardar tras mostrar el borrador y registrar que el guardado estaba
-delegado. Revisar el resultado del guardado. No crear otros archivos ni
-modificar planes anteriores; guardar tampoco autoriza a ejecutar el plan.
+`save`, registrar que el guardado estaba delegado. Tras la aprobación del
+contenido, preparar la issue y la rama según la sección 9; guardar allí el
+plan si se autorizó el guardado y revisar el resultado. No crear otros
+archivos ni modificar planes anteriores; guardar tampoco autoriza a ejecutar
+el plan. Nunca guardar un plan en `develop`.
 
 ## 9. Fase 6: Aprobación
 
@@ -444,9 +450,18 @@ respuesta explícita del usuario.
 Si el usuario solicita modificaciones, actualizar
 las decisiones afectadas y revisar sus dependencias.
 
-Si el usuario aprueba el plan:
+Si el usuario aprueba el plan o ha delegado el ámbito `plan`:
 
 - Marcar la planificación como APPROVED.
+- Buscar una issue existente con el mismo entregable; reutilizarla o crearla
+  con el objetivo, alcance, criterios de aceptación, dependencias y ruta
+  prevista del plan. Si el desglose comprende entregables
+  independientes, acordarlo antes de crear sus issues.
+- Cargar `do-git-actions` y preparar la rama `<tipo>/<slug>` vinculada a
+  la issue y su worktree antes de guardar el plan. No editar `develop`.
+- Guardar el plan en ese worktree solo si el usuario autorizó `save` o
+  lo delegó; si no, conservar el borrador en la conversación e indicar
+  que la issue remite a él sin afirmar que hay un archivo guardado.
 - Presentar los siguientes pasos.
 - No iniciar la implementación.
 - Mantener las restricciones de planificación hasta terminar la sesión.
@@ -454,6 +469,8 @@ Si el usuario aprueba el plan:
 La aprobación del contenido no autoriza a implementarlo. Sin el ámbito
 `save`, tampoco autoriza a guardar: solicitar por separado la autorización
 según la sección 8. La implementación queda fuera de esta skill.
+La creación de la issue y la rama forma parte del cierre de planificación
+solicitado por el proyecto; no autoriza commits ni PR.
 
 ## 10. Criterios de finalización
 

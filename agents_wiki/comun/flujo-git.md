@@ -4,9 +4,17 @@ description: Flujo Git del proyecto, con ramas permanentes, PR y worktrees de tr
 
 # Flujo Git
 
+Cada encargo comienza con una issue que identifica el resultado, el alcance
+y sus criterios de aceptación. Si es una tarea directa, se busca o crea la
+issue y su rama antes de editar. Si comienza por `do-plan`, se acuerda
+primero el plan; al cerrarlo se prepara la issue y la rama antes de guardar
+el archivo del plan. La planificación no inicia su implementación. Según
+ADR-10 de `comun/ADR.md`, `develop` nunca es un lugar de trabajo ni de
+commits: recibe cambios solo mediante PR.
+
 El proyecto utiliza `develop` para integración y rama predeterminada, `release` para preparación de una publicación y `main` para la versión final. Las ramas de trabajo se integran en `develop` mediante pull request. Las promociones son `develop → release` y `release → main`, también mediante pull request. El workflow Branch Policy permite además `release → develop`.
 
-Cada issue puede tener una rama y un worktree propios, por ejemplo `feature/calculo-rutas`; los nombres de rama no llevan el número del issue. Para un plan sin issue, el agente puede proponer un slug como `feature/git-skill`. La skill `do-git-actions` valida el nombre y crea las ramas nuevas desde el `develop` remoto mediante `gh issue develop`, que las deja vinculadas en Development. También reutiliza ramas locales o remotas y sus worktrees registrados, sin renombrarlos ni cambiar el checkout invocante. Las implementaciones se realizan en el worktree de trabajo.
+Cada issue puede tener una rama y un worktree propios, por ejemplo `feature/calculo-rutas`; los nombres de rama no llevan el número del issue. Solo si la persona pide expresamente trabajar sin issue se prepara una rama aislada. La skill `do-git-actions` valida el nombre y crea las ramas nuevas de issue desde el `develop` remoto mediante `gh issue develop`, que las deja vinculadas en Development. También reutiliza ramas locales o remotas y sus worktrees registrados, sin renombrarlos ni cambiar el checkout invocante. Las implementaciones se realizan en el worktree de trabajo.
 
 Según ADR-07 de `comun/ADR.md`, iniciar un issue no exige ejecutar desde `develop`: se elige explícitamente una rama existente, se reutiliza la rama de trabajo actual o se busca la única rama del issue vinculada en Development. La planificación comprueba SHAs y rutas para detectar cambios antes de ejecutar. Una recuperación parcial requiere un nuevo plan, que completa los recursos ausentes sin repetir la creación remota. Un destino con cambios pendientes permanece protegido. Si el checkout está en `develop` u otra rama permanente, la issue pedida trae siempre su rama asociada creada desde `develop` (ADR-08): en `develop` no se comitea directamente.
 
@@ -16,10 +24,24 @@ La skill presenta primero un plan de la operación, que trae su clase de aprobac
 
 El ruleset activo de `develop` permite squash y merge commit, requiere `validate-branch` y no exige aprobaciones numéricas. Los rulesets de `release` y `main` permiten solo merge commit y exigen una aprobación; además requieren aprobación del último push. Las promociones conservan así la ascendencia. Si esas reglas cambian y resultan incompatibles, la skill detiene la promoción sin modificar protecciones. Un issue solo pasa a `Done` después de comprobar que su PR se integró en `develop`; crear la PR no basta.
 
+Al empezar o retomar una tarea y antes de abrir o actualizar su PR, se
+ejecuta `update` desde el worktree limpio de la issue. La operación trae
+`origin/develop` e integra en la rama los commits que le falten. Los
+conflictos se resuelven allí y se verifica el resultado antes de continuar
+(ADR-11 de `comun/ADR.md`).
+
 Antes de integrar se comprueban el SHA actual, los checks exigidos por el ruleset, las aprobaciones requeridas y el estado de merge que devuelve GitHub.
 
 Las ramas existentes sin vínculo nativo pueden publicarse con una PR que incluya `Fixes #N`; no se afirma que la rama esté vinculada en Development. La relación de cierre de la PR se comprueba en GitHub al publicarla y antes de limpiar la rama integrada. Una PR existente sin relación verificable requiere corregirla y replanificar.
 
 Las operaciones y sus argumentos viven en la skill `do-git-actions`. Esta página describe el procedimiento vigente, sin duplicar la implementación de los scripts.
+
+El trabajo terminado se comprueba y se registra en commits atómicos: cada
+uno contiene un cambio coherente y completo, con las pruebas y la
+documentación que le corresponden. El PR hacia `develop` se abre cuando
+lo indique la persona usuaria y lo permita el plan de publicación. Si
+después aporta información o edita archivos manualmente, se revisan esos
+cambios en la rama, se conservan y se actualizan las páginas de wiki
+afectadas antes del siguiente commit o PR (ADR-10 de `comun/ADR.md`).
 
 La selección de etiquetas se analiza para issues y PR según su objetivo y cambios reales. El flujo de publicación permite añadir etiquetas existentes al crear una PR o actualizarla, sin retirar las anteriores. El plan incluye la identidad de la PR y sus etiquetas actuales; los cambios invalidan la aprobación. Tras publicar comprueba que las etiquetas solicitadas y las previas siguen presentes antes de permitir el merge. Este comportamiento se implementa en `.agents/skills/do-git-actions/scripts/git_flow.py`.

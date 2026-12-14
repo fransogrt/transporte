@@ -68,6 +68,9 @@ Carga `do-git-actions` y usa su flujo de preparación antes de editar. Pásale
 el repositorio, el plan elegido, el estado inicial, la rama base prevista y
 las restricciones de Git del proyecto. Sigue su contrato para elegir o
 crear la rama y el worktree de trabajo y para preservar cambios ajenos.
+Reutiliza la issue y la rama preparadas al cerrar `do-plan` cuando existan;
+si faltan, créalas antes de editar. No uses `develop` para el trabajo ni
+para commits.
 Registra la rama, el worktree y la base resultantes. Continúa desde ese
 worktree y relee allí las instrucciones del proyecto. Si la skill aún no
 existe, no ofrece esa preparación o falla, informa del bloqueo y detente
@@ -106,6 +109,9 @@ actualizar las páginas afectadas, los ADR y el índice. Si `do-code` ya
 modificó alguna página, revisa su contenido
 en vez de sobrescribirla. Verifica los enlaces y que la wiki describa
 solo el estado vigente, sin remitir a los planes.
+Si el usuario ha añadido información o cambios manuales tras una entrega
+anterior, compáralos con el código actual y recoge las novedades verificadas
+en las páginas pertinentes sin pisar esos cambios.
 
 Si falta la wiki o no se puede dejar coherente, registra qué documentación
 queda pendiente y no presentes la ejecución como completa. Ejecuta las
