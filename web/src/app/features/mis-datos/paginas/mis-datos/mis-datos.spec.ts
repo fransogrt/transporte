@@ -29,17 +29,12 @@ describe('Mis datos del cliente', () => {
     const acciones = [...pagina.querySelectorAll('nav button, nav a')].map((elemento) =>
       elemento.textContent?.trim(),
     );
-    expect(acciones).toEqual([
-      'Calcular',
-      'Seguimiento',
-      'Pedidos',
-      'Expediciones',
-      'Carrito',
-      'Mis datos',
-    ]);
-    expect(pagina.querySelector('nav a[aria-current="page"]')?.textContent?.trim()).toBe(
-      'Mis datos',
-    );
+    expect(acciones).toEqual(['Calcular', 'Seguimiento', 'Pedidos', 'Expediciones', 'Carrito']);
+    expect(pagina.querySelector('nav')?.textContent).not.toContain('Mis datos');
+    const usuario = pagina.querySelector('a.cabecera__usuario');
+    expect(usuario?.getAttribute('href')).toBe('/mis-datos');
+    expect(usuario?.getAttribute('aria-current')).toBe('page');
+    expect(usuario?.textContent).toContain('Fábrica Hermanos García S.L.');
     expect(pagina.querySelector('.cabecera__area')?.textContent?.trim()).toBe('Portal del cliente');
     expect(pagina.querySelector('.cabecera__avatar')?.textContent?.trim()).toBe('FH');
     expect(pagina.querySelector('.cabecera__usuario-nombre')?.textContent?.trim()).toBe(
@@ -159,7 +154,6 @@ describe('Mis datos del cliente', () => {
       'Pedidos',
       'Expediciones',
       'Carrito',
-      'Mis datos',
       'Salir',
     ]);
   });

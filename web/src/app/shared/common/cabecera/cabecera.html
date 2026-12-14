@@ -25,21 +25,19 @@
             Expediciones
           </button>
           <button matButton type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
-          <a
-            matButton
-            routerLink="/mis-datos"
-            routerLinkActive="cabecera__activo"
-            ariaCurrentWhenActive="page"
-            >Mis datos</a
-          >
         </nav>
 
-        <div class="cabecera__usuario">
+        <a
+          class="cabecera__usuario"
+          routerLink="/mis-datos"
+          routerLinkActive="cabecera__activo"
+          ariaCurrentWhenActive="page"
+        >
           <span class="cabecera__avatar" aria-hidden="true">{{ inicialesCliente() }}</span>
           <span class="cabecera__usuario-nombre" [title]="nombreCliente()">{{
             nombreCliente()
           }}</span>
-        </div>
+        </a>
 
         <button
           matButton="outlined"
@@ -90,7 +88,6 @@
       Expediciones
     </button>
     <button mat-menu-item type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
-    <button mat-menu-item type="button" routerLink="/mis-datos">Mis datos</button>
     <button mat-menu-item type="button" (click)="noDisponible.emit('Salir')">Salir</button>
     <span class="cabecera__nombre-menu">{{ nombreCliente() }}</span>
   } @else {

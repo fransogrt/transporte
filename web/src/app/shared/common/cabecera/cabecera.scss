@@ -118,11 +118,19 @@
 }
 
 // Zona de usuario: avatar con iniciales y nombre de la empresa
+// Es el enlace a la vista de datos de la cuenta (no hay entrada «Mis datos» en el menú)
 .cabecera__usuario {
   display: none;
   align-items: center;
   gap: 0.5rem;
   min-width: 0;
+  text-decoration: none;
+}
+
+.cabecera__usuario:hover .cabecera__usuario-nombre,
+.cabecera__usuario:focus-visible .cabecera__usuario-nombre {
+  text-decoration: underline;
+  text-underline-offset: 0.3rem;
 }
 
 .cabecera__avatar {
