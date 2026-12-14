@@ -1,0 +1,147 @@
+package es.transporteslevante.modules.logistics.internal.application;
+
+import java.util.List;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.CommunityResponse;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.LogisticZoneResponse;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityPage;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityResponse;
+import es.transporteslevante.modules.logistics.internal.application.CatalogData.ProvinceResponse;
+import es.transporteslevante.modules.logistics.internal.domain.AutonomousCommunity;
+import es.transporteslevante.modules.logistics.internal.domain.IneCode.CommunityCode;
+import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.Municipality;
+import es.transporteslevante.modules.logistics.internal.domain.Province;
+import es.transporteslevante.modules.logistics.internal.persistence.CatalogRepository;
+
+@Service
+@Transactional(readOnly = true)
+public class CatalogService {
+
+    private final CatalogRepository catalog;
+
+    public CatalogService(CatalogRepository catalog) {
+        this.catalog = catalog;
+    }
+
+    public List<CommunityResponse> communities() {
+        return catalog.communities();
+    }
+
+    public CommunityResponse community(String code) {
+        return catalog.community(code).orElseThrow(CatalogException::missing);
+    }
+
+    @Transactional
+    public CommunityResponse createCommunity(String code, String name) {
+        var community = new AutonomousCommunity(new CommunityCode(code), name);
+        catalog.insertCommunity(community);
+        return new CommunityResponse(community.code().value(), community.name());
+    }
+
+    @Transactional
+    public CommunityResponse renameCommunity(String code, String name) {
+        var updated = catalog.lockCommunity(new CommunityCode(code)).orElseThrow(CatalogException::missing).rename(name);
+        catalog.renameCommunity(updated);
+        return new CommunityResponse(updated.code().value(), updated.name());
+    }
+
+    @Transactional
+    public void deleteCommunity(String code) {
+        requireDeleted(catalog.deleteCommunity(code));
+    }
+
+    public List<ProvinceResponse> provinces(String communityCode) {
+        return catalog.provinces(communityCode);
+    }
+
+    public ProvinceResponse province(String code) {
+        return catalog.province(code).orElseThrow(CatalogException::missing);
+    }
+
+    @Transactional
+    public ProvinceResponse createProvince(String code, String name, String communityCode, long zoneId) {
+        Province province = Province.create(new ProvinceCode(code), name, new CommunityCode(communityCode), zoneId);
+        validateProvinceReferences(province);
+        catalog.insertProvince(province);
+        return province(code);
+    }
+
+    @Transactional
+    public ProvinceResponse updateProvince(String code, String name, String communityCode, Long zoneId,
+                                           boolean updateCapital, String capitalCode) {
+        Province current = catalog.lockProvince(new ProvinceCode(code)).orElseThrow(CatalogException::missing);
+        Province updated = current.changeDetails(name == null ? current.name() : name,
+                communityCode == null ? current.communityCode() : new CommunityCode(communityCode),
+                zoneId == null ? current.zoneId() : zoneId);
+        if (updateCapital) {
+            updated = updated.changeCapital(capitalCode == null ? null : new MunicipalityCode(capitalCode));
+        }
+        validateProvinceReferences(updated);
+        catalog.updateProvince(updated);
+        return province(code);
+    }
+
+    @Transactional
+    public void deleteProvince(String code) {
+        requireDeleted(catalog.deleteProvince(code));
+    }
+
+    public MunicipalityPage municipalities(String provinceCode, String search, int page, int size) {
+        return catalog.municipalities(provinceCode, search, page, size);
+    }
+
+    public MunicipalityResponse municipality(String code) {
+        return catalog.municipality(code).orElseThrow(CatalogException::missing);
+    }
+
+    @Transactional
+    public MunicipalityResponse createMunicipality(String code, String name, String provinceCode) {
+        var municipality = new Municipality(new MunicipalityCode(code), name, new ProvinceCode(provinceCode));
+        if (catalog.province(municipality.provinceCode().value()).isEmpty()) {
+            throw CatalogException.invalid("El código del municipio debe empezar por el de su provincia existente.");
+        }
+        catalog.insertMunicipality(municipality);
+        return new MunicipalityResponse(municipality.code().value(), municipality.name(), municipality.provinceCode().value());
+    }
+
+    @Transactional
+    public MunicipalityResponse renameMunicipality(String code, String name) {
+        var updated = catalog.lockMunicipality(new MunicipalityCode(code)).orElseThrow(CatalogException::missing).rename(name);
+        catalog.renameMunicipality(updated);
+        return new MunicipalityResponse(updated.code().value(), updated.name(), updated.provinceCode().value());
+    }
+
+    @Transactional
+    public void deleteMunicipality(String code) {
+        requireDeleted(catalog.deleteMunicipality(code));
+    }
+
+    public List<LogisticZoneResponse> zones() {
+        return catalog.zones().stream()
+                .map(zone -> new LogisticZoneResponse(zone.id(), zone.name(), zone.centerCode().value()))
+                .toList();
+    }
+
+    private void validateProvinceReferences(Province province) {
+        if (catalog.community(province.communityCode().value()).isEmpty()) {
+            throw CatalogException.invalid("La comunidad indicada no existe.");
+        }
+        if (!catalog.zoneExists(province.zoneId())) {
+            throw CatalogException.invalid("La zona indicada no existe.");
+        }
+        if (province.capitalCode() != null && catalog.municipality(province.capitalCode().value()).isEmpty()) {
+            throw CatalogException.invalid("La capital debe ser un municipio de la propia provincia.");
+        }
+    }
+
+    private static void requireDeleted(int affected) {
+        if (affected == 0) {
+            throw CatalogException.missing();
+        }
+    }
+}

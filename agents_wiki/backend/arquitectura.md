@@ -19,7 +19,7 @@ Ventas puede consultar identidad y red logística; contabilidad puede consultar 
 
 - El contenedor físico `modules/` agrupa los cuatro módulos y no es un módulo. `backend/src/main/resources/application.properties` fija `spring.modulith.detection-strategy=explicitly-annotated`, de modo que solo los paquetes anotados con `@ApplicationModule` se descubren como módulos; cada `package-info.java` de módulo declara su identificador corto (`identity`, `logistics`, `sales`, `accounting`).
 - Cada módulo expone en su paquete base un contrato público vacío (`IdentityExternal`, `LogisticsExternal`, `SalesExternal`, `AccountingExternal`) y un paquete `dto/` público declarado con `@NamedInterface("dto")` en su `package-info.java`, reservado al intercambio entre módulos. Aún no hay DTO: los paquetes solo contienen su declaración.
-- Los detalles de cada módulo irán en `internal/`, con espacios reservados `application`, `controller`, `usecase`, `domain` y `persistence`. La separación concreta entre `application` y `usecase` sigue abierta.
+- Cada módulo conserva sus detalles en `internal/`, que incluye espacios para `application`, `controller`, `usecase`, `domain` y `persistence`. La separación general entre `application` y `usecase` sigue abierta.
 - `infrastructure/config/`, `infrastructure/security/` y `shared/` están reservadas sin contenido ni reglas de dependencia. La seguridad permanece con los valores predeterminados de Spring Security (ADR-02 de [Decisiones del backend](ADR.md)).
 
 ## Verificación de los límites
@@ -39,6 +39,8 @@ La inyección por constructor hace explícitos los colaboradores y facilita sust
 ## Modelos, contratos e invariantes
 
 El DTO transporta datos; el modelo protege reglas del negocio. Un value object representa un concepto por su valor y puede comprobar sus invariantes al construirse. Su inmutabilidad debe incluir los objetos que contiene: un record con una colección mutable no es profundamente inmutable por sí solo.
+
+En el catálogo territorial, los modelos Java de `backend/src/main/java/es/transporteslevante/modules/logistics/internal/domain/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. El servicio de aplicación coordina las transacciones y comprueba la existencia de las referencias. El adaptador JDBC reconstruye los modelos al editar, mientras que las consultas devuelven proyecciones con los datos que requiere el contrato HTTP.
 
 La validación de una petición y la protección del dominio son complementarias. Jakarta Validation se ejecuta cuando se invoca un validador o la integración correspondiente del framework; anotar un tipo no hace que toda construcción con `new` sea validada. Las invariantes del dominio deben proteger también entradas que no pasan por HTTP.
 
