@@ -19,29 +19,11 @@
   margin-inline: auto;
 }
 
-.municipios h1 {
-  margin: var(--mlt-sys-margin-4) 0 0;
-  color: var(--mlt-sys-color-azul-1);
-  font-size: clamp(2rem, 3.5vw, 2.5rem);
-  font-weight: var(--mlt-sys-font-weight-bold);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  text-wrap: balance;
-}
-
-.municipios__entrada {
-  margin: var(--mlt-sys-margin-4) 0 0;
-  max-width: 52ch;
-  color: var(--mlt-sys-color-gris-2);
-  line-height: 1.6;
-}
-
 // Tarjeta contenida: esquinas y sombra discretas para una pantalla de gestión
 .municipios__panel {
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  margin-top: var(--mlt-sys-margin-6);
   border-radius: var(--mlt-sys-border-radius-2);
   background: var(--mlt-sys-color-blanco-9);
   box-shadow: 0 0.375rem 1.25rem color-mix(in srgb, var(--mlt-sys-color-azul-1) 6%, transparent);
@@ -79,22 +61,34 @@
 .municipios__filtros {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--mlt-sys-margin-3);
   margin-bottom: var(--mlt-sys-margin-4);
   padding-bottom: var(--mlt-sys-margin-4);
   border-bottom: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 10%, transparent);
+
+  // Campos compactos, alineados con la altura del botón de acción
+  --mat-form-field-container-height: 2.75rem;
+  --mat-form-field-container-vertical-padding: 0.375rem;
 }
 
 .municipios__filtro-provincia {
-  width: 16rem;
-  max-width: 100%;
+  width: 14rem;
 }
 
 .municipios__busqueda {
-  flex: 1;
-  min-width: 12rem;
+  width: 20rem;
+}
+
+.municipios__filtros button {
+  margin-left: auto;
+}
+
+// Acciones de fila apiladas y alineadas a la derecha
+.municipios__acciones-fila {
+  display: grid;
+  justify-items: end;
+  gap: 0.25rem;
 }
 
 // Las acciones de fila son secundarias: tinta gris, sin competir con el listado

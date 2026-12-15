@@ -8,10 +8,6 @@
 
 <main class="municipios">
   <div class="l-contenido municipios__contenido">
-    <h1>Municipios</h1>
-    <p class="municipios__entrada">
-      Consulta, crea, edita y borra los municipios del catálogo territorial.
-    </p>
     @if (avisoNavegacion()) {
       <p class="municipios__aviso municipios__aviso--navegacion" role="status">
         {{ avisoNavegacion() }}
@@ -32,7 +28,11 @@
         </div>
 
         <div class="municipios__filtros">
-          <mat-form-field class="municipios__filtro-provincia" subscriptSizing="dynamic">
+          <mat-form-field
+            class="municipios__filtro-provincia"
+            appearance="outline"
+            subscriptSizing="dynamic"
+          >
             <mat-label>Provincia</mat-label>
             <mat-select
               [value]="provinciaFiltro()"
@@ -45,7 +45,7 @@
             </mat-select>
           </mat-form-field>
 
-          <mat-form-field class="municipios__busqueda" subscriptSizing="dynamic">
+          <mat-form-field class="municipios__busqueda" appearance="outline" subscriptSizing="dynamic">
             <mat-label>Buscar por nombre</mat-label>
             <input matInput type="search" [value]="busqueda()" (input)="alBuscar($event)" />
           </mat-form-field>
@@ -56,15 +56,17 @@
         </div>
 
         <ng-template #accionesMunicipio let-municipio>
-          <button matButton type="button" (click)="editarMunicipio(municipio)">Editar</button>
-          <button
-            matButton
-            type="button"
-            class="municipios__eliminar"
-            (click)="borrarMunicipio(municipio)"
-          >
-            Eliminar
-          </button>
+          <div class="municipios__acciones-fila">
+            <button matButton type="button" (click)="editarMunicipio(municipio)">Editar</button>
+            <button
+              matButton
+              type="button"
+              class="municipios__eliminar"
+              (click)="borrarMunicipio(municipio)"
+            >
+              Eliminar
+            </button>
+          </div>
         </ng-template>
 
         <mlt-tabla

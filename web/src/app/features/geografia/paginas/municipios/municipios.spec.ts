@@ -64,7 +64,8 @@ describe('Municipios del panel de trabajador', () => {
     const pagina = harness.routeNativeElement!;
 
     expect(pagina.querySelector('header.cabecera--portal')).not.toBeNull();
-    expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Municipios');
+    expect(pagina.querySelector('h1')).toBeNull();
+    expect(pagina.querySelector('h2')?.textContent?.trim()).toBe('Municipios del catálogo');
     expect(pagina.querySelector('.cabecera__area')?.textContent?.trim()).toBe(
       'Panel del trabajador',
     );
