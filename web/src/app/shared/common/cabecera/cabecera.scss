@@ -21,11 +21,36 @@
   }
 }
 
+// Variante de portal (áreas autenticadas, cliente o trabajador): barra en azul
+// profundo con tinta blanca (ADR-09). El nombre no menciona al cliente para
+// reutilizar la variante en el panel del trabajador
+// La tinta blanca hereda a toolbar, botones, hamburguesa y líneas sin tocar la pública
+.cabecera--portal {
+  --cabecera-tinta: var(--mlt-sys-color-blanco-9);
+  --cabecera-linea: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 22%, transparent);
+
+  background: var(--mlt-sys-color-azul-2);
+  box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 30%);
+}
+
 .cabecera__fila {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: var(--mlt-sys-margin-4);
+}
+
+.cabecera--portal .cabecera__fila {
+  // En anchos estrechos todo queda a los lados; la zona derecha se agrupa
+  justify-content: flex-start;
+  gap: 0.75rem;
+}
+
+.cabecera__lateral {
+  display: flex;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
+  margin-left: auto;
 }
 
 .cabecera__logo {
@@ -46,12 +71,18 @@
   }
 }
 
+// El isotipo cuadrado identifica la marca sin pesar: el horizontal es para la web pública
+.cabecera--portal .cabecera__logo img {
+  width: 48px;
+  height: 48px;
+}
+
 .cabecera__acciones {
   display: none;
   align-items: center;
   gap: var(--mlt-sys-margin-3);
 
-  // Botones con la tinta de la marca sobre fondo claro
+  // Botones con la tinta de la marca sobre su fondo
   --mat-button-text-label-text-color: var(--cabecera-tinta);
   --mat-button-text-state-layer-color: var(--cabecera-tinta);
   --mat-button-outlined-label-text-color: var(--cabecera-tinta);
@@ -60,6 +91,88 @@
   --mat-button-filled-container-color: var(--cabecera-tinta);
   --mat-button-filled-label-text-color: var(--mlt-sys-color-blanco-9);
   --mat-button-filled-state-layer-color: var(--mlt-sys-color-blanco-9);
+}
+
+.cabecera__acciones--portal {
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+
+// Marca y etiqueta de área del portal
+.cabecera__marca {
+  display: flex;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
+  min-width: 0;
+}
+
+.cabecera__area {
+  display: none;
+  padding-left: var(--mlt-sys-margin-3);
+  border-left: 1px solid var(--cabecera-linea);
+  color: var(--mlt-sys-color-gris-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cabecera--portal .cabecera__area {
+  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
+}
+
+// Zona de usuario: el icono clásico de persona abre el desplegable de cuenta
+// Sin nombre en la barra; los datos del desplegable y el accesible del icono los aportan
+.cabecera__usuario {
+  display: none;
+  align-items: center;
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.cabecera__usuario-icono {
+  display: block;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+}
+
+// El recorte circular evita el fondo blanco del PNG sobre la barra oscura
+
+.cabecera__usuario:hover .cabecera__usuario-icono,
+.cabecera__usuario:focus-visible .cabecera__usuario-icono {
+  box-shadow: 0 0 0 2px var(--cabecera-linea);
+}
+
+// El menú vive en el overlay de la CDK, fuera de la cabecera: color literal
+.cabecera__nombre-menu {
+  display: block;
+  padding: 0.75rem 1rem;
+  color: var(--mlt-sys-color-gris-2);
+  border-top: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
+}
+
+.cabecera__usuario-datos {
+  display: block;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
+}
+
+.cabecera__usuario-nombre {
+  display: block;
+  color: var(--mlt-sys-color-azul-1);
+  font-weight: 600;
+}
+
+.cabecera__usuario-correo {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--mlt-sys-color-gris-2);
+  font-size: 0.875rem;
 }
 
 .cabecera__separador {
@@ -98,5 +211,57 @@
 
   .cabecera__menu {
     display: none;
+  }
+
+  .cabecera__usuario {
+    display: inline-flex;
+  }
+}
+
+@media (min-width: 85rem) {
+  .cabecera__acciones--portal {
+    display: flex;
+  }
+
+  .cabecera--portal .cabecera__menu {
+    display: none;
+  }
+
+  // Tres zonas centradas: marca a un lado, navegación al centro, usuario al otro
+  .cabecera--portal .cabecera__fila {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+
+  .cabecera--portal .cabecera__marca {
+    justify-self: start;
+  }
+
+  .cabecera--portal .cabecera__acciones--portal {
+    justify-self: center;
+  }
+
+  .cabecera--portal .cabecera__lateral {
+    justify-self: end;
+    margin-left: 0;
+  }
+}
+
+@media (min-width: 56rem) and (max-width: 84.999rem) {
+  .cabecera .cabecera__acciones--portal {
+    display: none;
+  }
+
+  .cabecera--portal .cabecera__menu {
+    display: inline-flex;
+  }
+}
+
+// La etiqueta de área solo cuando la barra tiene hueco de sobra; con el icono de
+// usuario el presupuesto sobra y no hace falta ensanchar la fila
+@media (min-width: 90rem) {
+  .cabecera__area {
+    display: inline;
   }
 }

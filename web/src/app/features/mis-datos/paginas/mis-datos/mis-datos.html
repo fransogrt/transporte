@@ -1,0 +1,78 @@
+<mlt-cabecera
+  [portal]="true"
+  [nombreUsuario]="nombreCliente"
+  [correoUsuario]="correoCliente"
+  (calcular)="abrirCotizador()"
+  (noDisponible)="mostrarNoDisponible($event, true)"
+/>
+
+<main class="mis-datos">
+  <div class="l-contenido mis-datos__contenido">
+    <h1>Mis datos</h1>
+    <p class="mis-datos__entrada">Consulta y actualiza los datos de tu empresa.</p>
+    @if (avisoNavegacion()) {
+      <p class="mis-datos__aviso mis-datos__aviso--navegacion" role="status">
+        {{ avisoNavegacion() }}
+      </p>
+    }
+
+    <section class="mis-datos__panel" aria-label="Datos del cliente">
+      <div class="mis-datos__cuerpo">
+        <h2>Información de la empresa</h2>
+        <form [formGroup]="formulario" (ngSubmit)="guardar()">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Nombre</mat-label>
+            <input matInput formControlName="nombre" autocomplete="organization" />
+            <mat-error>Indica el nombre de la empresa.</mat-error>
+          </mat-form-field>
+
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>CIF</mat-label>
+            <input matInput formControlName="cif" readonly autocomplete="off" />
+          </mat-form-field>
+
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Email</mat-label>
+            <input matInput type="email" formControlName="email" autocomplete="email" />
+            <mat-error>Indica un email de contacto válido.</mat-error>
+          </mat-form-field>
+
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>Teléfono</mat-label>
+            <input matInput type="tel" formControlName="telefono" autocomplete="tel" />
+            <mat-error>Indica un teléfono de contacto válido.</mat-error>
+          </mat-form-field>
+
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>IBAN</mat-label>
+            <input matInput formControlName="iban" autocomplete="off" />
+            <mat-error
+              >Escribe un IBAN español válido: ES, dos dígitos y veinte más, en grupos de
+              cuatro.</mat-error
+            >
+          </mat-form-field>
+
+          <div class="mis-datos__acciones">
+            <button
+              matButton
+              class="mis-datos__contrasena"
+              type="button"
+              (click)="mostrarNoDisponible('Cambiar la contraseña')"
+            >
+              Cambiar la contraseña
+            </button>
+            <div class="mis-datos__acciones-principales">
+              <button matButton="outlined" type="button" (click)="cancelar()">Cancelar</button>
+              <button matButton="filled" type="submit">Guardar cambios</button>
+            </div>
+          </div>
+        </form>
+
+        @if (aviso()) {
+          <p class="mis-datos__aviso" role="status">{{ aviso() }}</p>
+        }
+      </div>
+    </section>
+  </div>
+</main>
+<mlt-footer />

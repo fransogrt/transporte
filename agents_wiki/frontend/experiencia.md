@@ -16,6 +16,8 @@ El cálculo es público. La contratación y las direcciones del pedido se muestr
 
 La portada prioriza el seguimiento por número de expedición y reúne los tres accesos públicos: alta de cliente, portal del cliente y acceso de trabajadores. El cálculo se ofrece desde la cabecera y desde un segundo bloque de la portada, que abre el aviso del cotizador mientras no exista el servicio (ADR-04 de [Decisiones de frontend](ADR.md)). Cliente y trabajador comparten una misma página de acceso, con el perfil elegido y los identificadores correspondientes (ADR-05).
 
+La vista `/mis-datos` abre el portal de cliente: barra oscura propia con navegación y el icono de usuario, que abre el desplegable de cuenta con los datos de la empresa, el acceso a «Mis datos» y «Salir» (ADR-09 y ADR-10 de [Decisiones de frontend](ADR.md)) sobre un canvas claro, con el formulario de nombre, CIF de solo lectura, contacto (email y teléfono) y cuenta de cobro, y la acción discreta de cambiar la contraseña. Mientras no existan sesión ni API de perfil, muestra datos ficticios de ejemplo: «Guardar», «Salir» y «Cambiar la contraseña» no simulan operaciones reales y avisan de que no hay servicio. «Cancelar» restaura los valores de ejemplo. La cabecera pública se mantiene en las demás páginas (ADR-08 de [Decisiones de frontend](ADR.md)). Véanse `web/src/app/features/mis-datos/paginas/mis-datos/mis-datos.ts` y `web/src/app/shared/common/cabecera/cabecera.html`.
+
 ## Interacción
 
 Las pantallas de gestión siguen el patrón de listado y detalle. La interfaz presenta las acciones permitidas por el rol y el estado, y el servidor valida cada operación. Las confirmaciones breves siguen el [patrón de diálogos](dialogos.md).

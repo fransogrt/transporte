@@ -1,28 +1,73 @@
-<header class="cabecera">
+<header class="cabecera" [class.cabecera--portal]="portal()">
   <mat-toolbar>
     <div class="l-contenido cabecera__fila">
-      <a class="cabecera__logo" routerLink="/">
-        <img
-          src="identidad/logo-horizontal.png"
-          width="1415"
-          height="283"
-          alt="Transportes Levante"
-        />
-      </a>
+      @if (portal()) {
+        <div class="cabecera__marca">
+          <a class="cabecera__logo" routerLink="/">
+            <img
+              src="identidad/isotipo-tl-blanco.png"
+              width="192"
+              height="192"
+              alt="Transportes Levante"
+            />
+          </a>
+          <span class="cabecera__area">Portal del cliente</span>
+        </div>
 
-      <nav class="cabecera__acciones" aria-label="Navegación principal">
-        <button matButton type="button" (click)="calcular.emit()">Calcular</button>
-        <button matButton type="button" routerLink="/seguimiento">Seguimiento</button>
-        <span class="cabecera__separador" aria-hidden="true"></span>
-        <button matButton="outlined" type="button" routerLink="/acceso">Entrar</button>
-        <button matButton="filled" type="button" routerLink="/registro">Registrarse</button>
-      </nav>
+        <nav
+          class="cabecera__acciones cabecera__acciones--portal"
+          aria-label="Navegación del portal"
+        >
+          <button matButton type="button" (click)="calcular.emit()">Calcular</button>
+          <a matButton routerLink="/seguimiento">Seguimiento</a>
+          <button matButton type="button" (click)="noDisponible.emit('Pedidos')">Pedidos</button>
+          <button matButton type="button" (click)="noDisponible.emit('Expediciones')">
+            Expediciones
+          </button>
+          <button matButton type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
+        </nav>
+
+        <div class="cabecera__lateral">
+          <button
+            class="cabecera__usuario"
+            type="button"
+            [matMenuTriggerFor]="menuUsuario"
+            [title]="etiquetaCuenta()"
+            [attr.aria-label]="etiquetaCuenta()"
+          >
+            <img
+              class="cabecera__usuario-icono"
+              src="identidad/usuario-por-defecto.png"
+              width="96"
+              height="96"
+              alt=""
+            />
+          </button>
+        </div>
+      } @else {
+        <a class="cabecera__logo" routerLink="/">
+          <img
+            src="identidad/logo-horizontal.png"
+            width="1415"
+            height="283"
+            alt="Transportes Levante"
+          />
+        </a>
+
+        <nav class="cabecera__acciones" aria-label="Navegación principal">
+          <button matButton type="button" (click)="calcular.emit()">Calcular</button>
+          <button matButton type="button" routerLink="/seguimiento">Seguimiento</button>
+          <span class="cabecera__separador" aria-hidden="true"></span>
+          <button matButton="outlined" type="button" routerLink="/acceso">Entrar</button>
+          <button matButton="filled" type="button" routerLink="/registro">Registrarse</button>
+        </nav>
+      }
 
       <button
         matIconButton
         class="cabecera__menu"
         type="button"
-        aria-label="Abrir el menú"
+        [attr.aria-label]="portal() ? 'Abrir el menú del portal' : 'Abrir el menú'"
         [matMenuTriggerFor]="menu"
       >
         <mat-icon>menu</mat-icon>
@@ -34,6 +79,27 @@
 <mat-menu #menu="matMenu">
   <button mat-menu-item type="button" (click)="calcular.emit()">Calcular</button>
   <button mat-menu-item type="button" routerLink="/seguimiento">Seguimiento</button>
-  <button mat-menu-item type="button" routerLink="/acceso">Entrar</button>
-  <button mat-menu-item type="button" routerLink="/registro">Registrarse</button>
+  @if (portal()) {
+    <button mat-menu-item type="button" (click)="noDisponible.emit('Pedidos')">Pedidos</button>
+    <button mat-menu-item type="button" (click)="noDisponible.emit('Expediciones')">
+      Expediciones
+    </button>
+    <button mat-menu-item type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
+    <button mat-menu-item type="button" (click)="noDisponible.emit('Salir')">Salir</button>
+    <span class="cabecera__nombre-menu">{{ nombreUsuario() }}</span>
+  } @else {
+    <button mat-menu-item type="button" routerLink="/acceso">Entrar</button>
+    <button mat-menu-item type="button" routerLink="/registro">Registrarse</button>
+  }
+</mat-menu>
+
+<mat-menu #menuUsuario="matMenu">
+  <div class="cabecera__usuario-datos">
+    <span class="cabecera__usuario-nombre">{{ nombreUsuario() }}</span>
+    @if (correoUsuario()) {
+      <span class="cabecera__usuario-correo">{{ correoUsuario() }}</span>
+    }
+  </div>
+  <button mat-menu-item type="button" routerLink="/mis-datos">Mis datos</button>
+  <button mat-menu-item type="button" (click)="noDisponible.emit('Salir')">Salir</button>
 </mat-menu>
