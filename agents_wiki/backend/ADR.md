@@ -51,6 +51,13 @@ Un código inválido produce 400, una provincia inexistente 404 y una provincia
 existente sin municipios un array vacío. Se mantiene la autenticación y no se
 implementa el consumidor Angular ni se garantiza la vigencia posterior de la lista.
 
+## ADR-06 · Agrupar el servicio, la excepción y los DTO del catálogo dentro del dominio
+
+**Contexto:** La coordinación del catálogo y sus datos de respuesta necesitan una ubicación coherente dentro de los detalles internos del módulo.
+**Decisión:** Situar `CatalogService` en `internal/domain/service/`, `CatalogException` en `internal/domain/exception/` y los records de respuesta en `internal/domain/dto/`, uno por archivo. Los módulos no reservan una carpeta `application`. El paquete público `dto/` sigue reservado al intercambio entre módulos. Estructura acordada con el usuario.
+**Alternativas descartadas:** Una capa `application` separada para estas clases y un contenedor común de records; se prefiere agruparlas por responsabilidad dentro de `domain`.
+**Consecuencias:** Los tipos de respuesta siguen siendo internos. El servicio conserva las transacciones de Spring y su acceso al repositorio; esta organización no impone independencia del dominio respecto a Spring o persistencia ni cambia el contrato HTTP.
+
 ## Fuentes
 
 - Acuerdos explícitos del usuario durante la incorporación de conocimientos de la bóveda.

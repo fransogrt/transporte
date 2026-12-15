@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Set;
 
-import es.transporteslevante.modules.logistics.internal.application.CatalogException;
+import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
 import es.transporteslevante.modules.logistics.internal.domain.IneCode;
 import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
 import es.transporteslevante.modules.logistics.internal.domain.LogisticZone;

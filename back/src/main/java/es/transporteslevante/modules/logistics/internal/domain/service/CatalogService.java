@@ -1,15 +1,16 @@
-package es.transporteslevante.modules.logistics.internal.application;
+package es.transporteslevante.modules.logistics.internal.domain.service;
 
 import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.CommunityResponse;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.LogisticZoneResponse;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityPage;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityResponse;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.ProvinceResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.LogisticZoneResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityPage;
+import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
+import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
 import es.transporteslevante.modules.logistics.internal.domain.AutonomousCommunity;
 import es.transporteslevante.modules.logistics.internal.domain.IneCode.CommunityCode;
 import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
