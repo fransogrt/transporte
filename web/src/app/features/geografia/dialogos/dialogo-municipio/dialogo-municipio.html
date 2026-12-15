@@ -1,0 +1,42 @@
+<mlt-dialogo [titulo]="data.titulo">
+  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Código INE</mat-label>
+      <input
+        matInput
+        formControlName="codigo"
+        inputmode="numeric"
+        autocomplete="off"
+        [readonly]="editando"
+      />
+      @if (formulario.controls.codigo.hasError('required')) {
+        <mat-error>Indica el código INE del municipio.</mat-error>
+      } @else if (formulario.controls.codigo.hasError('pattern')) {
+        <mat-error>El código INE son cinco dígitos; los ceros iniciales cuentan.</mat-error>
+      } @else if (formulario.controls.codigo.hasError('unico')) {
+        <mat-error>Ya hay un municipio con ese código INE en los datos de ejemplo.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Nombre</mat-label>
+      <input matInput formControlName="nombre" autocomplete="off" />
+      <mat-error>Indica el nombre del municipio.</mat-error>
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Provincia</mat-label>
+      <mat-select formControlName="provincia">
+        @for (provincia of data.provincias; track provincia.code) {
+          <mat-option [value]="provincia.code">{{ provincia.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Elige la provincia del municipio.</mat-error>
+    </mat-form-field>
+
+    <div class="dialogo-municipio__acciones">
+      <button matButton="outlined" type="button" mat-dialog-close>Cancelar</button>
+      <button matButton="filled" type="submit">Guardar</button>
+    </div>
+  </form>
+</mlt-dialogo>

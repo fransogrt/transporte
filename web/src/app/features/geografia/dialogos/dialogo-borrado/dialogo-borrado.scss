@@ -1,0 +1,22 @@
+.dialogo-borrado__pregunta {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.dialogo-borrado__detalle {
+  margin: var(--mlt-sys-margin-3) 0 0;
+  color: var(--mlt-sys-color-gris-2);
+  font-size: var(--mlt-sys-font-size-2);
+  line-height: 1.55;
+}
+
+.dialogo-borrado__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mlt-sys-margin-3);
+  margin-top: var(--mlt-sys-margin-4);
+}
+
+.dialogo-borrado__acciones button {
+  min-height: 3rem;
+}

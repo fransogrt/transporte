@@ -1,5 +1,5 @@
 ---
-description: Decisiones vigentes sobre Angular, la estructura docente, los diálogos y las dos variantes de color.
+description: Decisiones vigentes sobre Angular, la estructura docente, los diálogos, la cabecera de portal y las dos variantes de color.
 ---
 
 # Decisiones de frontend
@@ -73,3 +73,17 @@ description: Decisiones vigentes sobre Angular, la estructura docente, los diál
 **Decisión:** Quitar el botón «Salir» de la barra: el icono de perfil pasa a ser el disparador de un desplegable de cuenta (`mat-menu`) que muestra los datos de la empresa (nombre y correo, este último llega por el nuevo input opcional `correoUsuario`), un acceso a «Mis datos» y la opción «Salir». Mientras no exista sesión, «Salir» avisa de que no es posible cerrarla (ADR-08).
 **Alternativas descartadas:** Mantener el icono como enlace directo a «Mis datos» junto a un botón de salida, que era el reparto a sustituir; y mostrar el nombre de la empresa en la barra, que ensancha la zona de usuario y contradice el reparto en tres zonas de ADR-09.
 **Consecuencias:** El desplegable vive en el overlay de la CDK, fuera de la barra, así que no hereda la tinta de la variante oscura y define sus colores literales, como el menú compacto. El acceso a «Mis datos» queda dentro del desplegable en vez del icono, y el menú compacto conserva la salida para móvil y tablet, donde el icono no se muestra.
+
+## ADR-11 · La cabecera de portal parametriza el área con sus secciones
+
+**Contexto:** La variante de portal tenía incrustados la etiqueta «Portal del cliente» y la navegación del cliente (Calcular, Seguimiento, Pedidos, Expediciones, Carrito). El ADR-09 la nombró sin referencias al cliente para que la zona de trabajadores la reciclara, y la primera pantalla del panel del trabajador (`/geografia/municipios`) necesita su propia barra.
+**Decisión:** La cabecera recibe la entrada `area` (`cliente` o `trabajador`, con `cliente` por defecto) que fija la etiqueta del área («Portal del cliente» o «Panel del trabajador»), la lista de secciones de la barra y del menú compacto, y el desplegable de cuenta: solo el área de cliente enlaza a «Mis datos» (ADR-10). Las secciones declaran su destino: navegan por router cuando tienen pantalla, como Geografía a `/geografia/municipios`, o emiten `noDisponible` mientras no la tengan. El panel del trabajador no ofrece «Calcular» ni «Seguimiento»: son accesos de la web pública y del portal del cliente.
+**Alternativas descartadas:** Una cabecera propia del trabajador, que duplicaría la variante oscura y sus estilos; una entrada booleana `trabajador`, que encadena banderas en cuanto exista una tercera área; y reutilizar las secciones del cliente en el trabajador, que anunciarían pantallas del portal equivocado.
+**Consecuencias:** Cada pantalla nueva del panel añade su sección a la lista de `cabecera.ts` sin tocar más; el DOM del área de cliente no cambia y sus pruebas siguen fijándolo. Las secciones sin pantalla muestran el aviso de la página anfitriona (`noDisponible`).
+
+## ADR-12 · El CRUD de municipios opera en memoria sobre datos de ejemplo
+
+**Contexto:** La pantalla de municipios es la primera del panel del trabajador, pero ni la API de mantenimiento municipal ni la autenticación existen; se necesita construir y revisar la interfaz sin fingir operaciones contra el servidor, como ya fija ADR-08 para la cuenta de cliente.
+**Decisión:** La página mantiene una copia editable en memoria de un recorte real del catálogo peninsular (provincias y municipios de `V002__load_peninsular_catalog.sql` del backend, con sus `capitalCode` y `zoneCenterCode`). El alta, la edición y el borrado modifican solo esa copia y un aviso declara tras cada operación que solo cambian los datos de ejemplo y que nada se guarda ni se borra en el servidor. La regla del dominio que impide borrar una capital o un centro de zona se evalúa sobre esas asignaciones de las provincias de ejemplo.
+**Alternativas descartadas:** Conservar los cambios en `localStorage`, que aparentaría persistencia real sin existir; bloquear las operaciones hasta que exista el backend, que impediría revisar la interfaz solicitada; y usar municipios inventados, que perdería la fidelidad con el catálogo, sus ceros iniciales y la demostración de la regla de borrado.
+**Consecuencias:** Al conectar la API de mantenimiento, el estado en memoria se sustituye por el servicio del catálogo y los avisos por los estados de guardado y error; los diálogos y la regla de borrado se conservan tal cual.

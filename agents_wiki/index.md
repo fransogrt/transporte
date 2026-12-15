@@ -24,7 +24,7 @@ producto parte de la especificación unificada conservada en `fuentes/`.
 
 ## Frontend
 
-- [Decisiones de frontend](frontend/ADR.md) — Decisiones vigentes sobre Angular, la estructura docente, los diálogos y las dos variantes de color.
+- [Decisiones de frontend](frontend/ADR.md) — Decisiones vigentes sobre Angular, la estructura docente, los diálogos, la cabecera de portal y las dos variantes de color.
 - [Arquitectura del frontend](frontend/arquitectura.md) — Estructura obligatoria de carpetas, dependencias, rutas y estilos de la aplicación Angular.
 - [Diálogos](frontend/dialogos.md) — Ubicación, apertura, resultados y accesibilidad de los diálogos de Angular Material.
 - [Datos y estado del frontend](frontend/datos-y-estado.md) — Consumo de la API REST, estado de interfaz, almacenamiento local y uso de JavaScript moderno.

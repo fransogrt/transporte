@@ -1,0 +1,90 @@
+<mlt-cabecera
+  [portal]="true"
+  area="trabajador"
+  [nombreUsuario]="nombreTrabajador"
+  [correoUsuario]="correoTrabajador"
+  (noDisponible)="mostrarNoDisponible($event, true)"
+/>
+
+<main class="municipios">
+  <div class="l-contenido municipios__contenido">
+    <h1>Municipios</h1>
+    <p class="municipios__entrada">
+      Consulta, crea, edita y borra los municipios del catálogo territorial.
+    </p>
+    @if (avisoNavegacion()) {
+      <p class="municipios__aviso municipios__aviso--navegacion" role="status">
+        {{ avisoNavegacion() }}
+      </p>
+    }
+
+    <section class="municipios__panel" aria-label="Municipios del catálogo">
+      <div class="municipios__cuerpo">
+        <h2>Municipios del catálogo</h2>
+
+        <div class="municipios__filtros">
+          <mat-form-field class="municipios__filtro-provincia" subscriptSizing="dynamic">
+            <mat-label>Provincia</mat-label>
+            <mat-select
+              [value]="provinciaFiltro()"
+              (selectionChange)="provinciaFiltro.set($event.value)"
+            >
+              <mat-option value="">Todas</mat-option>
+              @for (provincia of provincias; track provincia.code) {
+                <mat-option [value]="provincia.code">{{ provincia.name }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field class="municipios__busqueda" subscriptSizing="dynamic">
+            <mat-label>Buscar por nombre</mat-label>
+            <input matInput type="search" [value]="busqueda()" (input)="alBuscar($event)" />
+          </mat-form-field>
+
+          <button matButton="filled" type="button" (click)="nuevoMunicipio()">
+            Nuevo municipio
+          </button>
+        </div>
+
+        @if (filtrados().length > 0) {
+          <div class="municipios__tabla" tabindex="0" role="region" aria-label="Listado de municipios">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Código INE</th>
+                  <th scope="col">Nombre</th>
+                  <th scope="col">Provincia</th>
+                  <th scope="col">Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (municipio of filtrados(); track municipio.code) {
+                  <tr>
+                    <td class="municipios__codigo">{{ municipio.code }}</td>
+                    <td>{{ municipio.name }}</td>
+                    <td>{{ provinciaDe(municipio.provinceCode) }}</td>
+                    <td class="municipios__acciones-fila">
+                      <button matButton type="button" (click)="editarMunicipio(municipio)">
+                        Editar
+                      </button>
+                      <button matButton type="button" (click)="borrarMunicipio(municipio)">
+                        Eliminar
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="municipios__vacio">No hay municipios que coincidan con el filtro.</p>
+        }
+
+        @if (aviso()) {
+          <p class="municipios__aviso" role="status">{{ aviso() }}</p>
+        }
+      </div>
+    </section>
+  </div>
+</main>
+<mlt-footer />

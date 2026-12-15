@@ -1,0 +1,15 @@
+.dialogo-municipio form {
+  display: grid;
+  gap: var(--mlt-sys-margin-4);
+}
+
+.dialogo-municipio__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mlt-sys-margin-3);
+  margin-top: var(--mlt-sys-margin-3);
+}
+
+.dialogo-municipio__acciones button {
+  min-height: 3rem;
+}

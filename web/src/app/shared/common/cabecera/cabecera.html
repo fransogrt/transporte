@@ -11,20 +11,22 @@
               alt="Transportes Levante"
             />
           </a>
-          <span class="cabecera__area">Portal del cliente</span>
+          <span class="cabecera__area">{{ etiquetaArea() }}</span>
         </div>
 
         <nav
           class="cabecera__acciones cabecera__acciones--portal"
           aria-label="Navegación del portal"
         >
-          <button matButton type="button" (click)="calcular.emit()">Calcular</button>
-          <a matButton routerLink="/seguimiento">Seguimiento</a>
-          <button matButton type="button" (click)="noDisponible.emit('Pedidos')">Pedidos</button>
-          <button matButton type="button" (click)="noDisponible.emit('Expediciones')">
-            Expediciones
-          </button>
-          <button matButton type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
+          @for (seccion of secciones(); track seccion.etiqueta) {
+            @if (seccion.ruta) {
+              <a matButton [routerLink]="seccion.ruta">{{ seccion.etiqueta }}</a>
+            } @else {
+              <button matButton type="button" (click)="abrirSeccion(seccion)">
+                {{ seccion.etiqueta }}
+              </button>
+            }
+          }
         </nav>
 
         <div class="cabecera__lateral">
@@ -77,17 +79,23 @@
 </header>
 
 <mat-menu #menu="matMenu">
-  <button mat-menu-item type="button" (click)="calcular.emit()">Calcular</button>
-  <button mat-menu-item type="button" routerLink="/seguimiento">Seguimiento</button>
   @if (portal()) {
-    <button mat-menu-item type="button" (click)="noDisponible.emit('Pedidos')">Pedidos</button>
-    <button mat-menu-item type="button" (click)="noDisponible.emit('Expediciones')">
-      Expediciones
-    </button>
-    <button mat-menu-item type="button" (click)="noDisponible.emit('Carrito')">Carrito</button>
+    @for (seccion of secciones(); track seccion.etiqueta) {
+      @if (seccion.ruta) {
+        <button mat-menu-item type="button" [routerLink]="seccion.ruta">
+          {{ seccion.etiqueta }}
+        </button>
+      } @else {
+        <button mat-menu-item type="button" (click)="abrirSeccion(seccion)">
+          {{ seccion.etiqueta }}
+        </button>
+      }
+    }
     <button mat-menu-item type="button" (click)="noDisponible.emit('Salir')">Salir</button>
     <span class="cabecera__nombre-menu">{{ nombreUsuario() }}</span>
   } @else {
+    <button mat-menu-item type="button" (click)="calcular.emit()">Calcular</button>
+    <button mat-menu-item type="button" routerLink="/seguimiento">Seguimiento</button>
     <button mat-menu-item type="button" routerLink="/acceso">Entrar</button>
     <button mat-menu-item type="button" routerLink="/registro">Registrarse</button>
   }
@@ -100,6 +108,8 @@
       <span class="cabecera__usuario-correo">{{ correoUsuario() }}</span>
     }
   </div>
-  <button mat-menu-item type="button" routerLink="/mis-datos">Mis datos</button>
+  @if (esCliente()) {
+    <button mat-menu-item type="button" routerLink="/mis-datos">Mis datos</button>
+  }
   <button mat-menu-item type="button" (click)="noDisponible.emit('Salir')">Salir</button>
 </mat-menu>
