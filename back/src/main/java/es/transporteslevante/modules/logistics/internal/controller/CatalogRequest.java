@@ -5,10 +5,10 @@ import java.util.Map;
 import java.util.Set;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
-import es.transporteslevante.modules.logistics.internal.domain.IneCode;
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
-import es.transporteslevante.modules.logistics.internal.domain.LogisticZone;
-import es.transporteslevante.modules.logistics.internal.domain.TerritorialName;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.LogisticZone;
+import es.transporteslevante.modules.logistics.internal.domain.model.TerritorialName;
 
 final class CatalogRequest {
 

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
-import es.transporteslevante.modules.logistics.internal.domain.InvalidTerritory;
+import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
 
 @RestControllerAdvice(assignableTypes = CatalogController.class)
 public class CatalogErrorHandler {

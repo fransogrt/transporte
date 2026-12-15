@@ -1,10 +1,11 @@
-package es.transporteslevante.modules.logistics.internal.domain;
+package es.transporteslevante.modules.logistics.internal.domain.model;
 
 import org.junit.jupiter.api.Test;
 
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.CommunityCode;
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.CommunityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
