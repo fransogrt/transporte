@@ -36,27 +36,44 @@
   line-height: 1.6;
 }
 
-// Tarjeta plana: el blanco flota sobre el canvas con una sombra suave, sin borde duro (ADR-09)
+// Tarjeta contenida: esquinas y sombra discretas para una pantalla de gestión
 .municipios__panel {
   position: relative;
   box-sizing: border-box;
   width: 100%;
   margin-top: var(--mlt-sys-margin-6);
-  border-radius: var(--mlt-sys-border-radius-3);
+  border-radius: var(--mlt-sys-border-radius-2);
   background: var(--mlt-sys-color-blanco-9);
-  box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--mlt-sys-color-azul-1) 7%, transparent);
+  box-shadow: 0 0.375rem 1.25rem color-mix(in srgb, var(--mlt-sys-color-azul-1) 6%, transparent);
 }
 
 .municipios__cuerpo {
-  padding: clamp(1.5rem, 4vw, 2.5rem);
+  padding: clamp(1.25rem, 3vw, 2rem);
 }
 
-.municipios__cuerpo h2 {
-  margin: 0 0 var(--mlt-sys-margin-4);
+.municipios__cabecera-panel {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--mlt-sys-margin-3);
+  margin-bottom: var(--mlt-sys-margin-4);
+}
+
+.municipios__cabecera-panel h2 {
+  margin: 0;
   color: var(--mlt-sys-color-azul-1);
-  font-size: 1rem;
+  font-size: var(--mlt-sys-font-size-5);
   font-weight: var(--mlt-sys-font-weight-bold);
   letter-spacing: 0.01em;
+}
+
+// Recuento discreto a la derecha del título, como lectura rápida del listado
+.municipios__recuento {
+  margin: 0;
+  color: var(--mlt-sys-color-gris-2);
+  font-size: var(--mlt-sys-font-size-2);
+  font-variant-numeric: tabular-nums;
 }
 
 .municipios__filtros {
@@ -66,6 +83,8 @@
   flex-wrap: wrap;
   gap: var(--mlt-sys-margin-3);
   margin-bottom: var(--mlt-sys-margin-4);
+  padding-bottom: var(--mlt-sys-margin-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 10%, transparent);
 }
 
 .municipios__filtro-provincia {
@@ -78,55 +97,10 @@
   min-width: 12rem;
 }
 
-// El código se presenta como el catálogo lo conserva: texto monoespaciado con ceros
-.municipios__tabla {
-  overflow-x: auto;
-
-  &:focus-visible {
-    outline: 2px solid var(--mlt-sys-color-azul-1);
-    outline-offset: 2px;
-    border-radius: var(--mlt-sys-border-radius-2);
-  }
-}
-
-.municipios table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--mlt-sys-font-size-2);
-}
-
-.municipios th,
-.municipios td {
-  padding: var(--mlt-sys-margin-3);
-  border-bottom: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
-  text-align: left;
-  vertical-align: top;
-}
-
-.municipios th {
-  color: var(--mlt-sys-color-gris-2);
-  font-weight: var(--mlt-sys-font-weight-bold);
-  white-space: nowrap;
-}
-
-.municipios__codigo {
-  font-family: var(--mlt-sys-font-default);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.municipios__acciones-fila {
-  white-space: nowrap;
-
-  button + button {
-    margin-left: var(--mlt-sys-margin-3);
-  }
-}
-
-.municipios__vacio {
-  margin: var(--mlt-sys-margin-4) 0;
-  color: var(--mlt-sys-color-gris-2);
-  line-height: 1.6;
+// Las acciones de fila son secundarias: tinta gris, sin competir con el listado
+.municipios__eliminar {
+  --mat-button-text-label-text-color: var(--mlt-sys-color-gris-2);
+  --mat-button-text-state-layer-color: var(--mlt-sys-color-gris-2);
 }
 
 .municipios__aviso {

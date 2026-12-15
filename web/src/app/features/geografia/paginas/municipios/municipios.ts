@@ -7,6 +7,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { Municipio } from '../../../../api/catalog/catalog.model';
 import { Cabecera } from '../../../../shared/common/cabecera/cabecera';
 import { Footer } from '../../../../shared/common/footer/footer';
+import { Tabla, ColumnaTabla } from '../../../../shared/ui/componentes/tabla/tabla';
 import { DialogoBorradoService } from '../../dialogos/dialogo-borrado/dialogo-borrado-service';
 import { DialogoMunicipioService } from '../../dialogos/dialogo-municipio/dialogo-municipio-service';
 import { MUNICIPIOS_EJEMPLO, PROVINCIAS_EJEMPLO } from './datos-ejemplo';
@@ -24,7 +25,17 @@ function normalizar(texto: string): string {
 }
 
 @Component({
-  imports: [Cabecera, Footer, MatButton, MatFormField, MatInput, MatLabel, MatOption, MatSelect],
+  imports: [
+    Cabecera,
+    Footer,
+    MatButton,
+    MatFormField,
+    MatInput,
+    MatLabel,
+    MatOption,
+    MatSelect,
+    Tabla,
+  ],
   templateUrl: './municipios.html',
   styleUrl: './municipios.scss',
 })
@@ -54,6 +65,18 @@ export class Municipios {
         (consulta === '' || normalizar(municipio.name).includes(consulta)),
     );
   });
+
+  /** Tamaño completo del catálogo, para el recuento junto al listado. */
+  protected readonly totalMunicipios = computed(() => this.catalogo().length);
+
+  /** Columnas del listado; las acciones van aparte, como plantilla de la vista. */
+  protected readonly columnas: readonly ColumnaTabla<Municipio>[] = [
+    { titulo: 'Código INE', valor: (municipio) => municipio.code, clase: 'c-tabla__codigo' },
+    { titulo: 'Nombre', valor: (municipio) => municipio.name },
+    { titulo: 'Provincia', valor: (municipio) => this.provinciaDe(municipio.provinceCode) },
+  ];
+
+  protected readonly porCodigo = (municipio: Municipio) => municipio.code;
 
   protected provinciaDe(codigo: string): string {
     return PROVINCIAS_EJEMPLO.find((provincia) => provincia.code === codigo)?.name ?? codigo;

@@ -13,7 +13,7 @@ import { MUNICIPIOS_EJEMPLO } from './datos-ejemplo';
 /** La fila del listado cuyo código INE es el dado: el nombre puede repetirse en otra columna. */
 function filaPorCodigo(pagina: Element, codigo: string): HTMLTableRowElement {
   return [...pagina.querySelectorAll<HTMLTableRowElement>('tbody tr')].find(
-    (fila) => fila.querySelector('.municipios__codigo')?.textContent?.trim() === codigo,
+    (fila) => fila.querySelector('.c-tabla__codigo')?.textContent?.trim() === codigo,
   )!;
 }
 
@@ -81,9 +81,12 @@ describe('Municipios del panel de trabajador', () => {
     const filas = [...pagina.querySelectorAll('tbody tr')];
     expect(filas.length).toBe(MUNICIPIOS_EJEMPLO.length);
     const primera = filas[0]!;
-    expect(primera.querySelector('.municipios__codigo')?.textContent?.trim()).toBe('09001');
+    expect(primera.querySelector('.c-tabla__codigo')?.textContent?.trim()).toBe('09001');
     expect(primera.textContent).toContain('Abajas');
     expect(pagina.textContent).toContain('Valencia/València');
+    expect(pagina.querySelector('.municipios__recuento')?.textContent?.trim()).toBe(
+      `${MUNICIPIOS_EJEMPLO.length} municipios`,
+    );
   });
 
   it('incluye las secciones del trabajador y la salida en los menús', async () => {
@@ -127,6 +130,9 @@ describe('Municipios del panel de trabajador', () => {
     await provincia.clickOptions({ text: 'Valencia/València' });
     await harness.fixture.whenStable();
     expect(pagina.querySelectorAll('tbody tr').length).toBe(4);
+    expect(pagina.querySelector('.municipios__recuento')?.textContent?.trim()).toBe(
+      `4 de ${MUNICIPIOS_EJEMPLO.length} municipios`,
+    );
 
     const busqueda = pagina.querySelector<HTMLInputElement>('input[type="search"]')!;
     busqueda.value = 'gan';
@@ -134,7 +140,7 @@ describe('Municipios del panel de trabajador', () => {
     await harness.fixture.whenStable();
     const filas = [...pagina.querySelectorAll('tbody tr')];
     expect(filas.length).toBe(1);
-    expect(filas[0]?.querySelector('.municipios__codigo')?.textContent?.trim()).toBe('46131');
+    expect(filas[0]?.querySelector('.c-tabla__codigo')?.textContent?.trim()).toBe('46131');
 
     // La búsqueda ignora mayúsculas y tildes: «valencia» encuentra «València»
     busqueda.value = 'valencia';
@@ -145,8 +151,8 @@ describe('Municipios del panel de trabajador', () => {
     busqueda.value = 'inexistente';
     busqueda.dispatchEvent(new Event('input'));
     await harness.fixture.whenStable();
-    expect(pagina.querySelector('tbody')).toBeNull();
-    expect(pagina.querySelector('.municipios__vacio')?.textContent?.trim()).toBe(
+    expect(pagina.querySelectorAll('tbody tr').length).toBe(1);
+    expect(pagina.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe(
       'No hay municipios que coincidan con el filtro.',
     );
   });
@@ -290,6 +296,9 @@ describe('Municipios del panel de trabajador', () => {
     await ciclos();
 
     expect(pagina.querySelector('tbody')?.textContent).not.toContain('Abajas');
+    expect(pagina.querySelector('.municipios__recuento')?.textContent?.trim()).toBe(
+      `${MUNICIPIOS_EJEMPLO.length - 1} municipios`,
+    );
     await expect
       .poll(() => document.querySelector('[role="status"]')?.textContent)
       .toContain('nada se ha borrado en el servidor');

@@ -1,0 +1,45 @@
+<div class="c-tabla" tabindex="0" role="region" [attr.aria-label]="etiqueta()">
+  <table>
+    <thead>
+      <tr>
+        @for (columna of columnas(); track $index) {
+          <th scope="col">{{ columna.titulo }}</th>
+        }
+        @if (plantillaAcciones()) {
+          <th scope="col" class="c-tabla__cabecera-acciones">{{ etiquetaAcciones() }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @if (filas().length === 0) {
+        <tr>
+          <td class="c-tabla__vacio" [attr.colspan]="columnasTotales()">{{ mensajeVacio() }}</td>
+        </tr>
+      }
+      @for (fila of filas(); track rastrear()(fila)) {
+        <tr>
+          @for (columna of columnas(); track $index) {
+            <td [class]="'c-tabla__celda ' + (columna.clase ?? '')">
+              @if (columna.plantilla) {
+                <ng-container
+                  [ngTemplateOutlet]="columna.plantilla"
+                  [ngTemplateOutletContext]="{ $implicit: fila }"
+                />
+              } @else {
+                {{ columna.valor?.(fila) ?? '' }}
+              }
+            </td>
+          }
+          @if (plantillaAcciones()) {
+            <td class="c-tabla__celda c-tabla__acciones">
+              <ng-container
+                [ngTemplateOutlet]="plantillaAcciones()!"
+                [ngTemplateOutletContext]="{ $implicit: fila }"
+              />
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
