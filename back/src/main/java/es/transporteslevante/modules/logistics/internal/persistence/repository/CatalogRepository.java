@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.persistence;
+package es.transporteslevante.modules.logistics.internal.persistence.repository;
 
 import java.sql.Types;
 import java.util.List;

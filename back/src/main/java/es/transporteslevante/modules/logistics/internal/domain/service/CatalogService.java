@@ -17,7 +17,7 @@ import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.Mun
 import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
 import es.transporteslevante.modules.logistics.internal.domain.model.Province;
-import es.transporteslevante.modules.logistics.internal.persistence.CatalogRepository;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.CatalogRepository;
 
 @Service
 @Transactional(readOnly = true)

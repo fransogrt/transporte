@@ -65,6 +65,13 @@ implementa el consumidor Angular ni se garantiza la vigencia posterior de la lis
 **Alternativas descartadas:** Mantener estas responsabilidades juntas en el paquete del controlador; se prefiere distinguir la entrada HTTP del manejo de errores mediante subpaquetes.
 **Consecuencias:** `CatalogRequest` conserva sus métodos de validación y conversión sobre cuerpos `Map`; su ubicación no lo convierte en un DTO con campos. La clase y los métodos utilizados por el controlador son públicos para permitir el acceso entre paquetes, pero siguen siendo internos al módulo. El advice conserva su alcance limitado a `CatalogController`. Los DTO de respuesta permanecen en `domain/dto/` y el paquete público `dto/` sigue reservado al intercambio entre módulos.
 
+## ADR-08 · Ubicar los repositorios en persistence/repository y reservar persistence/dao
+
+**Contexto:** La estructura interna de persistencia necesita distinguir la ubicación del repositorio del espacio reservado para DAO.
+**Decisión:** Situar `CatalogRepository` en `internal/persistence/repository/` y conservar `internal/persistence/dao/` mediante un `.gitkeep`, sin clases ni uso actual. Estructura acordada con el usuario.
+**Alternativas descartadas:** Mantener el repositorio en la raíz de `persistence` o introducir una implementación DAO en esta reorganización; se solicita únicamente ordenar las carpetas y reservar ese espacio.
+**Consecuencias:** El servicio importa el repositorio desde su subpaquete. Las consultas y los mapeos JDBC permanecen en el repositorio; no existe una capa DAO operativa ni cambia el comportamiento de persistencia.
+
 ## Fuentes
 
 - Acuerdos explícitos del usuario durante la incorporación de conocimientos de la bóveda.
