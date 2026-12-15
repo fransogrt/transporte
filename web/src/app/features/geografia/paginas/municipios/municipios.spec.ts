@@ -88,6 +88,9 @@ describe('Municipios del panel de trabajador', () => {
     expect(pagina.querySelector('.panel-trabajador__marca img')?.getAttribute('src')).toBe(
       'identidad/isotipo-tl-blanco.png',
     );
+    expect(pagina.querySelector('.panel-trabajador__area')?.textContent?.trim()).toBe(
+      'Transportes Levante',
+    );
     expect(pagina.querySelector('.panel-trabajador__usuario-nombre')?.textContent?.trim()).toBe(
       'Carmen Sanchis Ferrer',
     );

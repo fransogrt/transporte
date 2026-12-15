@@ -1,9 +1,12 @@
 .footer {
-  // Azul medio de marca: claramente más claro que la barra del portal (azul-2)
+  // Azul medio de marca por defecto: claramente más claro que la barra del
+  // portal (azul-2). El marco del panel del trabajador lo sobrepone al mismo
+  // azul de su barra lateral mediante --footer-fondo
+  --footer-fondo: color-mix(in srgb, var(--mlt-sys-color-azul-1) 80%, var(--mlt-sys-color-blanco-9));
   --footer-tinta: var(--mlt-sys-color-blanco-9);
   --footer-linea: color-mix(in srgb, var(--footer-tinta) 20%, transparent);
 
-  background: color-mix(in srgb, var(--mlt-sys-color-azul-1) 80%, var(--mlt-sys-color-blanco-9));
+  background: var(--footer-fondo);
   border-top: 1px solid var(--footer-linea);
 }
 
