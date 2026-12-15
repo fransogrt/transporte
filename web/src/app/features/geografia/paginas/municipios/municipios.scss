@@ -84,11 +84,11 @@
   margin-left: auto;
 }
 
-// Acciones de fila apiladas y alineadas a la derecha
+// Acciones de fila en línea, alineadas con el título «Acciones» de su columna
 .municipios__acciones-fila {
-  display: grid;
-  justify-items: end;
-  gap: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
 }
 
 // Las acciones de fila son secundarias: tinta gris, sin competir con el listado
