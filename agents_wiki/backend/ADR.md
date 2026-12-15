@@ -58,6 +58,13 @@ implementa el consumidor Angular ni se garantiza la vigencia posterior de la lis
 **Alternativas descartadas:** Una capa `application` separada para estas clases, los modelos sueltos en la raíz de `domain` y un contenedor común de records; se prefiere agruparlas por responsabilidad dentro de `domain`.
 **Consecuencias:** Los tipos de respuesta siguen siendo internos. El servicio conserva las transacciones de Spring y su acceso al repositorio; esta organización no impone independencia del dominio respecto a Spring o persistencia ni cambia el contrato HTTP.
 
+## ADR-07 · Separar la entrada HTTP y el manejo de errores dentro de controller
+
+**Contexto:** El controlador del catálogo comparte paquete con la lectura y validación de peticiones y con el manejador de errores HTTP.
+**Decisión:** Situar `CatalogRequest` en `internal/controller/dto/` y `CatalogErrorHandler` en `internal/controller/handler/`, conservando `CatalogController` en `internal/controller/`. Estructura acordada con el usuario.
+**Alternativas descartadas:** Mantener estas responsabilidades juntas en el paquete del controlador; se prefiere distinguir la entrada HTTP del manejo de errores mediante subpaquetes.
+**Consecuencias:** `CatalogRequest` conserva sus métodos de validación y conversión sobre cuerpos `Map`; su ubicación no lo convierte en un DTO con campos. La clase y los métodos utilizados por el controlador son públicos para permitir el acceso entre paquetes, pero siguen siendo internos al módulo. El advice conserva su alcance limitado a `CatalogController`. Los DTO de respuesta permanecen en `domain/dto/` y el paquete público `dto/` sigue reservado al intercambio entre módulos.
+
 ## Fuentes
 
 - Acuerdos explícitos del usuario durante la incorporación de conocimientos de la bóveda.

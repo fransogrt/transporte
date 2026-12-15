@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import es.transporteslevante.modules.logistics.internal.controller.dto.CatalogRequest;
 import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.LogisticZoneResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
