@@ -25,8 +25,10 @@ import es.transporteslevante.modules.sales.SalesExternal;
  * descubiertos, sus paquetes base, la pertenencia de los contratos públicos y de
  * los paquetes dto, y ejecuta la verificación general de límites de Modulith.
  *
- * Esta prueba no acredita reglas del grafo de dependencias, de capas ni de
- * infraestructura: esas restricciones no están configuradas todavía.
+ * Esta prueba no acredita reglas del grafo de dependencias ni de
+ * infraestructura: esas restricciones no están configuradas todavía. Las
+ * reglas de capas del catálogo territorial las comprueba
+ * CatalogArchitectureTest, con ArchUnit.
  */
 class ModulithArchitectureTest {
 
