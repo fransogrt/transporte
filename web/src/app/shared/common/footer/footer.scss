@@ -1,16 +1,9 @@
 .footer {
-  // Tinta blanca y una línea fina de la propia tinta
+  // Azul medio de marca: claramente más claro que la barra del portal (azul-2)
   --footer-tinta: var(--mlt-sys-color-blanco-9);
   --footer-linea: color-mix(in srgb, var(--footer-tinta) 20%, transparent);
 
-  // El fondo llega como variable sobreponible con su valor por defecto en el
-  // propio var(): azul medio de marca fuera del panel del trabajador, cuyo
-  // marco fija --footer-fondo con el azul profundo de su barra lateral.
-  // No declarar aquí el valor por defecto: pisaría el heredado del marco
-  background: var(
-    --footer-fondo,
-    color-mix(in srgb, var(--mlt-sys-color-azul-1) 80%, var(--mlt-sys-color-blanco-9))
-  );
+  background: color-mix(in srgb, var(--mlt-sys-color-azul-1) 80%, var(--mlt-sys-color-blanco-9));
   border-top: 1px solid var(--footer-linea);
 }
 

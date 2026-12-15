@@ -5,7 +5,6 @@ import { MatInput } from '@angular/material/input';
 import { MatOption, MatSelect } from '@angular/material/select';
 
 import { Municipio } from '../../../../api/catalog/catalog.model';
-import { Footer } from '../../../../shared/common/footer/footer';
 import { PanelTrabajador } from '../../../../shared/common/panel-trabajador/panel-trabajador';
 import { Tabla, ColumnaTabla } from '../../../../shared/ui/componentes/tabla/tabla';
 import { DialogoBorradoService } from '../../dialogos/dialogo-borrado/dialogo-borrado-service';
@@ -26,7 +25,6 @@ function normalizar(texto: string): string {
 
 @Component({
   imports: [
-    Footer,
     MatButton,
     MatFormField,
     MatInput,

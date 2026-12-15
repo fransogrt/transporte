@@ -143,15 +143,12 @@
   }
 }
 
-// El cuerpo acoge el contenido proyectado de cada pantalla; el footer común
-// toma aquí el mismo azul profundo de la lateral
+// El cuerpo acoge el contenido proyectado de cada pantalla
 .panel-trabajador__cuerpo {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-width: 0;
-
-  --footer-fondo: var(--mlt-sys-color-azul-2);
 }
 
 // En pantallas estrechas la lateral pasa a franja superior desplazable
