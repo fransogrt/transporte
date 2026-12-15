@@ -1,5 +1,5 @@
 ---
-description: Decisiones sobre la organización modular, la fuente del contrato HTTP y el enfoque de seguridad del backend.
+description: Decisiones sobre módulos y carpetas internas, contrato HTTP, seguridad y catálogo territorial del backend.
 ---
 
 # Decisiones del backend
@@ -20,10 +20,10 @@ description: Decisiones sobre la organización modular, la fuente del contrato H
 
 ## ADR-03 · El backend se organiza como monolito modular con cuatro módulos bajo modules/
 
-**Contexto:** Se necesita una base backend compilable para los ámbitos de identidad, red logística, ventas y contabilidad, sin implementar negocio en esta entrega. La especificación plantea un monolito modular y los apuntes describen cómo Spring Modulith deriva un modelo de módulos del código y verifica sus límites.
+**Contexto:** Los ámbitos de identidad, red logística, ventas y contabilidad necesitan límites de responsabilidad dentro de un único backend. La especificación plantea un monolito modular y los apuntes describen cómo Spring Modulith deriva un modelo de módulos del código y verifica sus límites.
 **Decisión:** Usar Spring Boot y Spring Modulith, con cuatro módulos lógicos planos declarados explícitamente bajo el contenedor físico `modules/`. Cada módulo expone un contrato vacío y un paquete dto nombrado para intercambio entre módulos y conserva sus detalles en `internal`. Se reservan espacios técnicos para configuración, seguridad y elementos compartidos. Confirmada sobre Java 25, Spring Boot 4.2.0 y Spring Modulith 2.2.0.
 **Alternativas descartadas:** Situar los módulos al nivel raíz en vez de bajo `modules/`, organizar el backend únicamente en capas técnicas globales y exigir en esta entrega el arranque sin base de datos. Se descartaron en la entrevista de diseño.
-**Consecuencias:** La organización distingue módulos y contratos de sus detalles internos. Una prueba verifica el descubrimiento exacto, la pertenencia de los contratos y los límites generales sin arrancar contexto ni conectar base de datos. No garantiza reglas de capas, un grafo específico ni restricciones de infraestructura; estas quedan pendientes. La configuración de base de datos se describe en [Persistencia](persistencia.md).
+**Consecuencias:** La organización distingue módulos y contratos de sus detalles internos. El catálogo territorial de `logistics` organiza su implementación según ADR-06, ADR-07 y ADR-08; los otros módulos conservan espacios internos reservados. Una prueba verifica el descubrimiento exacto, la pertenencia de los contratos y los límites generales sin arrancar contexto ni conectar base de datos. No garantiza reglas de capas, un grafo específico ni restricciones de infraestructura; estas quedan pendientes. La configuración de base de datos se describe en [Persistencia](persistencia.md).
 
 ## ADR-04 · El catálogo territorial contiene solo territorios peninsulares
 
@@ -60,7 +60,7 @@ implementa el consumidor Angular ni se garantiza la vigencia posterior de la lis
 
 ## ADR-07 · Separar la entrada HTTP y el manejo de errores dentro de controller
 
-**Contexto:** El controlador del catálogo comparte paquete con la lectura y validación de peticiones y con el manejador de errores HTTP.
+**Contexto:** La adaptación HTTP, la lectura y validación de peticiones y el manejo de errores tienen responsabilidades distintas dentro del controlador del catálogo.
 **Decisión:** Situar `CatalogRequest` en `internal/controller/dto/` y `CatalogErrorHandler` en `internal/controller/handler/`, conservando `CatalogController` en `internal/controller/`. Estructura acordada con el usuario.
 **Alternativas descartadas:** Mantener estas responsabilidades juntas en el paquete del controlador; se prefiere distinguir la entrada HTTP del manejo de errores mediante subpaquetes.
 **Consecuencias:** `CatalogRequest` conserva sus métodos de validación y conversión sobre cuerpos `Map`; su ubicación no lo convierte en un DTO con campos. La clase y los métodos utilizados por el controlador son públicos para permitir el acceso entre paquetes, pero siguen siendo internos al módulo. El advice conserva su alcance limitado a `CatalogController`. Los DTO de respuesta permanecen en `domain/dto/` y el paquete público `dto/` sigue reservado al intercambio entre módulos.
@@ -68,7 +68,7 @@ implementa el consumidor Angular ni se garantiza la vigencia posterior de la lis
 ## ADR-08 · Ubicar los repositorios en persistence/repository y reservar persistence/dao
 
 **Contexto:** La estructura interna de persistencia necesita distinguir la ubicación del repositorio del espacio reservado para DAO.
-**Decisión:** Situar `CatalogRepository` en `internal/persistence/repository/` y conservar `internal/persistence/dao/` mediante un `.gitkeep`, sin clases ni uso actual. Estructura acordada con el usuario.
+**Decisión:** Situar `CatalogRepository` en `internal/persistence/repository/` y conservar `internal/persistence/dao/` mediante un `.gitkeep`, sin clases ni uso actual. Mantener el acceso directo con `JdbcClient` en el repositorio. Estructura y mantenimiento de JDBC acordados con el usuario.
 **Alternativas descartadas:** Mantener el repositorio en la raíz de `persistence` o introducir una implementación DAO en esta reorganización; se solicita únicamente ordenar las carpetas y reservar ese espacio.
 **Consecuencias:** El servicio importa el repositorio desde su subpaquete. Las consultas y los mapeos JDBC permanecen en el repositorio; no existe una capa DAO operativa ni cambia el comportamiento de persistencia.
 
