@@ -122,12 +122,16 @@
   color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
 }
 
-// Zona de usuario: el icono clásico de persona enlaza a la vista de datos de la cuenta
-// Sin nombre en la barra; el accesible lo aporta aria-label y el menú muestra el nombre
+// Zona de usuario: el icono clásico de persona abre el desplegable de cuenta
+// Sin nombre en la barra; los datos del desplegable y el accesible del icono los aportan
 .cabecera__usuario {
   display: none;
   align-items: center;
   min-width: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
 }
 
 .cabecera__usuario-icono {
@@ -139,24 +143,9 @@
 
 // El recorte circular evita el fondo blanco del PNG sobre la barra oscura
 
-.cabecera__usuario.cabecera__activo .cabecera__usuario-icono,
 .cabecera__usuario:hover .cabecera__usuario-icono,
 .cabecera__usuario:focus-visible .cabecera__usuario-icono {
   box-shadow: 0 0 0 2px var(--cabecera-linea);
-}
-
-.cabecera__salir {
-  display: none;
-
-  // Texto discreto en tinta tenue: sin contorno que robe la atención sobre la barra (ADR-09)
-  --mat-button-text-label-text-color: color-mix(in srgb, var(--cabecera-tinta) 75%, transparent);
-  --mat-button-text-state-layer-color: color-mix(in srgb, var(--cabecera-tinta) 75%, transparent);
-}
-
-.cabecera__activo {
-  font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 0.4rem;
 }
 
 // El menú vive en el overlay de la CDK, fuera de la cabecera: color literal
@@ -165,6 +154,25 @@
   padding: 0.75rem 1rem;
   color: var(--mlt-sys-color-gris-2);
   border-top: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
+}
+
+.cabecera__usuario-datos {
+  display: block;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
+}
+
+.cabecera__usuario-nombre {
+  display: block;
+  color: var(--mlt-sys-color-azul-1);
+  font-weight: 600;
+}
+
+.cabecera__usuario-correo {
+  display: block;
+  margin-top: 0.125rem;
+  color: var(--mlt-sys-color-gris-2);
+  font-size: 0.875rem;
 }
 
 .cabecera__separador {
@@ -213,10 +221,6 @@
 @media (min-width: 85rem) {
   .cabecera__acciones--portal {
     display: flex;
-  }
-
-  .cabecera__salir {
-    display: inline-flex;
   }
 
   .cabecera--portal .cabecera__menu {

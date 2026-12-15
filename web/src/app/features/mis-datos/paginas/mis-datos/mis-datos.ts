@@ -54,6 +54,7 @@ export class MisDatos {
   private readonly disponibilidad = inject(DialogoDisponibilidadService);
 
   protected readonly nombreCliente = NOMBRE_EJEMPLO;
+  protected readonly correoCliente = EMAIL_EJEMPLO;
   protected readonly aviso = signal('');
   protected readonly avisoNavegacion = signal('');
   protected readonly formulario = new FormGroup({

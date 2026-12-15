@@ -43,12 +43,9 @@ describe('Mis datos del cliente', () => {
     expect(pagina.querySelector('.cabecera__marca img')?.getAttribute('src')).toBe(
       'identidad/isotipo-tl-blanco.png',
     );
-    const usuario = pagina.querySelector('a.cabecera__usuario');
-    expect(usuario?.getAttribute('href')).toBe('/mis-datos');
-    expect(usuario?.getAttribute('aria-current')).toBe('page');
-    expect(usuario?.getAttribute('aria-label')).toBe(
-      'Datos de la empresa Fábrica Hermanos García S.L.',
-    );
+    const usuario = pagina.querySelector<HTMLButtonElement>('button.cabecera__usuario');
+    expect(usuario?.getAttribute('aria-haspopup')).toBe('menu');
+    expect(usuario?.getAttribute('aria-label')).toBe('Cuenta de Fábrica Hermanos García S.L.');
     expect(usuario?.querySelector('img.cabecera__usuario-icono')).not.toBeNull();
     expect(usuario?.querySelector('img.cabecera__usuario-icono')?.getAttribute('src')).toBe(
       'identidad/usuario-por-defecto.png',
@@ -58,10 +55,10 @@ describe('Mis datos del cliente', () => {
       'Fábrica Hermanos García S.L.',
     );
     expect(pagina.querySelector('.cabecera__area')?.textContent?.trim()).toBe('Portal del cliente');
-    const salir = [...pagina.querySelectorAll('button')].find(
+    const salirEnBarra = [...pagina.querySelectorAll('header button')].some(
       (boton) => boton.textContent?.trim() === 'Salir',
     );
-    expect(salir).toBeDefined();
+    expect(salirEnBarra).toBe(false);
     expect(pagina.querySelector('.cabecera__menu')?.getAttribute('aria-label')).toBe(
       'Abrir el menú del portal',
     );
@@ -141,9 +138,13 @@ describe('Mis datos del cliente', () => {
       'todavía no está disponible',
     );
 
-    [...pagina.querySelectorAll('button')]
-      .find((boton) => boton.textContent?.trim() === 'Salir')!
-      .click();
+    pagina.querySelector<HTMLButtonElement>('button.cabecera__usuario')!.click();
+    await harness.fixture.whenStable();
+    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    const cuenta = await documentos.getHarness(
+      MatMenuHarness.with({ selector: '.cabecera__usuario' }),
+    );
+    await cuenta.clickItem({ text: 'Salir' });
     await harness.fixture.whenStable();
     expect(pagina.querySelector('[role="status"]')?.textContent).toContain('No hay ninguna sesión');
   });
@@ -168,12 +169,30 @@ describe('Mis datos del cliente', () => {
     expect(harness.routeNativeElement!.querySelector('header.cabecera--portal')).toBeNull();
   });
 
+  it('abre el desplegable de cuenta con los datos y la salida', async () => {
+    const harness = await RouterTestingHarness.create('/mis-datos');
+    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    const cuenta = await documentos.getHarness(
+      MatMenuHarness.with({ selector: '.cabecera__usuario' }),
+    );
+    await cuenta.open();
+    await harness.fixture.whenStable();
+    const datos = document.querySelector('.cabecera__usuario-datos')?.textContent ?? '';
+    expect(datos).toContain('Fábrica Hermanos García S.L.');
+    expect(datos).toContain('administracion@fhgarcia.es');
+    const etiquetas = await Promise.all((await cuenta.getItems()).map((item) => item.getText()));
+    expect(etiquetas).toEqual(['Mis datos', 'Salir']);
+    await cuenta.close();
+  });
+
   it('incluye las acciones de cliente en el menú compacto', async () => {
     const harness = await RouterTestingHarness.create('/mis-datos');
     const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
-    const menu = await documentos.getHarness(MatMenuHarness);
-    await menu.open();
-    const etiquetas = await Promise.all((await menu.getItems()).map((item) => item.getText()));
+    const compacto = await documentos.getHarness(
+      MatMenuHarness.with({ selector: '.cabecera__menu' }),
+    );
+    await compacto.open();
+    const etiquetas = await Promise.all((await compacto.getItems()).map((item) => item.getText()));
     expect(etiquetas).toEqual([
       'Calcular',
       'Seguimiento',

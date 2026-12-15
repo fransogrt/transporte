@@ -28,13 +28,12 @@
         </nav>
 
         <div class="cabecera__lateral">
-          <a
+          <button
             class="cabecera__usuario"
-            routerLink="/mis-datos"
-            routerLinkActive="cabecera__activo"
-            ariaCurrentWhenActive="page"
-            [title]="'Datos de la empresa ' + nombreUsuario()"
-            [attr.aria-label]="'Datos de la empresa ' + nombreUsuario()"
+            type="button"
+            [matMenuTriggerFor]="menuUsuario"
+            [title]="etiquetaCuenta()"
+            [attr.aria-label]="etiquetaCuenta()"
           >
             <img
               class="cabecera__usuario-icono"
@@ -43,15 +42,6 @@
               height="96"
               alt=""
             />
-          </a>
-
-          <button
-            matButton
-            class="cabecera__salir"
-            type="button"
-            (click)="noDisponible.emit('Salir')"
-          >
-            Salir
           </button>
         </div>
       } @else {
@@ -101,4 +91,15 @@
     <button mat-menu-item type="button" routerLink="/acceso">Entrar</button>
     <button mat-menu-item type="button" routerLink="/registro">Registrarse</button>
   }
+</mat-menu>
+
+<mat-menu #menuUsuario="matMenu">
+  <div class="cabecera__usuario-datos">
+    <span class="cabecera__usuario-nombre">{{ nombreUsuario() }}</span>
+    @if (correoUsuario()) {
+      <span class="cabecera__usuario-correo">{{ correoUsuario() }}</span>
+    }
+  </div>
+  <button mat-menu-item type="button" routerLink="/mis-datos">Mis datos</button>
+  <button mat-menu-item type="button" (click)="noDisponible.emit('Salir')">Salir</button>
 </mat-menu>
