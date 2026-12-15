@@ -1,8 +1,9 @@
-package es.transporteslevante.modules.logistics.internal.domain;
+package es.transporteslevante.modules.logistics.internal.domain.model;
 
 import java.util.Objects;
 
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
 
 public record LogisticZone(long id, String name, MunicipalityCode centerCode) {
 

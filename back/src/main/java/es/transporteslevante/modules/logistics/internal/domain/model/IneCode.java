@@ -1,7 +1,9 @@
-package es.transporteslevante.modules.logistics.internal.domain;
+package es.transporteslevante.modules.logistics.internal.domain.model;
 
 import java.util.Set;
 import java.util.regex.Pattern;
+
+import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
 
 public final class IneCode {
 

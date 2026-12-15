@@ -1,41 +1,41 @@
-package es.transporteslevante.modules.logistics.internal.controller;
+package es.transporteslevante.modules.logistics.internal.controller.dto;
 
 import java.math.BigDecimal;
 import java.util.Map;
 import java.util.Set;
 
-import es.transporteslevante.modules.logistics.internal.application.CatalogException;
-import es.transporteslevante.modules.logistics.internal.domain.IneCode;
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
-import es.transporteslevante.modules.logistics.internal.domain.LogisticZone;
-import es.transporteslevante.modules.logistics.internal.domain.TerritorialName;
+import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.LogisticZone;
+import es.transporteslevante.modules.logistics.internal.domain.model.TerritorialName;
 
-final class CatalogRequest {
+public final class CatalogRequest {
 
     private static final int MAX_SEARCH_LENGTH = 200;
 
     private CatalogRequest() {
     }
 
-    static void checkFields(Map<String, Object> input, String... allowed) {
+    public static void checkFields(Map<String, Object> input, String... allowed) {
         if (input.isEmpty() || !Set.of(allowed).containsAll(input.keySet())) {
             throw CatalogException.invalid("El cuerpo debe incluir al menos un campo permitido.");
         }
     }
 
-    static String territorialCode(Object value) {
+    public static String territorialCode(Object value) {
         return IneCode.validateTerritorial(value instanceof String text ? text : null);
     }
 
-    static String municipalityCode(Object value) {
+    public static String municipalityCode(Object value) {
         return new MunicipalityCode(value instanceof String text ? text : null).value();
     }
 
-    static String name(Object value) {
+    public static String name(Object value) {
         return TerritorialName.normalize(value instanceof String text ? text : null);
     }
 
-    static long zoneId(Object value) {
+    public static long zoneId(Object value) {
         if (value instanceof Number number) {
             try {
                 return LogisticZone.validateId(new BigDecimal(number.toString()).longValueExact());
@@ -46,7 +46,7 @@ final class CatalogRequest {
         throw CatalogException.invalid("El identificador de zona debe ser un entero positivo.");
     }
 
-    static void checkSearch(String search, int page, int size) {
+    public static void checkSearch(String search, int page, int size) {
         if (page < 0 || size < 1 || size > 100) {
             throw CatalogException.invalid("La página debe ser no negativa y el tamaño debe estar entre 1 y 100.");
         }

@@ -1,5 +1,5 @@
 ---
-description: Estructura vigente del backend como monolito modular con Spring Boot y Spring Modulith, y sus límites de responsabilidad.
+description: Estructura de carpetas del backend modular, responsabilidades de controller, domain y persistence, y límites entre módulos.
 ---
 
 # Arquitectura del backend
@@ -15,18 +15,81 @@ Según ADR-03 de [Decisiones del backend](ADR.md), la organización es un monoli
 
 Ventas puede consultar identidad y red logística; contabilidad puede consultar datos económicos de ventas. Los módulos intercambian identificadores y contratos públicos, no entidades de persistencia ni acceso directo a repositorios o tablas de otro módulo. Esas relaciones están previstas por la especificación y todavía sin reglas verificadas: el grafo `allowedDependencies` queda pendiente de definir.
 
-## Organización vigente
+## Organización de carpetas
 
-- El contenedor físico `modules/` agrupa los cuatro módulos y no es un módulo. `back/src/main/resources/application.properties` fija `spring.modulith.detection-strategy=explicitly-annotated`, de modo que solo los paquetes anotados con `@ApplicationModule` se descubren como módulos; cada `package-info.java` de módulo declara su identificador corto (`identity`, `logistics`, `sales`, `accounting`).
-- Cada módulo expone en su paquete base un contrato público vacío (`IdentityExternal`, `LogisticsExternal`, `SalesExternal`, `AccountingExternal`) y un paquete `dto/` público declarado con `@NamedInterface("dto")` en su `package-info.java`, reservado al intercambio entre módulos. Aún no hay DTO: los paquetes solo contienen su declaración.
-- Cada módulo conserva sus detalles en `internal/`, que incluye espacios para `application`, `controller`, `usecase`, `domain` y `persistence`. La separación general entre `application` y `usecase` sigue abierta.
-- `infrastructure/config/`, `infrastructure/security/` y `shared/` están reservadas sin contenido ni reglas de dependencia. La seguridad permanece con los valores predeterminados de Spring Security (ADR-02 de [Decisiones del backend](ADR.md)).
+La raíz Java es `back/src/main/java/es/transporteslevante/`. `modules/`
+agrupa los cuatro módulos de negocio; `infrastructure/config/`,
+`infrastructure/security/` y `shared/` son espacios técnicos reservados
+mediante `.gitkeep`. La seguridad usa los valores predeterminados de Spring
+Security (ADR-02 de [Decisiones del backend](ADR.md)).
+
+### Contratos públicos y detalles internos
+
+`modules/` es un contenedor físico, no un módulo. La propiedad
+`spring.modulith.detection-strategy=explicitly-annotated`, en
+`back/src/main/resources/application.properties`, limita el descubrimiento
+a los paquetes con `@ApplicationModule`.
+
+Cada módulo expone un contrato `*External` vacío en su paquete base y un
+`dto/` público declarado con `@NamedInterface("dto")`, todavía sin tipos de
+datos. Este último se reserva al intercambio entre módulos. La implementación
+queda bajo `internal/`; sus subpaquetes no son interfaces públicas de Modulith.
+
+### Organización interna
+
+El catálogo territorial de `modules/logistics/` materializa la siguiente
+distribución por responsabilidad, acordada en ADR-06, ADR-07 y ADR-08 de
+[Decisiones del backend](ADR.md). Las rutas de la tabla parten de
+`back/src/main/java/es/transporteslevante/modules/logistics/internal/`.
+
+| Carpeta | Responsabilidad vigente |
+|---------|------------------------|
+| `controller/` | Adaptación HTTP y llamadas al servicio. |
+| `controller/dto/` | Lectura, conversión y validación de entradas HTTP. |
+| `controller/handler/` | Conversión de excepciones a respuestas de error HTTP. |
+| `domain/model/` | Modelos territoriales y tipos de valor y validación que protegen sus invariantes. |
+| `domain/service/` | Coordinación de operaciones, referencias y transacciones. |
+| `domain/exception/` | Excepciones del catálogo y de validación territorial. |
+| `domain/dto/` | Records de respuesta internos, uno por archivo. |
+| `persistence/repository/` | Acceso al catálogo con consultas y mapeos JDBC. |
+| `persistence/dao/` | Espacio reservado mediante `.gitkeep`, sin implementación ni uso. |
+| `usecase/` | Espacio reservado mediante `.gitkeep`, sin casos de uso implementados. |
+
+`identity`, `sales` y `accounting` mantienen únicamente los espacios
+`internal/controller/`, `internal/domain/`, `internal/persistence/` e
+`internal/usecase/` con `.gitkeep`; todavía no tienen la implementación
+ni los subpaquetes del catálogo territorial.
+
+### Entrada, salida y flujo del catálogo
+
+Hay tres ubicaciones distintas relacionadas con los datos:
+
+- `controller/dto/` pertenece a la entrada HTTP. Su clase `CatalogRequest`
+  es una utilidad de validación y conversión sobre cuerpos `Map`, no un DTO
+  con campos.
+- `domain/dto/` contiene los records usados como respuesta del catálogo;
+  son internos al módulo.
+- El `dto/` situado junto a `internal/` es el contrato público reservado
+  para intercambio entre módulos.
+
+El flujo implementado es **controlador → servicio → repositorio → MariaDB**.
+El servicio conserva sus dependencias de Spring y del repositorio, y delimita
+las transacciones. El repositorio utiliza `JdbcClient` directamente; `dao/`
+y `usecase/` no intervienen en el flujo. El manejador de errores HTTP está
+limitado al controlador del catálogo mediante `@RestControllerAdvice`.
+
+Esta organización no supone un dominio independiente de Spring o persistencia.
+Aunque `back/pom.xml` incluye Spring Data JPA, el catálogo no tiene entidades
+ni repositorios JPA: su acceso a datos es JDBC. Véase [Persistencia](persistencia.md).
 
 ## Verificación de los límites
 
 `back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). La verificación no cubre reglas del grafo de dependencias, de capas ni de infraestructura porque no están configuradas; véase [Calidad y pruebas](../comun/calidad.md).
 
-Los controladores adaptan HTTP; los casos de uso coordinan una intención y sus permisos; el dominio protege invariantes; y los adaptadores implementan persistencia e integraciones. Esta dirección de diseño orientará el contenido de los espacios reservados al implementar negocio, y deberá validarse entonces.
+La existencia de una carpeta reservada no acredita una capa implementada.
+En particular, las comprobaciones de Modulith no imponen la distribución
+interna de carpetas descrita arriba ni una dependencia obligatoria de
+repositorios hacia DAO.
 
 ## Conceptos para interpretar el diseño
 
@@ -40,11 +103,14 @@ La inyección por constructor hace explícitos los colaboradores y facilita sust
 
 El DTO transporta datos; el modelo protege reglas del negocio. Un value object representa un concepto por su valor y puede comprobar sus invariantes al construirse. Su inmutabilidad debe incluir los objetos que contiene: un record con una colección mutable no es profundamente inmutable por sí solo.
 
-En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. El servicio de aplicación coordina las transacciones y comprueba la existencia de las referencias. El adaptador JDBC reconstruye los modelos al editar, mientras que las consultas devuelven proyecciones con los datos que requiere el contrato HTTP.
+En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/model/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. `domain/service/CatalogService` coordina las transacciones y comprueba la existencia de las referencias; conserva sus dependencias de Spring y del repositorio de persistencia. El adaptador JDBC reconstruye los modelos al editar, mientras que las consultas devuelven DTO internos con los datos que requiere el contrato HTTP.
 
 La validación de una petición y la protección del dominio son complementarias. Jakarta Validation se ejecuta cuando se invoca un validador o la integración correspondiente del framework; anotar un tipo no hace que toda construcción con `new` sea validada. Las invariantes del dominio deben proteger también entradas que no pasan por HTTP.
 
-Un caso de uso coordina un flujo; las entidades y los servicios de dominio expresan las reglas que les corresponden. Los apuntes aconsejan extraer la lógica compartida en lugar de encadenar casos de uso. La distribución concreta entre servicios y modelos, y las reglas de dependencias de capas, requieren concretarse al implementar: esta síntesis no acredita restricciones ejecutables.
+En el catálogo, la coordinación está en `domain/service/` y las invariantes
+territoriales en `domain/model/`. `usecase/` permanece reservado. Los apuntes
+aconsejan extraer la lógica compartida en lugar de encadenar casos de uso;
+esa orientación no constituye una restricción ejecutable de capas.
 
 ## Referencias de conocimiento
 

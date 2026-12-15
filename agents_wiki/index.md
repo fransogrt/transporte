@@ -16,9 +16,9 @@ producto parte de la especificación unificada conservada en `fuentes/`.
 
 ## Backend
 
-- [Decisiones del backend](backend/ADR.md) — Decisiones sobre la organización modular, la fuente del contrato HTTP y el enfoque de seguridad del backend.
-- [Arquitectura del backend](backend/arquitectura.md) — Estructura vigente del backend como monolito modular con Spring Boot y Spring Modulith, y sus límites de responsabilidad.
-- [Persistencia](backend/persistencia.md) — Configuración de MariaDB, migraciones del catálogo territorial y reglas de integridad e históricos.
+- [Decisiones del backend](backend/ADR.md) — Decisiones sobre módulos y carpetas internas, contrato HTTP, seguridad y catálogo territorial del backend.
+- [Arquitectura del backend](backend/arquitectura.md) — Estructura de carpetas del backend modular, responsabilidades de controller, domain y persistence, y límites entre módulos.
+- [Persistencia](backend/persistencia.md) — Acceso JDBC del catálogo, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
 - [API e integraciones](backend/api-e-integraciones.md) — Contratos HTTP, mensajería y reglas de idempotencia para sistemas externos.
 - [Seguridad](backend/seguridad.md) — Autenticación y autorización de clientes, trabajadores y aplicaciones integradas.
 

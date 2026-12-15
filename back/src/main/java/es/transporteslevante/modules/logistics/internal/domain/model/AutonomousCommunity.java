@@ -1,8 +1,8 @@
-package es.transporteslevante.modules.logistics.internal.domain;
+package es.transporteslevante.modules.logistics.internal.domain.model;
 
 import java.util.Objects;
 
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.CommunityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.CommunityCode;
 
 public record AutonomousCommunity(CommunityCode code, String name) {
 

@@ -1,8 +1,28 @@
 ---
-description: Configuración de MariaDB, migraciones del catálogo territorial y reglas de integridad e históricos.
+description: Acceso JDBC del catálogo, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
 ---
 
 # Persistencia
+
+## Acceso a datos y carpetas
+
+La implementación está en
+`back/src/main/java/es/transporteslevante/modules/logistics/internal/persistence/`:
+
+- `repository/` contiene el repositorio del catálogo. Ejecuta las consultas
+  y actualizaciones con `JdbcClient`, reconstruye modelos y obtiene los DTO
+  internos de respuesta.
+- `dao/` contiene únicamente `.gitkeep`. Es un espacio reservado, sin clases
+  ni llamadas desde el repositorio.
+
+El servicio de `internal/domain/service/` utiliza el repositorio directamente
+y delimita las transacciones. No hay un paso intermedio por DAO. Esta
+distribución aplica ADR-08 de [Decisiones del backend](ADR.md).
+
+`back/pom.xml` declara Spring Data JPA como dependencia, pero el catálogo
+usa JDBC: no tiene entidades anotadas con `@Entity` ni repositorios Spring
+Data JPA. Los records de `internal/domain/model/` son modelos del dominio,
+no entidades JPA.
 
 ## Catálogo territorial
 

@@ -18,12 +18,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.CommunityResponse;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.LogisticZoneResponse;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityResponse;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityPage;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.ProvinceResponse;
-import es.transporteslevante.modules.logistics.internal.application.CatalogService;
+import es.transporteslevante.modules.logistics.internal.controller.dto.CatalogRequest;
+import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.LogisticZoneResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityPage;
+import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
+import es.transporteslevante.modules.logistics.internal.domain.service.CatalogService;
 
 @RestController
 @RequestMapping("/api")

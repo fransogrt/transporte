@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.persistence;
+package es.transporteslevante.modules.logistics.internal.persistence.repository;
 
 import java.sql.Types;
 import java.util.List;
@@ -7,17 +7,17 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.CommunityResponse;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityResponse;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.MunicipalityPage;
-import es.transporteslevante.modules.logistics.internal.application.CatalogData.ProvinceResponse;
-import es.transporteslevante.modules.logistics.internal.domain.AutonomousCommunity;
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.CommunityCode;
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.MunicipalityCode;
-import es.transporteslevante.modules.logistics.internal.domain.IneCode.ProvinceCode;
-import es.transporteslevante.modules.logistics.internal.domain.LogisticZone;
-import es.transporteslevante.modules.logistics.internal.domain.Municipality;
-import es.transporteslevante.modules.logistics.internal.domain.Province;
+import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityPage;
+import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
+import es.transporteslevante.modules.logistics.internal.domain.model.AutonomousCommunity;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.CommunityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.LogisticZone;
+import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
+import es.transporteslevante.modules.logistics.internal.domain.model.Province;
 
 @Repository
 public class CatalogRepository {

@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.application;
+package es.transporteslevante.modules.logistics.internal.domain.exception;
 
 public final class CatalogException extends RuntimeException {
 

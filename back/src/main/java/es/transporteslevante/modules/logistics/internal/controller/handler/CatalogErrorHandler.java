@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.controller;
+package es.transporteslevante.modules.logistics.internal.controller.handler;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.DuplicateKeyException;
@@ -10,8 +10,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
-import es.transporteslevante.modules.logistics.internal.application.CatalogException;
-import es.transporteslevante.modules.logistics.internal.domain.InvalidTerritory;
+import es.transporteslevante.modules.logistics.internal.controller.CatalogController;
+import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
+import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
 
 @RestControllerAdvice(assignableTypes = CatalogController.class)
 public class CatalogErrorHandler {
