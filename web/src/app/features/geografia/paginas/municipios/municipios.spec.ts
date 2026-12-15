@@ -1,7 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
-import { MatMenuHarness } from '@angular/material/menu/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideRouter } from '@angular/router';
@@ -59,25 +58,43 @@ describe('Municipios del panel de trabajador', () => {
     TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
 
-  it('muestra el panel del trabajador con su navegación y el listado de ejemplo', async () => {
+  it('muestra el panel del trabajador con su barra lateral y el listado de ejemplo', async () => {
     const harness = await RouterTestingHarness.create('/geografia/municipios');
     const pagina = harness.routeNativeElement!;
 
-    expect(pagina.querySelector('header.cabecera--portal')).not.toBeNull();
+    expect(pagina.querySelector('header.cabecera--portal')).toBeNull();
+    expect(pagina.querySelector('aside.panel-trabajador__lateral')).not.toBeNull();
     expect(pagina.querySelector('h1')).toBeNull();
     expect(pagina.querySelector('h2')?.textContent?.trim()).toBe('Municipios del catálogo');
-    expect(pagina.querySelector('.cabecera__area')?.textContent?.trim()).toBe(
-      'Panel del trabajador',
-    );
-    const acciones = [...pagina.querySelectorAll('nav button, nav a')].map((elemento) =>
-      elemento.textContent?.trim(),
-    );
-    expect(acciones).toEqual(['Pedidos', 'Expediciones', 'Clientes', 'Geografía', 'Facturas']);
-    expect(pagina.querySelector('header')?.textContent).not.toContain('Portal del cliente');
-    expect(pagina.querySelector('header')?.textContent).not.toContain('Mis datos');
 
-    const usuario = pagina.querySelector<HTMLButtonElement>('button.cabecera__usuario');
-    expect(usuario?.getAttribute('aria-label')).toBe('Cuenta de Carmen Sanchis Ferrer');
+    const secciones = [
+      ...pagina.querySelectorAll('.panel-trabajador__nav a, .panel-trabajador__nav button'),
+    ].map((elemento) => elemento.textContent?.trim());
+    expect(secciones).toEqual([
+      'Pedidos',
+      'Expediciones',
+      'Clientes',
+      'Trabajadores',
+      'Tarifas',
+      'Tramos',
+      'Provincias',
+      'Facturas Recibidas',
+      'Cuentas',
+      'Mi usuario',
+    ]);
+    const activa = pagina.querySelector('.panel-trabajador__enlace--activo');
+    expect(activa?.textContent?.trim()).toBe('Provincias');
+    expect(activa?.getAttribute('aria-current')).toBe('page');
+    expect(pagina.querySelector('.panel-trabajador__marca img')?.getAttribute('src')).toBe(
+      'identidad/isotipo-tl-blanco.png',
+    );
+    expect(pagina.querySelector('.panel-trabajador__usuario-nombre')?.textContent?.trim()).toBe(
+      'Carmen Sanchis Ferrer',
+    );
+    expect(pagina.querySelector('.panel-trabajador__usuario-correo')?.textContent?.trim()).toBe(
+      'carmen.sanchis@transporteslevante.es',
+    );
+    expect(pagina.querySelector('.panel-trabajador__salir')).not.toBeNull();
 
     const filas = [...pagina.querySelectorAll('tbody tr')];
     expect(filas.length).toBe(MUNICIPIOS_EJEMPLO.length);
@@ -88,37 +105,6 @@ describe('Municipios del panel de trabajador', () => {
     expect(pagina.querySelector('.municipios__recuento')?.textContent?.trim()).toBe(
       `${MUNICIPIOS_EJEMPLO.length} municipios`,
     );
-  });
-
-  it('incluye las secciones del trabajador y la salida en los menús', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
-
-    const compacto = await documentos.getHarness(
-      MatMenuHarness.with({ selector: '.cabecera__menu' }),
-    );
-    await compacto.open();
-    expect(await Promise.all((await compacto.getItems()).map((item) => item.getText()))).toEqual([
-      'Pedidos',
-      'Expediciones',
-      'Clientes',
-      'Geografía',
-      'Facturas',
-      'Salir',
-    ]);
-    await compacto.close();
-
-    const cuenta = await documentos.getHarness(
-      MatMenuHarness.with({ selector: '.cabecera__usuario' }),
-    );
-    await cuenta.open();
-    const datos = document.querySelector('.cabecera__usuario-datos')?.textContent ?? '';
-    expect(datos).toContain('Carmen Sanchis Ferrer');
-    expect(datos).toContain('carmen.sanchis@transporteslevante.es');
-    expect(await Promise.all((await cuenta.getItems()).map((item) => item.getText()))).toEqual([
-      'Salir',
-    ]);
-    await cuenta.close();
   });
 
   it('filtra por provincia, busca por nombre y muestra el listado vacío', async () => {
@@ -305,10 +291,9 @@ describe('Municipios del panel de trabajador', () => {
       .toContain('nada se ha borrado en el servidor');
   });
 
-  it('avisa de las secciones del panel sin pantalla y de la salida sin sesión', async () => {
+  it('avisa de las secciones sin pantalla y de la salida sin sesión', async () => {
     const harness = await RouterTestingHarness.create('/geografia/municipios');
     const pagina = harness.routeNativeElement!;
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
 
     botonDe(pagina, 'Pedidos').click();
     await harness.fixture.whenStable();
@@ -316,10 +301,7 @@ describe('Municipios del panel de trabajador', () => {
       'Pedidos todavía no está disponible en el panel del trabajador',
     );
 
-    const cuenta = await documentos.getHarness(
-      MatMenuHarness.with({ selector: '.cabecera__usuario' }),
-    );
-    await cuenta.clickItem({ text: 'Salir' });
+    botonDe(pagina, 'Salir').click();
     await harness.fixture.whenStable();
     expect(pagina.querySelector('[role="status"]')?.textContent).toContain('No hay ninguna sesión');
   });

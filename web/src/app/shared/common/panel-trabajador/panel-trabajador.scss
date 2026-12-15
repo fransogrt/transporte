@@ -1,0 +1,202 @@
+:host {
+  display: block;
+}
+
+// El marco ocupa la altura completa: lateral fijo y cuerpo que se desplaza
+.panel-trabajador {
+  display: flex;
+  min-height: 100dvh;
+}
+
+.panel-trabajador__lateral {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 15rem;
+  padding: var(--mlt-sys-margin-5) var(--mlt-sys-margin-4);
+  background: var(--mlt-sys-color-azul-2);
+  color: var(--mlt-sys-color-blanco-9);
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow-y: auto;
+}
+
+// Marca y nombre del área, con el mismo trato versalitas de la cabecera de portal
+.panel-trabajador__marca {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mlt-sys-margin-3);
+  padding: var(--mlt-sys-margin-3) var(--mlt-sys-margin-3) var(--mlt-sys-margin-5);
+}
+
+.panel-trabajador__marca img {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+.panel-trabajador__area {
+  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
+  font-size: 0.6875rem;
+  font-weight: var(--mlt-sys-font-weight-bold);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+// Secciones: botones planos de bloque, la activa en pastilla clara
+.panel-trabajador__nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.panel-trabajador__enlace {
+  display: block;
+  padding: 0.5rem 0.75rem;
+  border: none;
+  border-radius: var(--mlt-sys-border-radius-2);
+  background: none;
+  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 78%, transparent);
+  font-family: inherit;
+  font-size: var(--mlt-sys-font-size-2);
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 8%, transparent);
+    color: var(--mlt-sys-color-blanco-9);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mlt-sys-color-blanco-9);
+    outline-offset: 2px;
+  }
+}
+
+.panel-trabajador__enlace--activo {
+  background: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 14%, transparent);
+  color: var(--mlt-sys-color-blanco-9);
+  font-weight: var(--mlt-sys-font-weight-bold);
+}
+
+// Bloque de usuario al pie de la lateral, separado por una línea fina
+.panel-trabajador__usuario {
+  display: flex;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
+  margin-top: auto;
+  padding: var(--mlt-sys-margin-4) var(--mlt-sys-margin-3) 0;
+  border-top: 1px solid color-mix(in srgb, var(--mlt-sys-color-blanco-9) 18%, transparent);
+}
+
+.panel-trabajador__usuario-icono {
+  display: block;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+}
+
+.panel-trabajador__usuario-datos {
+  min-width: 0;
+}
+
+.panel-trabajador__usuario-nombre {
+  display: block;
+  color: var(--mlt-sys-color-blanco-9);
+  font-size: var(--mlt-sys-font-size-2);
+  font-weight: var(--mlt-sys-font-weight-bold);
+}
+
+.panel-trabajador__usuario-correo {
+  display: block;
+  margin-top: 0.125rem;
+  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
+  font-size: 0.75rem;
+}
+
+.panel-trabajador__salir {
+  flex: none;
+  margin-left: auto;
+  padding: 0.375rem 0.5rem;
+  border: none;
+  border-radius: var(--mlt-sys-border-radius-2);
+  background: none;
+  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
+  font-family: inherit;
+  font-size: var(--mlt-sys-font-size-2);
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 8%, transparent);
+    color: var(--mlt-sys-color-blanco-9);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mlt-sys-color-blanco-9);
+    outline-offset: 2px;
+  }
+}
+
+// El cuerpo acoge el contenido proyectado de cada pantalla
+.panel-trabajador__cuerpo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+// En pantallas estrechas la lateral pasa a franja superior desplazable
+@media (max-width: 48rem) {
+  .panel-trabajador {
+    flex-direction: column;
+  }
+
+  .panel-trabajador__lateral {
+    position: static;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mlt-sys-margin-4);
+    padding: var(--mlt-sys-margin-3) var(--mlt-sys-margin-4);
+  }
+
+  .panel-trabajador__marca {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--mlt-sys-margin-3);
+    padding: 0;
+  }
+
+  .panel-trabajador__area {
+    display: none;
+  }
+
+  .panel-trabajador__nav {
+    flex-direction: row;
+    flex: 1;
+    gap: 0.25rem;
+    overflow-x: auto;
+  }
+
+  .panel-trabajador__enlace {
+    white-space: nowrap;
+  }
+
+  .panel-trabajador__usuario {
+    margin-top: 0;
+    margin-left: auto;
+    padding: 0;
+    border-top: none;
+  }
+
+  .panel-trabajador__usuario-datos,
+  .panel-trabajador__usuario-icono {
+    display: none;
+  }
+}
