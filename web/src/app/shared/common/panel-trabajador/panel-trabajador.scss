@@ -27,12 +27,11 @@
   z-index: 1;
   // Marca y bloque de usuario no se mueven; solo la navegación se desplaza
   overflow: hidden;
-  background:
-    linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--mlt-sys-color-azul-1) 70%, var(--mlt-sys-color-azul-2)),
-      var(--mlt-sys-color-azul-2) 16rem
-    );
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--mlt-sys-color-azul-1) 70%, var(--mlt-sys-color-azul-2)),
+    var(--mlt-sys-color-azul-2) 16rem
+  );
   border-right: 1px solid var(--lateral-linea);
   box-shadow: 0.375rem 0 1.5rem color-mix(in srgb, var(--mlt-sys-color-azul-2) 14%, transparent);
   color: var(--lateral-tinta);

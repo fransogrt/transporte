@@ -1,4 +1,8 @@
-<mlt-panel-trabajador activo="Provincias" [nombreUsuario]="nombreTrabajador" (noDisponible)="mostrarNoDisponible($event, true)">
+<mlt-panel-trabajador
+  activo="Provincias"
+  [nombreUsuario]="nombreTrabajador"
+  (noDisponible)="mostrarNoDisponible($event, true)"
+>
   <main class="municipios">
     <div class="l-contenido municipios__contenido">
       @if (avisoNavegacion()) {
