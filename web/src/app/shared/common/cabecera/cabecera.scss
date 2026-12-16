@@ -21,9 +21,9 @@
   }
 }
 
-// Variante de portal (áreas autenticadas, cliente o trabajador): barra en azul
-// profundo con tinta blanca (ADR-09). El nombre no menciona al cliente para
-// reutilizar la variante en el panel del trabajador
+// Variante de portal (área autenticada): barra en azul profundo con tinta blanca
+// (ADR-09). El nombre no menciona al cliente aunque hoy solo la use el portal del
+// cliente: el panel del trabajador navega en barra lateral propia (ADR-11)
 // La tinta blanca hereda a toolbar, botones, hamburguesa y líneas sin tocar la pública
 .cabecera--portal {
   --cabecera-tinta: var(--mlt-sys-color-blanco-9);

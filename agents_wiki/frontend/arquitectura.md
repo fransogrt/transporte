@@ -55,5 +55,6 @@ Cada funcionalidad del menú tiene un nombre en singular y en kebab-case. Una su
 - El componente raíz contiene el `router-outlet`. El marco de navegación vive en `shared/common/`. `app.routes.ts` carga las rutas por funcionalidad con `loadChildren` y cada fichero `paginas/<funcionalidad>.routes.ts` carga las páginas con `loadComponent`. Las URL siguen kebab-case y usan el plural para los recursos, como `/pedidos`.
 - `src/styles.scss` reúne el Sass global y aplica el tema de Material. Las escalas de diseño viven en `s01_utilities/`, los tokens de sistema y el reset en `s03_base/`, y la personalización de Material en `s02_vendor/material/`. Las otras carpetas agrupan bloques CSS reutilizables, layouts y utilidades globales.
 - Los controles se construyen con Angular Material y se personalizan con sus tokens y mixins. Una pieza propia tiene sentido si cubre una necesidad específica o recoge una composición que se repite. Las páginas componen la interfaz con los layouts y componentes disponibles.
+- Los iconos son SVG declarado en el propio componente, sin fuente de iconos; su geometría procede de Feather Icons y de Lucide (ADR-13 de [Decisiones de frontend](ADR.md)).
 
 [Referencia docente sobre estructura de carpetas](https://logongas.es/doku.php?id=clase:daw:diw:angular-estructura-carpetas)

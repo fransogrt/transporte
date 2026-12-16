@@ -146,13 +146,13 @@ export class Municipios {
     );
   }
 
-  protected mostrarNoDisponible(accion: string, enCabecera = false): void {
+  protected mostrarNoDisponible(accion: string, enNavegacion = false): void {
     const mensaje =
       accion === 'Salir'
         ? 'No hay ninguna sesión iniciada; todavía no es posible cerrar sesión.'
         : `${accion} todavía no está disponible en el panel del trabajador.`;
-    this.aviso.set(enCabecera ? '' : mensaje);
-    this.avisoNavegacion.set(enCabecera ? mensaje : '');
+    this.aviso.set(enNavegacion ? '' : mensaje);
+    this.avisoNavegacion.set(enNavegacion ? mensaje : '');
   }
 
   /**
