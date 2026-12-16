@@ -43,9 +43,6 @@
       />
       <div class="panel-trabajador__usuario-datos">
         <span class="panel-trabajador__usuario-nombre">{{ nombreUsuario() }}</span>
-        @if (correoUsuario()) {
-          <span class="panel-trabajador__usuario-correo">{{ correoUsuario() }}</span>
-        }
       </div>
       <button class="panel-trabajador__salir" type="button" (click)="noDisponible.emit('Salir')">
         Salir

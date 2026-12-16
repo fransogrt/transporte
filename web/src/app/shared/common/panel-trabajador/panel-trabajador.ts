@@ -39,8 +39,6 @@ export class PanelTrabajador {
   readonly activo = input('');
   /** Nombre de la persona trabajadora para el bloque inferior. */
   readonly nombreUsuario = input('');
-  /** Correo de la persona trabajadora, junto a su nombre. */
-  readonly correoUsuario = input('');
   /** Emite la etiqueta de las secciones sin pantalla y de «Salir», sin sesión todavía. */
   readonly noDisponible = output<string>();
 }

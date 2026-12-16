@@ -13,7 +13,6 @@ import { MUNICIPIOS_EJEMPLO, PROVINCIAS_EJEMPLO } from './datos-ejemplo';
 
 /** La persona trabajadora del ejemplo, hasta que exista sesión. */
 const NOMBRE_TRABAJADOR_EJEMPLO = 'Carmen Sanchis Ferrer';
-const CORREO_TRABAJADOR_EJEMPLO = 'carmen.sanchis@transporteslevante.es';
 
 /** Compara sin mayúsculas ni tildes, para que la búsqueda tolere ambas formas. */
 function normalizar(texto: string): string {
@@ -42,7 +41,6 @@ export class Municipios {
   private readonly dialogoBorrado = inject(DialogoBorradoService);
 
   protected readonly nombreTrabajador = NOMBRE_TRABAJADOR_EJEMPLO;
-  protected readonly correoTrabajador = CORREO_TRABAJADOR_EJEMPLO;
   protected readonly provincias = PROVINCIAS_EJEMPLO;
 
   /** El catálogo de la vista: copia editable de los datos de ejemplo, en memoria. */

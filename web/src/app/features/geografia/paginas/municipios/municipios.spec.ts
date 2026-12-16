@@ -94,9 +94,9 @@ describe('Municipios del panel de trabajador', () => {
     expect(pagina.querySelector('.panel-trabajador__usuario-nombre')?.textContent?.trim()).toBe(
       'Carmen Sanchis Ferrer',
     );
-    expect(pagina.querySelector('.panel-trabajador__usuario-correo')?.textContent?.trim()).toBe(
-      'carmen.sanchis@transporteslevante.es',
-    );
+    // El bloque de trabajador identifica con el nombre; no muestra el correo
+    const usuario = pagina.querySelector('.panel-trabajador__usuario')!;
+    expect(usuario.textContent).not.toContain('@');
     expect(pagina.querySelector('.panel-trabajador__salir')).not.toBeNull();
 
     const filas = [...pagina.querySelectorAll('tbody tr')];
