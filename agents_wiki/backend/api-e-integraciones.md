@@ -45,12 +45,13 @@ provincia. La carga versionada tiene como máximo 371 municipios por provincia
 Un código provincial mal formado produce 400; una provincia inexistente,
 incluidas las excluidas del catálogo, produce 404; una provincia existente sin
 municipios devuelve 200 y un array vacío. Se conserva la autenticación vigente.
-La lista se obtiene con una sola consulta de municipios dentro de la transacción
-de lectura de `CatalogService`, sin concatenar páginas. No se garantiza que el
-catálogo permanezca igual tras la respuesta. El consumidor debe descartar
-respuestas de una selección provincial anterior y mostrar un error si la carga
-falla, sin presentar datos antiguos como si fueran de la provincia elegida.
-La integración Angular queda fuera de este contrato.
+La lista se obtiene con una sola consulta de municipios dentro de la
+transacción de solo lectura que abre `CatalogServiceImpl`, sin concatenar
+páginas. No se garantiza que el catálogo permanezca igual tras la respuesta.
+El consumidor debe descartar respuestas de una selección provincial anterior
+y mostrar un error si la carga falla, sin presentar datos antiguos como si
+fueran de la provincia elegida. La integración Angular queda fuera de este
+contrato.
 
 La implementación en `back/src/main/java/es/transporteslevante/modules/logistics/internal/`
 rechaza campos desconocidos, cuerpos vacíos y referencias inválidas. Los códigos
