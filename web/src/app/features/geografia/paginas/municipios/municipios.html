@@ -1,0 +1,89 @@
+<mlt-panel-trabajador
+  activo="Provincias"
+  [nombreUsuario]="nombreTrabajador"
+  (noDisponible)="mostrarNoDisponible($event, true)"
+>
+  <main class="municipios">
+    <div class="l-contenido municipios__contenido">
+      @if (avisoNavegacion()) {
+        <p class="municipios__aviso municipios__aviso--navegacion" role="status">
+          {{ avisoNavegacion() }}
+        </p>
+      }
+
+      <section class="municipios__panel" aria-label="Municipios del catálogo">
+        <div class="municipios__cuerpo">
+          <div class="municipios__cabecera-panel">
+            <h2>Municipios del catálogo</h2>
+            <p class="municipios__recuento">
+              @if (filtrados().length === totalMunicipios()) {
+                {{ totalMunicipios() }} municipios
+              } @else {
+                {{ filtrados().length }} de {{ totalMunicipios() }} municipios
+              }
+            </p>
+          </div>
+
+          <div class="municipios__filtros">
+            <mat-form-field
+              class="municipios__filtro-provincia"
+              appearance="outline"
+              subscriptSizing="dynamic"
+            >
+              <mat-label>Provincia</mat-label>
+              <mat-select
+                [value]="provinciaFiltro()"
+                (selectionChange)="provinciaFiltro.set($event.value)"
+              >
+                <mat-option value="">Todas</mat-option>
+                @for (provincia of provincias; track provincia.code) {
+                  <mat-option [value]="provincia.code">{{ provincia.name }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+
+            <mat-form-field
+              class="municipios__busqueda"
+              appearance="outline"
+              subscriptSizing="dynamic"
+            >
+              <mat-label>Buscar por nombre</mat-label>
+              <input matInput type="search" [value]="busqueda()" (input)="alBuscar($event)" />
+            </mat-form-field>
+
+            <button matButton="filled" type="button" (click)="nuevoMunicipio()">
+              Nuevo municipio
+            </button>
+          </div>
+
+          <ng-template #accionesMunicipio let-municipio>
+            <div class="municipios__acciones-fila">
+              <button matButton type="button" (click)="editarMunicipio(municipio)">Editar</button>
+              <button
+                matButton
+                type="button"
+                class="municipios__eliminar"
+                (click)="borrarMunicipio(municipio)"
+              >
+                Eliminar
+              </button>
+            </div>
+          </ng-template>
+
+          <mlt-tabla
+            [columnas]="columnas"
+            [filas]="filtrados()"
+            etiqueta="Listado de municipios"
+            mensajeVacio="No hay municipios que coincidan con el filtro."
+            [rastrear]="porCodigo"
+            [plantillaAcciones]="accionesMunicipio"
+          />
+
+          @if (aviso()) {
+            <p class="municipios__aviso" role="status">{{ aviso() }}</p>
+          }
+        </div>
+      </section>
+    </div>
+  </main>
+</mlt-panel-trabajador>

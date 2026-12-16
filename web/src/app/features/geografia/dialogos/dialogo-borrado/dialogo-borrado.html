@@ -1,0 +1,10 @@
+<mlt-dialogo [titulo]="data.titulo">
+  <p class="dialogo-borrado__pregunta">
+    ¿Seguro que quieres borrar «{{ data.nombre }}»?
+  </p>
+  <p class="dialogo-borrado__detalle">Esta acción no se puede deshacer.</p>
+  <div class="dialogo-borrado__acciones">
+    <button matButton="outlined" type="button" mat-dialog-close>Cancelar</button>
+    <button matButton="filled" type="button" (click)="borrar()">Borrar</button>
+  </div>
+</mlt-dialogo>

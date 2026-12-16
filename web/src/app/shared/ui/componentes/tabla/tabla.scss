@@ -1,0 +1,72 @@
+:host {
+  display: block;
+}
+
+.c-tabla {
+  overflow-x: auto;
+  border: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 16%, transparent);
+  border-radius: var(--mlt-sys-border-radius-2);
+
+  &:focus-visible {
+    outline: 2px solid var(--mlt-sys-color-azul-1);
+    outline-offset: 2px;
+  }
+}
+
+.c-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--mlt-sys-font-size-2);
+}
+
+// Encabezado sobrio: etiqueta pequeña en versalitas sobre un fondo apenas azulado
+.c-tabla th {
+  padding: var(--mlt-sys-margin-3) var(--mlt-sys-margin-4);
+  border-bottom: 2px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 24%, transparent);
+  background: color-mix(in srgb, var(--mlt-sys-color-azul-1) 5%, var(--mlt-sys-color-blanco-9));
+  color: var(--mlt-sys-color-gris-2);
+  font-size: 0.6875rem;
+  font-weight: var(--mlt-sys-font-weight-bold);
+  letter-spacing: 0.09em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.c-tabla__celda {
+  padding: var(--mlt-sys-margin-3) var(--mlt-sys-margin-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 10%, transparent);
+  color: var(--mlt-sys-color-gris-1);
+  vertical-align: top;
+}
+
+// La última fila cierra la tabla sin línea colgante
+.c-tabla tbody tr:last-child .c-tabla__celda {
+  border-bottom: none;
+}
+
+// Revisión a la fila sin gritar: un baño de tinta apenas visible
+.c-tabla tbody tr:hover .c-tabla__celda {
+  background: color-mix(in srgb, var(--mlt-sys-color-azul-1) 4%, var(--mlt-sys-color-blanco-9));
+}
+
+// Los códigos se leen como identificación: cifras tabulares que no bailan
+.c-tabla__codigo {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.c-tabla__cabecera-acciones,
+.c-tabla__acciones {
+  text-align: left;
+}
+
+.c-tabla__acciones {
+  white-space: nowrap;
+}
+
+.c-tabla__vacio {
+  padding: var(--mlt-sys-margin-5) var(--mlt-sys-margin-4);
+  color: var(--mlt-sys-color-gris-2);
+  text-align: center;
+}

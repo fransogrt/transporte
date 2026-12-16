@@ -26,4 +26,9 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./features/mis-datos/paginas/mis-datos.routes').then((module) => module.routes),
   },
+  {
+    path: 'geografia',
+    loadChildren: () =>
+      import('./features/geografia/paginas/geografia.routes').then((module) => module.routes),
+  },
 ];

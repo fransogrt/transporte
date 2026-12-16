@@ -14,6 +14,7 @@ Se aplica el ADR-03 de [Decisiones de frontend](ADR.md).
 2. El contenido se envuelve en `<mlt-dialogo>`. El marco del curso va en `web/src/app/shared/ui/componentes/dialogo/` y el Sass del contenedor Material en `web/src/styles/s02_vendor/material/_dialog.scss`. La portada usa ese marco para mostrar el aviso de disponibilidad del cotizador. Los ficheros del marco y de su adaptación de Material proceden de Logongas (CC BY-SA 4.0).
 3. La página inyecta el servicio del diálogo y llama a `open()` con `ConfiguracionDialogo` como primer argumento, seguido de los datos propios. El servicio llama a `MatDialog.open()` y el componente recibe los datos tipados mediante `MAT_DIALOG_DATA`.
 4. El servicio usa el título como nombre accesible, configura `autoFocus: 'dialog'` y expresa `maxWidth` en `vw`. Material gestiona el foco dentro del modal y el cierre con Escape. Al cerrar, el foco vuelve al control que lo abrió o a un control equivalente si el original ha desaparecido.
+5. El Sass del diálogo aplica sus clases a los elementos de su propia plantilla, como la clase del formulario que ordena sus campos, y no cuenta con un ancestro común: `MatDialog` crea el panel fuera de la plantilla, así que un selector que espere una clase propia en un ancestro del contenido no se aplica nunca.
 
 ## Resultado
 

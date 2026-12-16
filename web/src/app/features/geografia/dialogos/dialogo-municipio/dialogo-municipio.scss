@@ -1,0 +1,23 @@
+// Campos en columna, cada uno a todo el ancho y separados por el margen del
+// sistema. La clase va en el propio formulario: el panel del diálogo lo crea
+// MatDialog fuera de esta plantilla, así que un ancestro con clase propia no
+// existe en el DOM y un selector que lo espere nunca se aplica
+.dialogo-municipio__formulario {
+  display: grid;
+  gap: var(--mlt-sys-margin-4);
+}
+
+.dialogo-municipio__formulario mat-form-field {
+  width: 100%;
+}
+
+.dialogo-municipio__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--mlt-sys-margin-3);
+  margin-top: var(--mlt-sys-margin-3);
+}
+
+.dialogo-municipio__acciones button {
+  min-height: 3rem;
+}

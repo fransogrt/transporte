@@ -23,9 +23,9 @@ import { RouterLink } from '@angular/router';
 export class Cabecera {
   /** La página conecta «Calcular» con el cotizador; la cabecera no depende de las funcionalidades. */
   readonly calcular = output<void>();
-  /** La página activa la variante de portal (barra oscura) de las áreas autenticadas, cliente o trabajador. */
+  /** La página activa la variante de portal (barra oscura) del área autenticada; hoy solo la usa el portal del cliente. */
   readonly portal = input(false);
-  /** Nombre para la zona de usuario: la empresa del cliente o la persona trabajadora. */
+  /** Nombre para la zona de usuario: la empresa del cliente. */
   readonly nombreUsuario = input('');
   /** Correo opcional que el desplegable de usuario muestra junto al nombre. */
   readonly correoUsuario = input('');
