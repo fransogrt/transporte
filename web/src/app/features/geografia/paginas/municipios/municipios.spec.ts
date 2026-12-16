@@ -154,6 +154,18 @@ describe('Municipios del panel de trabajador', () => {
 
     botonDe(pagina, 'Nuevo municipio').click();
     await harness.fixture.whenStable();
+
+    // Los tres campos son hijos directos del formulario que los ordena en columna
+    const formulario = document.querySelector<HTMLFormElement>(
+      'mat-dialog-container form.dialogo-municipio__formulario',
+    )!;
+    expect([...formulario.children].map((hijo) => hijo.tagName)).toEqual([
+      'MAT-FORM-FIELD',
+      'MAT-FORM-FIELD',
+      'MAT-FORM-FIELD',
+      'DIV',
+    ]);
+
     const guardar = await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }));
     await guardar.click();
     await harness.fixture.whenStable();

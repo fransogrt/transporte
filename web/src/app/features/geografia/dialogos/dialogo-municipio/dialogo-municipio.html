@@ -1,5 +1,9 @@
 <mlt-dialogo [titulo]="data.titulo">
-  <form [formGroup]="formulario" (ngSubmit)="guardar()">
+  <form
+    class="dialogo-municipio__formulario"
+    [formGroup]="formulario"
+    (ngSubmit)="guardar()"
+  >
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Código INE</mat-label>
       <input
