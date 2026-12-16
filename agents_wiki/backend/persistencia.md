@@ -15,11 +15,12 @@ La implementación está en
 - `dao/` contiene únicamente `.gitkeep`. Es un espacio reservado, sin clases
   ni llamadas desde el repositorio.
 
-La implementación `CatalogServiceImpl`, en `internal/domain/service/`, utiliza el
-repositorio directamente y delimita las transacciones; es la única clase de
-`domain/` que lo hace y la interfaz `CatalogService` no depende de persistencia
-(ADR-09 de [Decisiones del backend](ADR.md)). No hay un paso intermedio por DAO.
-Esta distribución aplica ADR-08 de [Decisiones del backend](ADR.md).
+La implementación `CatalogServiceImpl`, en `internal/domain/service/impl/`,
+utiliza el repositorio directamente y delimita las transacciones; es la única
+clase de `domain/` que lo hace y la interfaz `CatalogService` no depende de
+persistencia (ADR-09 de [Decisiones del backend](ADR.md)). No hay un paso
+intermedio por DAO. Esta distribución aplica ADR-08 de
+[Decisiones del backend](ADR.md).
 
 `back/pom.xml` declara Spring Data JPA como dependencia, pero el catálogo
 usa JDBC: no tiene entidades anotadas con `@Entity` ni repositorios Spring

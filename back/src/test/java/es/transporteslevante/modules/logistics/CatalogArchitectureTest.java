@@ -13,7 +13,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 
-import es.transporteslevante.modules.logistics.internal.domain.service.CatalogServiceImpl;
+import es.transporteslevante.modules.logistics.internal.domain.service.impl.CatalogServiceImpl;
 
 /**
  * Reglas de capas del catálogo territorial (ADR-09 de la wiki): el controlador

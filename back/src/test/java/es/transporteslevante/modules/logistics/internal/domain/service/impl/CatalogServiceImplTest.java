@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.domain.service;
+package es.transporteslevante.modules.logistics.internal.domain.service.impl;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

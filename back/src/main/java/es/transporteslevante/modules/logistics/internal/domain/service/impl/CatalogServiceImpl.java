@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.domain.service;
+package es.transporteslevante.modules.logistics.internal.domain.service.impl;
 
 import java.util.List;
 
@@ -17,6 +17,7 @@ import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.Mun
 import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
 import es.transporteslevante.modules.logistics.internal.domain.model.Province;
+import es.transporteslevante.modules.logistics.internal.domain.service.CatalogService;
 import es.transporteslevante.modules.logistics.internal.persistence.repository.CatalogRepository;
 
 /**

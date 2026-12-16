@@ -48,7 +48,8 @@ distribución por responsabilidad, acordada en ADR-06, ADR-07, ADR-08 y ADR-09 d
 | `controller/dto/` | Lectura, conversión y validación de entradas HTTP. |
 | `controller/handler/` | Conversión de excepciones a respuestas de error HTTP. |
 | `domain/model/` | Modelos territoriales y tipos de valor y validación que protegen sus invariantes. |
-| `domain/service/` | Interfaz `CatalogService` con las operaciones del catálogo y su implementación `CatalogServiceImpl`, que coordina operaciones, referencias y transacciones. |
+| `domain/service/` | Interfaz `CatalogService` con las operaciones del catálogo. |
+| `domain/service/impl/` | Implementación `CatalogServiceImpl`, que coordina operaciones, referencias y transacciones. |
 | `domain/exception/` | Excepciones del catálogo y de validación territorial. |
 | `domain/dto/` | Records de respuesta internos, uno por archivo. |
 | `persistence/repository/` | Acceso al catálogo con consultas y mapeos JDBC. |
@@ -87,7 +88,7 @@ ni repositorios JPA: su acceso a datos es JDBC. Véase [Persistencia](persistenc
 
 ## Verificación de los límites
 
-`back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). Esa verificación no cubre el grafo de dependencias ni restricciones de infraestructura, que no están configuradas. Las reglas de capas del catálogo las comprueba `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java` con ArchUnit (ADR-09): ninguna clase de `controller/` depende de clases concretas de `domain/service/` y ningún tipo de `domain/`, salvo `CatalogServiceImpl`, depende de `persistence/` o de `controller/`. Véase [Calidad y pruebas](../comun/calidad.md).
+`back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). Esa verificación no cubre el grafo de dependencias ni restricciones de infraestructura, que no están configuradas. Las reglas de capas del catálogo las comprueba `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java` con ArchUnit (ADR-09): ninguna clase de `controller/` depende de clases concretas de `domain/service/` ni de sus subpaquetes y ningún tipo de `domain/`, salvo `CatalogServiceImpl`, depende de `persistence/` o de `controller/`. Véase [Calidad y pruebas](../comun/calidad.md).
 
 La existencia de una carpeta reservada no acredita una capa implementada.
 En particular, las comprobaciones de Modulith no imponen la distribución
@@ -106,7 +107,7 @@ La inyección por constructor hace explícitos los colaboradores y facilita sust
 
 El DTO transporta datos; el modelo protege reglas del negocio. Un value object representa un concepto por su valor y puede comprobar sus invariantes al construirse. Su inmutabilidad debe incluir los objetos que contiene: un record con una colección mutable no es profundamente inmutable por sí solo.
 
-En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/model/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. `domain/service/` expone la interfaz `CatalogService`; su implementación `CatalogServiceImpl` coordina las transacciones, comprueba la existencia de las referencias y es la única clase de `domain/` que depende del repositorio de persistencia (ADR-09). El adaptador JDBC reconstruye los modelos al editar, mientras que las consultas devuelven DTO internos con los datos que requiere el contrato HTTP.
+En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/model/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. `domain/service/` expone la interfaz `CatalogService`; su implementación `CatalogServiceImpl`, en `domain/service/impl/`, coordina las transacciones, comprueba la existencia de las referencias y es la única clase de `domain/` que depende del repositorio de persistencia (ADR-09). El adaptador JDBC reconstruye los modelos al editar, mientras que las consultas devuelven DTO internos con los datos que requiere el contrato HTTP.
 
 La validación de una petición y la protección del dominio son complementarias. Jakarta Validation se ejecuta cuando se invoca un validador o la integración correspondiente del framework; anotar un tipo no hace que toda construcción con `new` sea validada. Las invariantes del dominio deben proteger también entradas que no pasan por HTTP.
 

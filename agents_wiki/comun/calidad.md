@@ -36,7 +36,7 @@ requiere las variables indicadas en [Persistencia](../backend/persistencia.md).
 No constituyen una prueba de compatibilidad entre versiones ni validan
 automáticamente todas las solicitudes posibles.
 
-`back/src/test/java/es/transporteslevante/modules/logistics/internal/domain/service/CatalogServiceImplTest.java`
+`back/src/test/java/es/transporteslevante/modules/logistics/internal/domain/service/impl/CatalogServiceImplTest.java`
 ejercita la implementación del servicio con un doble de `CatalogRepository`, sin
 contexto de Spring ni base de datos: la mezcla parcial del `PATCH` de provincia,
 la validación de referencias, los borrados sin filas afectadas y el mapeo de
