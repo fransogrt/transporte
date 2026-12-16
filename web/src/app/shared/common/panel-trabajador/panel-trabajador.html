@@ -1,35 +1,46 @@
 <div class="panel-trabajador">
   <aside class="panel-trabajador__lateral">
     <div class="panel-trabajador__marca">
-      <img
-        src="identidad/isotipo-tl-blanco.png"
-        width="192"
-        height="192"
-        alt="Transportes Levante"
-      />
-      <span class="panel-trabajador__area">Transportes Levante</span>
+      <img src="identidad/isotipo-tl-blanco.png" width="192" height="192" alt="" />
+      <span class="panel-trabajador__nombre">Transportes Levante</span>
+      <span class="panel-trabajador__area">Panel del trabajador</span>
     </div>
 
     <nav class="panel-trabajador__nav" aria-label="Secciones del panel de trabajador">
-      @for (seccion of secciones; track seccion.etiqueta) {
-        @if (seccion.ruta) {
-          <a
-            class="panel-trabajador__enlace"
-            [class.panel-trabajador__enlace--activo]="activo() === seccion.etiqueta"
-            [routerLink]="seccion.ruta"
-            [attr.aria-current]="activo() === seccion.etiqueta ? 'page' : null"
-          >
-            {{ seccion.etiqueta }}
-          </a>
-        } @else {
-          <button
-            class="panel-trabajador__enlace"
-            type="button"
-            (click)="noDisponible.emit(seccion.etiqueta)"
-          >
-            {{ seccion.etiqueta }}
-          </button>
-        }
+      @for (grupo of grupos; track grupo.titulo) {
+        <div class="panel-trabajador__grupo" [class.panel-trabajador__grupo--pie]="grupo.alPie">
+          <span class="panel-trabajador__rotulo">{{ grupo.titulo }}</span>
+          @for (seccion of grupo.secciones; track seccion.etiqueta) {
+            @if (seccion.ruta) {
+              <a
+                class="panel-trabajador__enlace"
+                [class.panel-trabajador__enlace--activo]="activo() === seccion.etiqueta"
+                [routerLink]="seccion.ruta"
+                [attr.aria-current]="activo() === seccion.etiqueta ? 'page' : null"
+              >
+                <svg class="panel-trabajador__icono" viewBox="0 0 24 24" aria-hidden="true">
+                  @for (trazo of seccion.icono; track $index) {
+                    <path [attr.d]="trazo" />
+                  }
+                </svg>
+                {{ seccion.etiqueta }}
+              </a>
+            } @else {
+              <button
+                class="panel-trabajador__enlace"
+                type="button"
+                (click)="noDisponible.emit(seccion.etiqueta)"
+              >
+                <svg class="panel-trabajador__icono" viewBox="0 0 24 24" aria-hidden="true">
+                  @for (trazo of seccion.icono; track $index) {
+                    <path [attr.d]="trazo" />
+                  }
+                </svg>
+                {{ seccion.etiqueta }}
+              </button>
+            }
+          }
+        </div>
       }
     </nav>
 
@@ -44,8 +55,18 @@
       <div class="panel-trabajador__usuario-datos">
         <span class="panel-trabajador__usuario-nombre">{{ nombreUsuario() }}</span>
       </div>
-      <button class="panel-trabajador__salir" type="button" (click)="noDisponible.emit('Salir')">
-        Salir
+      <button
+        class="panel-trabajador__salir"
+        type="button"
+        aria-label="Salir"
+        title="Salir"
+        (click)="noDisponible.emit('Salir')"
+      >
+        <svg class="panel-trabajador__icono" viewBox="0 0 24 24" aria-hidden="true">
+          @for (trazo of iconoSalir; track $index) {
+            <path [attr.d]="trazo" />
+          }
+        </svg>
       </button>
     </div>
   </aside>

@@ -8,130 +8,223 @@
   min-height: 100dvh;
 }
 
+// Tinta y líneas de la lateral, derivadas del blanco sobre el azul profundo
 .panel-trabajador__lateral {
+  --lateral-tinta: var(--mlt-sys-color-blanco-9);
+  --lateral-linea: color-mix(in srgb, var(--lateral-tinta) 10%, transparent);
+
   display: flex;
   flex-direction: column;
   flex: none;
-  width: 17rem;
-  padding: var(--mlt-sys-margin-5) var(--mlt-sys-margin-4);
-  background: var(--mlt-sys-color-azul-2);
-  color: var(--mlt-sys-color-blanco-9);
+  // Con relleno incluido: la lateral mide exactamente el alto de la ventana
+  box-sizing: border-box;
+  width: 18rem;
+  height: 100dvh;
+  padding: var(--mlt-sys-margin-4) var(--mlt-sys-margin-3);
   position: sticky;
   top: 0;
-  height: 100dvh;
-  // La lateral solo se desplaza en vertical: nada de scroll horizontal
-  overflow-y: auto;
-  overflow-x: hidden;
+  // Sobre el canvas de la pantalla, para que su sombra no quede tapada
+  z-index: 1;
+  // Marca y bloque de usuario no se mueven; solo la navegación se desplaza
+  overflow: hidden;
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--mlt-sys-color-azul-1) 70%, var(--mlt-sys-color-azul-2)),
+      var(--mlt-sys-color-azul-2) 16rem
+    );
+  border-right: 1px solid var(--lateral-linea);
+  box-shadow: 0.375rem 0 1.5rem color-mix(in srgb, var(--mlt-sys-color-azul-2) 14%, transparent);
+  color: var(--lateral-tinta);
 }
 
-// Marca y nombre del área, con el mismo trato versalitas de la cabecera de portal
+// Marca: isotipo, nombre y etiqueta del área, cerradas por una línea fina
 .panel-trabajador__marca {
-  display: flex;
-  flex-direction: column;
-  gap: var(--mlt-sys-margin-3);
-  padding: var(--mlt-sys-margin-3) var(--mlt-sys-margin-3) var(--mlt-sys-margin-5);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: var(--mlt-sys-margin-3);
+  padding-bottom: var(--mlt-sys-margin-4);
+  border-bottom: 1px solid var(--lateral-linea);
 }
 
 .panel-trabajador__marca img {
+  grid-row: 1 / span 2;
   display: block;
-  width: 56px;
-  height: 56px;
+  width: 2.5rem;
+  height: 2.5rem;
 }
 
+.panel-trabajador__nombre {
+  color: var(--lateral-tinta);
+  font-size: var(--mlt-sys-font-size-3);
+  font-weight: var(--mlt-sys-font-weight-bold);
+  line-height: 1.2;
+}
+
+// Versalitas discretas, con el trato de la etiqueta de área de la cabecera de portal
 .panel-trabajador__area {
-  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
+  margin-top: 0.125rem;
+  color: color-mix(in srgb, var(--lateral-tinta) 60%, transparent);
   font-size: 0.6875rem;
   font-weight: var(--mlt-sys-font-weight-bold);
-  letter-spacing: 0.14em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
-// Secciones: botones planos de bloque, la activa en pastilla clara
+// Secciones agrupadas bajo un rótulo; el grupo del pie baja junto al bloque de
+// usuario. Ocupa el alto que sobra y, si no caben, solo se desplaza esta zona
 .panel-trabajador__nav {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--mlt-sys-margin-4);
+  min-height: 0;
+  // Margen y relleno simétricos: los aros de foco caben sin recortarse
+  margin: 0 -0.25rem;
+  padding: var(--mlt-sys-margin-4) 0.25rem 0.25rem;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+}
+
+.panel-trabajador__grupo {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
 }
 
+.panel-trabajador__grupo--pie {
+  margin-top: auto;
+}
+
+.panel-trabajador__rotulo {
+  padding: 0 var(--mlt-sys-margin-3);
+  margin-bottom: 0.25rem;
+  color: color-mix(in srgb, var(--lateral-tinta) 52%, transparent);
+  font-size: 0.6875rem;
+  font-weight: var(--mlt-sys-font-weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+// Icono de trazo sobre la cuadrícula de 24 puntos, que hereda la tinta de su control
+.panel-trabajador__icono {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+// Secciones: botones planos de bloque con icono, la activa en pastilla blanca
 .panel-trabajador__enlace {
-  display: block;
-  padding: 0.5rem 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: var(--mlt-sys-margin-3);
+  padding: 0.5rem var(--mlt-sys-margin-3);
   border: none;
   border-radius: var(--mlt-sys-border-radius-2);
   background: none;
-  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 78%, transparent);
+  color: color-mix(in srgb, var(--lateral-tinta) 72%, transparent);
   font-family: inherit;
   font-size: var(--mlt-sys-font-size-2);
+  font-weight: 500;
   line-height: 1.4;
   text-align: left;
   text-decoration: none;
   cursor: pointer;
 
+  // El icono de las secciones inactivas pesa menos que su etiqueta
+  .panel-trabajador__icono {
+    color: color-mix(in srgb, var(--lateral-tinta) 55%, transparent);
+  }
+
   &:hover {
-    background: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 8%, transparent);
-    color: var(--mlt-sys-color-blanco-9);
+    background: color-mix(in srgb, var(--lateral-tinta) 8%, transparent);
+    color: var(--lateral-tinta);
+
+    .panel-trabajador__icono {
+      color: inherit;
+    }
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mlt-sys-color-blanco-9);
+    outline: 2px solid var(--lateral-tinta);
     outline-offset: 2px;
   }
 }
 
-.panel-trabajador__enlace--activo {
-  background: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 14%, transparent);
-  color: var(--mlt-sys-color-blanco-9);
+.panel-trabajador__enlace--activo,
+.panel-trabajador__enlace--activo:hover {
+  background: var(--lateral-tinta);
+  color: var(--mlt-sys-color-azul-2);
   font-weight: var(--mlt-sys-font-weight-bold);
+
+  .panel-trabajador__icono {
+    color: inherit;
+  }
 }
 
-// Bloque de usuario al pie de la lateral, separado por una línea fina
+// Bloque de la persona trabajadora al pie, separado por una línea fina
 .panel-trabajador__usuario {
   display: flex;
   align-items: center;
   gap: var(--mlt-sys-margin-3);
-  margin-top: auto;
-  padding: var(--mlt-sys-margin-4) var(--mlt-sys-margin-3) 0;
-  border-top: 1px solid color-mix(in srgb, var(--mlt-sys-color-blanco-9) 18%, transparent);
+  margin-top: var(--mlt-sys-margin-4);
+  padding-top: var(--mlt-sys-margin-4);
+  border-top: 1px solid var(--lateral-linea);
 }
 
+// El recorte circular evita el fondo blanco del PNG sobre la barra oscura
 .panel-trabajador__usuario-icono {
   display: block;
   flex: none;
-  width: 2rem;
-  height: 2rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: 999px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--lateral-tinta) 18%, transparent);
 }
 
 .panel-trabajador__usuario-datos {
+  flex: 1;
   min-width: 0;
 }
 
 .panel-trabajador__usuario-nombre {
   display: block;
-  color: var(--mlt-sys-color-blanco-9);
+  color: var(--lateral-tinta);
   font-size: var(--mlt-sys-font-size-2);
-  font-weight: var(--mlt-sys-font-weight-bold);
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 
+// La salida es un botón de solo icono; su nombre accesible la identifica
 .panel-trabajador__salir {
+  display: grid;
+  place-items: center;
   flex: none;
-  margin-left: auto;
-  padding: 0.375rem 0.5rem;
-  border: none;
-  border-radius: var(--mlt-sys-border-radius-2);
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border: 1px solid var(--lateral-linea);
+  border-radius: 999px;
   background: none;
-  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
-  font-family: inherit;
-  font-size: var(--mlt-sys-font-size-2);
+  color: color-mix(in srgb, var(--lateral-tinta) 72%, transparent);
   cursor: pointer;
 
   &:hover {
-    background: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 8%, transparent);
-    color: var(--mlt-sys-color-blanco-9);
+    background: color-mix(in srgb, var(--lateral-tinta) 8%, transparent);
+    border-color: color-mix(in srgb, var(--lateral-tinta) 30%, transparent);
+    color: var(--lateral-tinta);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--mlt-sys-color-blanco-9);
+    outline: 2px solid var(--lateral-tinta);
     outline-offset: 2px;
   }
 }
@@ -142,6 +235,42 @@
   flex-direction: column;
   flex: 1;
   min-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .panel-trabajador__enlace,
+  .panel-trabajador__salir {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease,
+      color 120ms ease;
+  }
+}
+
+// Con poca altura (portátiles) la lateral se compacta para que quepan todas las
+// secciones: sin rótulos, con filas y huecos más tensos
+@media (min-width: 48.001rem) and (max-height: 45.5rem) {
+  .panel-trabajador__rotulo {
+    display: none;
+  }
+
+  .panel-trabajador__marca,
+  .panel-trabajador__usuario {
+    padding-block: 0.75rem;
+  }
+
+  .panel-trabajador__usuario {
+    margin-top: 0.75rem;
+  }
+
+  .panel-trabajador__nav {
+    gap: 0.75rem;
+    padding-top: 0.75rem;
+  }
+
+  .panel-trabajador__enlace {
+    padding-block: 0.375rem;
+  }
 }
 
 // En pantallas estrechas la lateral pasa a franja superior desplazable
@@ -157,35 +286,67 @@
     flex-direction: row;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--mlt-sys-margin-4);
+    gap: var(--mlt-sys-margin-3) var(--mlt-sys-margin-4);
     padding: var(--mlt-sys-margin-3) var(--mlt-sys-margin-4);
+    background: var(--mlt-sys-color-azul-2);
+    border-right: none;
+    box-shadow: 0 0.25rem 1rem color-mix(in srgb, var(--mlt-sys-color-azul-2) 18%, transparent);
   }
 
+  // En la franja queda el isotipo, decorativo porque el nombre lo dice el texto:
+  // nombre y área se reservan a los lectores de pantalla
   .panel-trabajador__marca {
-    flex-direction: row;
-    align-items: center;
-    gap: var(--mlt-sys-margin-3);
-    padding: 0;
+    display: block;
+    flex: none;
+    padding-bottom: 0;
+    border-bottom: none;
   }
 
+  .panel-trabajador__marca img {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .panel-trabajador__nombre,
   .panel-trabajador__area {
-    display: none;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
+  // Sin rótulos ni cajas de grupo: las secciones forman una tira desplazable
   .panel-trabajador__nav {
     flex-direction: row;
-    flex: 1;
+    min-width: 0;
     gap: 0.25rem;
+    margin: 0;
+    // Hueco para que el foco de los extremos no se recorte al desplazar
+    padding: 0.25rem;
     overflow-x: auto;
+  }
+
+  .panel-trabajador__grupo {
+    display: contents;
+  }
+
+  .panel-trabajador__rotulo {
+    display: none;
   }
 
   .panel-trabajador__enlace {
     white-space: nowrap;
   }
 
+  // Del bloque de usuario solo queda la salida
   .panel-trabajador__usuario {
+    flex: none;
     margin-top: 0;
-    margin-left: auto;
     padding: 0;
     border-top: none;
   }

@@ -1,29 +1,129 @@
 import { Component, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-/** Sección del panel del trabajador; con `ruta` navega y sin ella avisa de que no está disponible. */
+/** Trazados de un icono sobre la cuadrícula de 24 puntos, dibujados con trazo. */
+type Icono = readonly string[];
+
+/** Sección del panel; con `ruta` navega y sin ella avisa de que no está disponible. */
 interface SeccionPanel {
   readonly etiqueta: string;
+  readonly icono: Icono;
+  /** Ruta de su pantalla; hasta que exista, la sección avisa de que no está disponible. */
   readonly ruta?: string;
 }
 
-const SECCIONES: readonly SeccionPanel[] = [
-  { etiqueta: 'Pedidos' },
-  { etiqueta: 'Expediciones' },
-  { etiqueta: 'Clientes' },
-  { etiqueta: 'Trabajadores' },
-  { etiqueta: 'Tarifas' },
-  { etiqueta: 'Tramos' },
-  { etiqueta: 'Provincias', ruta: '/geografia/municipios' },
-  { etiqueta: 'Facturas Recibidas' },
-  { etiqueta: 'Cuentas' },
-  { etiqueta: 'Mi usuario' },
+/** Secciones del panel reunidas bajo un mismo rótulo, en su orden de la barra lateral. */
+interface GrupoPanel {
+  readonly titulo: string;
+  readonly secciones: readonly SeccionPanel[];
+  /** El grupo baja al pie, pegado al bloque de la persona trabajadora. */
+  readonly alPie?: boolean;
+}
+
+// Los iconos son trazados propios, sin fuente de iconos: el proyecto no carga ninguna
+const ICONO_PEDIDOS: Icono = [
+  'M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2',
+  'M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z',
+  'M12 11h4',
+  'M12 16h4',
+  'M8 11h.01',
+  'M8 16h.01',
+];
+
+const ICONO_EXPEDICIONES: Icono = [
+  'M3 3h11a2 2 0 0 1 2 2v11H1V5a2 2 0 0 1 2-2z',
+  'M16 8h4l3 3v5h-7z',
+  'M3 18.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
+  'M16 18.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0',
+];
+
+const ICONO_CLIENTES: Icono = [
+  'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2',
+  'M5 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
+  'M23 21v-2a4 4 0 0 0-3-3.87',
+  'M16 3.13a4 4 0 0 1 0 7.75',
+];
+
+const ICONO_TRABAJADORES: Icono = [
+  'M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  'M7 10a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
+  'M12 15a3 3 0 0 0-6 0',
+  'M16 11h2',
+  'M16 15h2',
+];
+
+const ICONO_TARIFAS: Icono = [
+  'M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z',
+  'M7 7h.01',
+];
+
+const ICONO_TRAMOS: Icono = [
+  'M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15',
+  'M15 5a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+  'M3 19a3 3 0 1 0 6 0a3 3 0 1 0-6 0',
+];
+
+const ICONO_PROVINCIAS: Icono = ['M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z', 'M8 2v16', 'M16 6v16'];
+
+const ICONO_FACTURAS: Icono = [
+  'M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z',
+  'M16 8H8',
+  'M16 12H8',
+  'M16 16H8',
+];
+
+const ICONO_CUENTAS: Icono = [
+  'M3 22h18',
+  'M6 18v-7',
+  'M10 18v-7',
+  'M14 18v-7',
+  'M18 18v-7',
+  'M12 2l8 5H4z',
+];
+
+const ICONO_USUARIO: Icono = [
+  'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2',
+  'M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0',
+];
+
+const ICONO_SALIR: Icono = [
+  'M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4',
+  'M16 17l5-5-5-5',
+  'M21 12H9',
+];
+
+const GRUPOS: readonly GrupoPanel[] = [
+  {
+    titulo: 'Operación',
+    secciones: [
+      { etiqueta: 'Pedidos', icono: ICONO_PEDIDOS },
+      { etiqueta: 'Expediciones', icono: ICONO_EXPEDICIONES },
+      { etiqueta: 'Clientes', icono: ICONO_CLIENTES },
+      { etiqueta: 'Trabajadores', icono: ICONO_TRABAJADORES },
+    ],
+  },
+  {
+    titulo: 'Catálogo',
+    secciones: [
+      { etiqueta: 'Tarifas', icono: ICONO_TARIFAS },
+      { etiqueta: 'Tramos', icono: ICONO_TRAMOS },
+      { etiqueta: 'Provincias', icono: ICONO_PROVINCIAS, ruta: '/geografia/municipios' },
+    ],
+  },
+  {
+    titulo: 'Administración',
+    secciones: [
+      { etiqueta: 'Facturas Recibidas', icono: ICONO_FACTURAS },
+      { etiqueta: 'Cuentas', icono: ICONO_CUENTAS },
+    ],
+  },
+  { titulo: 'Cuenta', secciones: [{ etiqueta: 'Mi usuario', icono: ICONO_USUARIO }], alPie: true },
 ];
 
 /**
  * Marco del panel del trabajador: barra lateral en azul profundo con la
- * marca, las secciones del panel y el bloque de la persona trabajadora.
- * El contenido de cada pantalla se proyecta en el cuerpo.
+ * marca, las secciones del panel agrupadas por rótulo y el bloque de la
+ * persona trabajadora. El contenido de cada pantalla se proyecta en el cuerpo.
  */
 @Component({
   selector: 'mlt-panel-trabajador',
@@ -32,8 +132,11 @@ const SECCIONES: readonly SeccionPanel[] = [
   styleUrl: './panel-trabajador.scss',
 })
 export class PanelTrabajador {
-  /** Secciones del panel, en su orden de la barra lateral. */
-  protected readonly secciones = SECCIONES;
+  /** Grupos de secciones del panel, en su orden de la barra lateral. */
+  protected readonly grupos = GRUPOS;
+
+  /** Icono del botón de salida. */
+  protected readonly iconoSalir = ICONO_SALIR;
 
   /** Etiqueta de la sección activa; marca el elemento actual de la navegación. */
   readonly activo = input('');

@@ -85,11 +85,29 @@ describe('Municipios del panel de trabajador', () => {
     const activa = pagina.querySelector('.panel-trabajador__enlace--activo');
     expect(activa?.textContent?.trim()).toBe('Provincias');
     expect(activa?.getAttribute('aria-current')).toBe('page');
+
+    // Los rótulos agrupan las secciones sin alterar su orden ni su texto
+    expect(
+      [...pagina.querySelectorAll('.panel-trabajador__rotulo')].map((elemento) =>
+        elemento.textContent?.trim(),
+      ),
+    ).toEqual(['Operación', 'Catálogo', 'Administración', 'Cuenta']);
+    // Cada sección lleva un icono de trazo, oculto a los lectores de pantalla
+    for (const seccion of pagina.querySelectorAll('.panel-trabajador__enlace')) {
+      const trazo = seccion.querySelector(':scope > svg[aria-hidden="true"] path');
+      expect(trazo?.getAttribute('d')).toBeTruthy();
+    }
+
     expect(pagina.querySelector('.panel-trabajador__marca img')?.getAttribute('src')).toBe(
       'identidad/isotipo-tl-blanco.png',
     );
-    expect(pagina.querySelector('.panel-trabajador__area')?.textContent?.trim()).toBe(
+    // El isotipo es decorativo: la marca la dice el nombre que lleva al lado
+    expect(pagina.querySelector('.panel-trabajador__marca img')?.getAttribute('alt')).toBe('');
+    expect(pagina.querySelector('.panel-trabajador__nombre')?.textContent?.trim()).toBe(
       'Transportes Levante',
+    );
+    expect(pagina.querySelector('.panel-trabajador__area')?.textContent?.trim()).toBe(
+      'Panel del trabajador',
     );
     expect(pagina.querySelector('.panel-trabajador__usuario-nombre')?.textContent?.trim()).toBe(
       'Carmen Sanchis Ferrer',
@@ -97,7 +115,10 @@ describe('Municipios del panel de trabajador', () => {
     // El bloque de trabajador identifica con el nombre; no muestra el correo
     const usuario = pagina.querySelector('.panel-trabajador__usuario')!;
     expect(usuario.textContent).not.toContain('@');
-    expect(pagina.querySelector('.panel-trabajador__salir')).not.toBeNull();
+    // La salida es un botón de solo icono: su nombre accesible la identifica
+    const salir = pagina.querySelector<HTMLButtonElement>('.panel-trabajador__salir')!;
+    expect(salir.textContent?.trim()).toBe('');
+    expect(salir.getAttribute('aria-label')).toBe('Salir');
 
     const filas = [...pagina.querySelectorAll('tbody tr')];
     expect(filas.length).toBe(MUNICIPIOS_EJEMPLO.length);
@@ -316,7 +337,7 @@ describe('Municipios del panel de trabajador', () => {
       'Pedidos todavía no está disponible en el panel del trabajador',
     );
 
-    botonDe(pagina, 'Salir').click();
+    pagina.querySelector<HTMLButtonElement>('.panel-trabajador__salir')!.click();
     await harness.fixture.whenStable();
     expect(pagina.querySelector('[role="status"]')?.textContent).toContain('No hay ninguna sesión');
   });
