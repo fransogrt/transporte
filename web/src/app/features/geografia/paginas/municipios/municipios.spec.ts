@@ -91,9 +91,11 @@ describe('Municipios del panel de trabajador', () => {
       [...pagina.querySelectorAll('.panel-trabajador__rotulo')].map((elemento) =>
         elemento.textContent?.trim(),
       ),
-    ).toEqual(['Operación', 'Catálogo', 'Administración', 'Cuenta']);
+    ).toEqual(['Operación', 'Catálogo', 'Administración', 'Mi cuenta']);
     // Cada sección lleva un icono de trazo, oculto a los lectores de pantalla
-    for (const seccion of pagina.querySelectorAll('.panel-trabajador__enlace')) {
+    const enlaces = [...pagina.querySelectorAll('.panel-trabajador__enlace')];
+    expect(enlaces).toHaveLength(secciones.length);
+    for (const seccion of enlaces) {
       const trazo = seccion.querySelector(':scope > svg[aria-hidden="true"] path');
       expect(trazo?.getAttribute('d')).toBeTruthy();
     }
@@ -115,9 +117,10 @@ describe('Municipios del panel de trabajador', () => {
     // El bloque de trabajador identifica con el nombre; no muestra el correo
     const usuario = pagina.querySelector('.panel-trabajador__usuario')!;
     expect(usuario.textContent).not.toContain('@');
-    // La salida es un botón de solo icono: su nombre accesible la identifica
+    // La salida es un botón de solo icono: su icono y su nombre accesible la identifican
     const salir = pagina.querySelector<HTMLButtonElement>('.panel-trabajador__salir')!;
     expect(salir.textContent?.trim()).toBe('');
+    expect(salir.querySelector(':scope > svg[aria-hidden="true"] path')).not.toBeNull();
     expect(salir.getAttribute('aria-label')).toBe('Salir');
 
     const filas = [...pagina.querySelectorAll('tbody tr')];

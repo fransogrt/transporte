@@ -133,7 +133,11 @@ const GRUPOS: readonly GrupoPanel[] = [
       { etiqueta: 'Cuentas', icono: ICONO_CUENTAS },
     ],
   },
-  { titulo: 'Cuenta', secciones: [{ etiqueta: 'Mi usuario', icono: ICONO_USUARIO }], alPie: true },
+  {
+    titulo: 'Mi cuenta',
+    secciones: [{ etiqueta: 'Mi usuario', icono: ICONO_USUARIO }],
+    alPie: true,
+  },
 ];
 
 /**
