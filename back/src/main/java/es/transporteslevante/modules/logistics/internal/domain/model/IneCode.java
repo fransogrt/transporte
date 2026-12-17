@@ -21,7 +21,7 @@ public final class IneCode {
             validateTerritorial(value);
         }
 
-        void requirePeninsular() {
+        public void requirePeninsular() {
             IneCode.requirePeninsular(value, EXCLUDED_COMMUNITIES);
         }
     }
@@ -32,7 +32,7 @@ public final class IneCode {
             validateTerritorial(value);
         }
 
-        void requirePeninsular() {
+        public void requirePeninsular() {
             IneCode.requirePeninsular(value, EXCLUDED_PROVINCES);
         }
     }

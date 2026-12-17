@@ -7,6 +7,8 @@ import es.transporteslevante.modules.logistics.internal.domain.dto.LogisticZoneR
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityPage;
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
+import es.transporteslevante.modules.logistics.internal.domain.model.CommunityDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.ProvinceDetail;
 
 /**
  * Operaciones del catálogo territorial que consume el controlador. No lleva
@@ -18,6 +20,9 @@ public interface CatalogService {
     List<CommunityResponse> communities();
 
     CommunityResponse community(String code);
+
+    /** Abre una comunidad: la devuelve con sus provincias, sin cargar municipios. */
+    CommunityDetail communityDetail(String code);
 
     CommunityResponse createCommunity(String code, String name);
 
@@ -38,6 +43,10 @@ public interface CatalogService {
 
     MunicipalityPage municipalities(String provinceCode, String search, int page, int size);
 
+    /** Abre una provincia: la devuelve con todos sus municipios, sin paginar. */
+    ProvinceDetail provinceDetail(String code);
+
+    /** Municipios completos de una provincia con la forma del contrato HTTP; la provincia debe existir. */
     List<MunicipalityResponse> provinceMunicipalities(String code);
 
     MunicipalityResponse municipality(String code);

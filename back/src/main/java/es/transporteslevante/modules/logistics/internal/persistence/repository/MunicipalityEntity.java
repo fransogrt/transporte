@@ -1,0 +1,53 @@
+package es.transporteslevante.modules.logistics.internal.persistence.repository;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
+import es.transporteslevante.modules.logistics.internal.domain.model.ProvinceRef;
+
+/**
+ * Fila de {@code municipalities}. La provincia es una asociación diferida.
+ */
+@Entity
+@Table(name = "municipalities")
+public class MunicipalityEntity {
+
+    @Id
+    @Column(name = "code")
+    private String code;
+
+    @Column(name = "name")
+    private String name;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "province_code")
+    private ProvinceEntity province;
+
+    protected MunicipalityEntity() {
+    }
+
+    static MunicipalityEntity from(Municipality municipality, ProvinceEntity province) {
+        MunicipalityEntity entity = new MunicipalityEntity();
+        entity.code = municipality.code().value();
+        entity.name = municipality.name();
+        entity.province = province;
+        return entity;
+    }
+
+    Municipality toDomain() {
+        return new Municipality(new MunicipalityCode(code), name,
+                new ProvinceRef(new ProvinceCode(province.getCode()), province.getName()));
+    }
+
+    void rename(String name) {
+        this.name = name;
+    }
+}
