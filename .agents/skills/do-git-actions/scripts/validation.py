@@ -71,16 +71,16 @@ def checks(root: Path, paths: list[str]) -> list[dict]:
                        if pom.is_file() and tool else {"name": "maven-verify", "status": "PENDING" if pom.is_file() else "NOT_CONFIGURED"})
     else:
         results.append({"name": "maven-verify", "status": "NOT_APPLICABLE"})
-    frontend = [p for p in paths if p.startswith("frontend/")]
+    frontend = [p for p in paths if p.startswith("web/")]
     if frontend:
-        package = root / "frontend/package.json"
+        package = root / "web/package.json"
         try:
             scripts = json.loads(package.read_text(encoding="utf-8")).get("scripts", {})
         except (OSError, ValueError):
             scripts = {}
         if not package.is_file():
             results.append({"name": "frontend", "status": "NOT_CONFIGURED"})
-        elif not shutil.which("npm") or not (root / "frontend/node_modules").exists():
+        elif not shutil.which("npm") or not (root / "web/node_modules").exists():
             results.append({"name": "frontend", "status": "PENDING", "reason": "npm o dependencias locales ausentes"})
         else:
             for name in ("lint", "test", "build", "test:api", "test:e2e"):

@@ -98,6 +98,130 @@ class GitFlowTests(unittest.TestCase):
             "NOT_APPLICABLE",
         )
 
+    def web_project(self):
+        project = self.repo / "web"
+        project.mkdir()
+        (project / "package.json").write_text(
+            json.dumps({"scripts": {"test": "ng test", "build": "ng build"}}))
+        return project
+
+    def frontend_results(self, paths):
+        return [item for item in validation.checks(self.repo, paths)
+                if item["name"] == "frontend" or item["name"].startswith("npm:")]
+
+    def test_npm_validation_uses_web_directory(self):
+        project = self.web_project()
+        (project / "node_modules").mkdir()
+        # Cada comprobación refleja el resultado de su propia ejecución.
+        real = {"npm:test": {"name": "npm:test", "status": "FAIL", "command": ["npm", "run", "test"], "exitCode": 1},
+                "npm:build": {"name": "npm:build", "status": "PASS", "command": ["npm", "run", "build"], "exitCode": 0}}
+        with patch.object(validation.shutil, "which", return_value="/usr/bin/npm"), \
+             patch.object(validation, "run_check", side_effect=list(real.values())) as run_check:
+            results = validation.checks(self.repo, ["web/src/app/app.ts"])
+        self.assertEqual([call.args for call in run_check.call_args_list], [
+            ("npm:test", ["npm", "run", "test"], project, 600),
+            ("npm:build", ["npm", "run", "build"], project, 600)])
+        npm = [item for item in results if item["name"].startswith("npm:")]
+        self.assertEqual([item["name"] for item in npm],
+                         ["npm:lint", "npm:test", "npm:build", "npm:test:api", "npm:test:e2e"])
+        self.assertEqual([item for item in npm if item["name"] in real], list(real.values()))
+        self.assertEqual([item["status"] for item in npm if item["name"] not in real],
+                         ["NOT_CONFIGURED"] * 3)
+        self.assertEqual({item["name"]: item["status"] for item in results if not item["name"].startswith("npm:")},
+                         {"wiki-frontmatter": "NOT_APPLICABLE", "maven-verify": "NOT_APPLICABLE",
+                          "docker-compose-config": "NOT_APPLICABLE"})
+
+    def test_maven_and_npm_validations_use_their_own_directories(self):
+        back = self.repo / "back"
+        back.mkdir()
+        (back / "pom.xml").write_text("<project/>\n")
+        web = self.web_project()
+        (web / "node_modules").mkdir()
+        tools = {"mvn": "/usr/bin/mvn", "npm": "/usr/bin/npm"}
+        with patch.object(validation.shutil, "which", side_effect=tools.get), \
+             patch.object(validation, "run_check", side_effect=lambda name, argv, cwd, timeout: {
+                 "name": name, "status": "PASS"}) as run_check:
+            validation.checks(self.repo, ["back/pom.xml", "web/src/app/app.ts"])
+        self.assertEqual([call.args for call in run_check.call_args_list], [
+            ("maven-verify", ["mvn", "verify"], back, 600),
+            ("npm:test", ["npm", "run", "test"], web, 600),
+            ("npm:build", ["npm", "run", "build"], web, 600)])
+
+    def test_npm_validation_not_applicable_without_web_changes(self):
+        project = self.web_project()
+        (project / "node_modules").mkdir()
+        with patch.object(validation.shutil, "which", return_value="/usr/bin/npm"), \
+             patch.object(validation, "run_check") as run_check:
+            for paths in (["README.md"], ["agents_wiki/frontend/arquitectura.md"],
+                          ["frontend/package.json"], ["webhook/x.md"]):
+                with self.subTest(paths=paths):
+                    self.assertEqual(self.frontend_results(paths),
+                                     [{"name": "frontend", "status": "NOT_APPLICABLE"}])
+        run_check.assert_not_called()
+
+    def test_npm_validation_pending_without_npm_or_dependencies(self):
+        project = self.web_project()
+        (project / "node_modules").mkdir()
+        pending = {"name": "frontend", "status": "PENDING", "reason": "npm o dependencias locales ausentes"}
+        with patch.object(validation, "run_check") as run_check:
+            with patch.object(validation.shutil, "which", return_value=None):
+                self.assertEqual(self.frontend_results(["web/src/app/app.ts"]), [pending])
+            (project / "node_modules").rmdir()
+            with patch.object(validation.shutil, "which", return_value="/usr/bin/npm"):
+                self.assertEqual(self.frontend_results(["web/src/app/app.ts"]), [pending])
+                (project / "package.json").unlink()
+                self.assertEqual(self.frontend_results(["web/src/app/app.ts"]),
+                                 [{"name": "frontend", "status": "NOT_CONFIGURED"}])
+        run_check.assert_not_called()
+
+    def test_commit_runs_npm_checks_for_web_changes(self):
+        self.git("switch", "-c", "fix/example")
+        project = self.web_project()
+        (project / "src").mkdir()
+        (project / "src" / "main.ts").write_text("console.log('cambio')\n")
+        path = self.repo / "plan.json"
+        path.write_text(json.dumps({"commits": [
+            {"message": "fix: ajusta la web", "files": ["web/src/main.ts"]}]}))
+        options = args(commit_plan=str(path))
+        statuses = {"npm:test": "FAIL", "npm:build": "PASS"}
+
+        def which(name):
+            # shutil.which es global: scan_staged consulta también gitleaks.
+            return "/usr/bin/npm" if name == "npm" else None
+
+        def run_check(name, argv, cwd, timeout):
+            return {"name": name, "status": statuses[name],
+                    "exitCode": 0 if statuses[name] == "PASS" else 1}
+
+        with patch.object(validation.shutil, "which", side_effect=which), \
+             patch.object(validation, "run_check", side_effect=run_check) as mocked:
+            blocked = flow.execute(flow.plan("commit", self.repo, options), self.repo, options)
+            self.assertEqual(blocked["status"], "BLOCKED")
+            self.assertIn({"name": "frontend", "status": "PENDING", "reason": "npm o dependencias locales ausentes"},
+                          blocked["validations"])
+            mocked.assert_not_called()
+            self.assertEqual(self.git("log", "-1", "--format=%s"), "initial")
+            (project / "node_modules").mkdir()
+            failed = flow.execute(flow.plan("commit", self.repo, options), self.repo, options)
+            self.assertEqual(failed["status"], "FAIL")
+            self.assertEqual([item for item in failed["validations"] if item["name"] in statuses], [
+                {"name": "npm:test", "status": "FAIL", "exitCode": 1},
+                {"name": "npm:build", "status": "PASS", "exitCode": 0}])
+            self.assertEqual(self.git("log", "-1", "--format=%s"), "initial")
+            statuses["npm:test"] = "PASS"
+            mocked.reset_mock()
+            outcome = flow.execute(flow.plan("commit", self.repo, options), self.repo, options)
+        self.assertEqual(outcome["status"], "PASS")
+        self.assertEqual([call.args for call in mocked.call_args_list], [
+            ("npm:test", ["npm", "run", "test"], project, 600),
+            ("npm:build", ["npm", "run", "build"], project, 600)])
+        npm = {item["name"]: item["status"] for item in outcome["validations"]
+               if item["name"].startswith("npm:")}
+        self.assertEqual(npm, {"npm:lint": "NOT_CONFIGURED", "npm:test": "PASS", "npm:build": "PASS",
+                               "npm:test:api": "NOT_CONFIGURED", "npm:test:e2e": "NOT_CONFIGURED"})
+        self.assertEqual(self.git("log", "-1", "--format=%s"), "fix: ajusta la web")
+        self.assertEqual(self.git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD"), "web/src/main.ts")
+
     def test_branch_name(self):
         self.assertEqual(common.work_branch("feature", "Calcular rutas"), "feature/calcular-rutas")
         self.assertEqual(common.work_branch("feature", "Git Skill"), "feature/git-skill")
