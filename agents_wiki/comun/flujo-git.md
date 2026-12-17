@@ -1,5 +1,5 @@
 ---
-description: Flujo Git del proyecto, con ramas permanentes, PR y worktrees de trabajo.
+description: Flujo Git del proyecto, con ramas permanentes, PR, worktrees de trabajo y checks que se ejecutan en las PR hacia develop.
 ---
 
 # Flujo Git
@@ -23,6 +23,8 @@ Antes de crear issues, el agente examina si una tarea agrupa entregables verific
 La skill presenta primero un plan de la operación, que trae su clase de aprobación (`directa`, `explícita`, `reforzada`; ADR-08 de `comun/ADR.md`): el plan se revalida inmediatamente antes de ejecutar y solo el push (`issue-finish`) y las operaciones destructivas o sobre ramas permanentes (`cleanup`, `publish`) esperan una aprobación explícita del usuario. Los scripts impiden pushes directos a las ramas permanentes, force-push, rebase, stash y eliminación de trabajo no integrado. GitHub decide si permite una integración.
 
 El ruleset activo de `develop` permite squash y merge commit, requiere `validate-branch` y no exige aprobaciones numéricas. Los rulesets de `release` y `main` permiten solo merge commit y exigen una aprobación; además requieren aprobación del último push. Las promociones conservan así la ascendencia. Si esas reglas cambian y resultan incompatibles, la skill detiene la promoción sin modificar protecciones. Un issue solo pasa a `Done` después de comprobar que su PR se integró en `develop`; crear la PR no basta.
+
+Cada PR hacia `develop` y cada push a `develop` ejecutan además el workflow CI (`.github/workflows/ci.yml`), con un check por parte: `ci-backend` y `ci-frontend`. Qué prueba cada uno se cuenta en [Calidad y pruebas](calidad.md). El ruleset no los exige todavía: informan del resultado en la PR y no bloquean la integración; exigirlos queda pendiente de la persona usuaria (ADR-12 de `comun/ADR.md`). La skill solo comprueba los checks que GitHub exige, así que `issue-finish --merge` puede integrar una PR antes de que CI termine o con CI en rojo: quien revisa comprueba los dos checks en la PR antes de pedir la integración.
 
 Al empezar o retomar una tarea y antes de abrir o actualizar su PR, se
 ejecuta `update` desde el worktree limpio de la issue. La operación trae

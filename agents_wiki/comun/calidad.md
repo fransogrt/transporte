@@ -1,5 +1,5 @@
 ---
-description: Estrategia de pruebas, verificación de contratos y controles de calidad del proyecto.
+description: Estrategia de pruebas, verificación de contratos, ejecución en CI y controles de calidad del proyecto.
 ---
 
 # Calidad y pruebas
@@ -9,6 +9,15 @@ La estrategia prioriza pruebas unitarias de rutas, clasificación, precios y est
 Los contratos de cálculo, contratación, cancelación, mensajes y seguridad requieren pruebas específicas de tipos, literales, códigos de respuesta, orden de validación e idempotencia. En el backend existen dos pruebas de arquitectura: `back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java`, que verifica el descubrimiento de módulos, los contratos expuestos y los límites generales con `verify()` de Modulith, y `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`, que verifica con ArchUnit las reglas del catálogo territorial (ADR-08 y ADR-09 de [Decisiones del backend](../backend/ADR.md)): el controlador consume la interfaz del servicio, solo su implementación accede a la persistencia, nada de `domain/` ni de `controller/` depende de JPA y las entidades no salen de `persistence/`. El grafo de dependencias entre módulos y las restricciones de infraestructura siguen sin configurar.
 
 La fuente también propone cobertura, análisis estático, linters, aceptación, seguridad, carga y observabilidad. Cada práctica solo se considera realizada con una evidencia de ejecución; la selección de herramientas y umbrales se concretará al implementar.
+
+## Dónde se ejecutan las pruebas
+
+Las pruebas se ejecutan en local al desarrollar y, de forma automática, en la integración continua: cada PR hacia `develop` y cada push a `develop` lanzan el workflow CI (`.github/workflows/ci.yml`), con dos jobs independientes que aparecen como checks en la PR, `ci-backend` y `ci-frontend`. Cada job tiene un tiempo máximo, no usa secretos del repositorio y no depende de servicios externos al runner, aparte de descargar las acciones, la imagen de MariaDB y las dependencias.
+
+- **`ci-backend`** instala Java 25, arranca un MariaDB desechable (`mariadb:11.8`) en el propio runner con credenciales efímeras declaradas en el workflow y ejecuta `mvn verify` en `back/` con `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`. Como sin esas variables las clases de integración se omiten y el build sigue siendo correcto, un paso posterior lee los informes de Surefire y hace fallar el job si `CatalogIntegrationTest` o `CatalogCommitIntegrationTest` no se ejecutaron completas.
+- **`ci-frontend`** instala Node 24, admitido por Angular 22, y ejecuta `npm ci`, `npm run test` y `npm run build` en `web/`, con los presupuestos de tamaño de `angular.json`.
+
+Un job en rojo puede deberse a una prueba, a la construcción o a que la base de pruebas no llegó a estar lista; el registro del job indica la causa y conserva el recuento de pruebas por clase. La operación `commit` de la skill `do-git-actions` también ejecuta `mvn verify` en local cuando el cambio toca `back/`, pero con las variables de entorno de quien commitea: sin `TERRITORIAL_DB_TEST_URL` omite la integración, así que un commit validado no la acredita y el check `ci-backend` sí. Los checks de CI no son obligatorios todavía (ADR-12 de [Decisiones comunes](ADR.md)); quién los comprueba antes de integrar se cuenta en [Flujo Git](flujo-git.md).
 
 ## Separar qué demuestra cada prueba
 
@@ -34,9 +43,10 @@ MariaDB real y comprueba reglas de negocio, límites y restricciones SQL.
 `CatalogCommitIntegrationTest.java` hace lo mismo sin transacción de prueba:
 cada petición confirma su propia transacción, como en producción.
 Estas pruebas se ejecutan con `mvn -f back/pom.xml test`; la integración
-requiere las variables indicadas en [Persistencia](../backend/persistencia.md).
-No constituyen una prueba de compatibilidad entre versiones ni validan
-automáticamente todas las solicitudes posibles.
+requiere las variables indicadas en [Persistencia](../backend/persistencia.md),
+que en la integración continua define el job `ci-backend` (véase «Dónde se
+ejecutan las pruebas»). No constituyen una prueba de compatibilidad entre
+versiones ni validan automáticamente todas las solicitudes posibles.
 
 `back/src/test/java/es/transporteslevante/modules/logistics/internal/domain/service/impl/CatalogServiceImplTest.java`
 ejercita la implementación del servicio con un doble de `CatalogRepository`, sin
