@@ -1,5 +1,5 @@
 ---
-description: Acceso JDBC del catálogo, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
+description: Acceso JPA del catálogo con entidades junto al repositorio, proyecciones y detalles por nivel, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
 ---
 
 # Persistencia
@@ -9,9 +9,12 @@ description: Acceso JDBC del catálogo, organización de repository y dao, confi
 La implementación está en
 `back/src/main/java/es/transporteslevante/modules/logistics/internal/persistence/`:
 
-- `repository/` contiene el repositorio del catálogo. Ejecuta las consultas
-  y actualizaciones con `JdbcClient`, reconstruye modelos y obtiene los DTO
-  internos de respuesta.
+- `repository/` contiene `CatalogRepository` y, junto a él, las entidades JPA
+  del catálogo (`AutonomousCommunityEntity`, `ProvinceEntity`,
+  `MunicipalityEntity` y `LogisticZoneEntity`) y las proyecciones de lectura
+  (`CommunityView`, `ProvinceView`, `ProvinceRefView`, `MunicipalityView` y
+  `ZoneView`). El repositorio trabaja con `EntityManager`: proyecta las
+  lecturas, bloquea y vuelca las escrituras, y no expone entidades ni proxies.
 - `dao/` contiene únicamente `.gitkeep`. Es un espacio reservado, sin clases
   ni llamadas desde el repositorio.
 
@@ -22,14 +25,83 @@ persistencia (ADR-09 de [Decisiones del backend](ADR.md)). No hay un paso
 intermedio por DAO. Esta distribución aplica ADR-08 de
 [Decisiones del backend](ADR.md).
 
-`back/pom.xml` declara Spring Data JPA como dependencia, pero el catálogo
-usa JDBC: no tiene entidades anotadas con `@Entity` ni repositorios Spring
-Data JPA. Los records de `internal/domain/model/` son modelos del dominio,
-no entidades JPA.
+Los records de `internal/domain/model/` son modelos del dominio, no entidades
+JPA: no llevan anotaciones de persistencia ni dependen de Hibernate. Las
+entidades solo se usan desde `persistence/`; dos reglas de
+`back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`
+lo comprueban con ArchUnit. El catálogo no usa repositorios de Spring Data:
+`back/pom.xml` incluye ese arranque por su configuración automática de JPA.
+
+## Entidades y asociaciones
+
+Las entidades mapean las tablas de Flyway (`autonomous_communities`,
+`provinces`, `municipalities` y `logistic_zones`) con acceso por campo. Todas
+sus asociaciones `@ManyToOne` son diferidas y ninguna borra en cascada. No hay
+lados inversos ni colecciones, así que abrir una tabla no carga el árbol
+completo.
+
+La capital de `ProvinceEntity` se escribe en la columna `capitalCode`. Su
+asociación es de solo lectura y se mapea únicamente por `capital_code`: una
+asociación que incluye la segunda columna de la clave ajena compuesta
+`(capital_code, code) -> municipalities(code, province_code)` no puede ser
+diferida y obligaría a leer la capital al cargar cada provincia. La clave ajena
+compuesta se conserva en la base y sigue exigiendo que la capital sea un
+municipio de la propia provincia.
+
+## Lecturas y detalles por nivel
+
+Los listados son proyecciones: el constructor expresado en JPQL crea el record
+de respuesta sin cargar entidades. Listar comunidades es una sentencia sobre
+`autonomous_communities` que no lee municipios; listar provincias mantiene su
+consulta con el `JOIN` a zonas.
+
+Las lecturas de un territorio devuelven modelos del dominio con sus referencias
+ligeras resueltas:
+
+- `community(code)` y `province(code)` devuelven la cabecera. La de provincia
+  reúne en una sentencia los nombres de su comunidad, su zona con el centro y
+  su capital opcional.
+- `communityDetail(code)` abre una comunidad: la devuelve con sus provincias en
+  dos sentencias. Los nombres del centro y de la capital se leen por `JOIN`;
+  ninguna sentencia lista los municipios de esas provincias.
+- `provinceDetail(code)` abre una provincia: la devuelve con todos sus
+  municipios, también en dos sentencias. Es la lectura del selector provincial
+  completo; la página del mantenimiento es parcial y no equivale al detalle.
+
+En ambos detalles una lista vacía significa que no hay hijos, nunca que se
+omitiera la consulta. El servicio mapea los modelos a los records de respuesta
+dentro de la transacción, también los del selector provincial, de modo que el
+controlador no trata con los detalles. El contrato HTTP no cambia y
+`communityDetail` no tiene endpoint.
+
+## Escrituras, bloqueos y errores
+
+Cada edición bloquea antes su fila con `EntityManager.find` en modo
+`PESSIMISTIC_WRITE`: el SQL es un `SELECT ... FOR UPDATE` sobre una sola tabla,
+sin `JOIN`, de modo que las asociaciones diferidas no amplían el bloqueo. Las
+altas usan `persist`, las ediciones modifican la entidad bloqueada y las bajas
+son sentencias `DELETE` de JPQL que devuelven las filas afectadas. Toda
+escritura se vuelca con `flush()` antes de devolver: la base de datos responde
+dentro de la operación y el error se traduce en el repositorio, no al confirmar.
+
+Después de un error de restricción la petición termina y su transacción se
+deshace. No se sigue trabajando en esa transacción: Hibernate reintentaría un
+alta fallida en el siguiente volcado.
+
+La traducción de errores de base de datos se configura en
+`back/src/main/java/es/transporteslevante/infrastructure/config/DataAccessConfig.java`,
+que registra un `SQLExceptionTranslator` con el `DataSource`. Spring Boot lo
+instala en el dialecto JPA para Hibernate y lo comparten JDBC y JPA. Sin él, la
+traducción solo atiende al tipo de excepción de Hibernate, que devuelve la misma
+para un código duplicado (1062) y para un registro referenciado (1451): ambos
+devolverían el mismo 409. Con él se conservan los errores del contrato: 409 con
+un `detail` distinto para duplicados y para referencias. La espera de bloqueo
+agotada (1205) ya llega como conflicto: Hibernate la convierte en una excepción
+propia de bloqueo.
 
 ## Catálogo territorial
 
-El módulo `logistics` usa MariaDB a través de Spring JDBC para el catálogo. Flyway administra el esquema. Las migraciones en `back/src/main/resources/db/migration/` crean las tablas, cargan los códigos INE peninsulares y asignan las cuatro zonas con sus centros y las capitales de provincia. El resto de datos territoriales se excluye según el ADR-04 de [Decisiones del backend](ADR.md). Las migraciones contienen los datos de carga y se aplican sin descargas al arrancar.
+El módulo `logistics` usa MariaDB a través de JPA para el catálogo. Flyway administra el esquema. Las migraciones en `back/src/main/resources/db/migration/` crean las tablas, cargan los códigos INE peninsulares y asignan las cuatro zonas con sus centros y las capitales de provincia. El resto de datos territoriales se excluye según el ADR-04 de [Decisiones del backend](ADR.md). Las migraciones contienen los datos de carga y se aplican sin descargas al arrancar.
 
 Las claves foráneas preservan las relaciones entre comunidades, provincias y municipios, y bloquean bajas de registros con referencias. La clave foránea de la capital incluye el código de la provincia para garantizar su pertenencia.
 
@@ -38,15 +110,18 @@ capital/zona y los cuatro centros logísticos se contrastan en
 `back/src/test/java/es/transporteslevante/modules/logistics/CatalogIntegrationTest.java`
 con la tabla del enunciado (`fuentes/enunciado/enunciado-transporte.pdf`, página 17).
 La búsqueda convierte el código ASCII municipal a `utf8mb4` al compararlo con
-texto Unicode, sin cambiar el almacenamiento ni el orden de los códigos.
+texto Unicode, sin cambiar el almacenamiento ni el orden de los códigos. Esa
+conversión no se puede expresar en JPQL, así que el listado paginado de
+municipios y su recuento son una consulta nativa de dos sentencias; `LOCATE`
+evita que la búsqueda admita comodines.
 
 La conexión se configura con `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`. Los valores predeterminados de URL y usuario se declaran en `back/src/main/resources/application.properties`.
 
-Para ejecutar las pruebas de integración del catálogo con `mvn -f back/pom.xml test`, usa una base MariaDB desechable y configura `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`.
+Para ejecutar las pruebas de integración del catálogo con `mvn -f back/pom.xml test`, usa una base MariaDB desechable y configura `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`. Las dos clases de integración comparten configuración desde `back/src/test/java/es/transporteslevante/modules/logistics/CatalogTestDatabase.java`: `CatalogIntegrationTest` ejecuta cada prueba dentro de una transacción que se deshace, y `CatalogCommitIntegrationTest`, sin transacción de prueba, deja que cada petición confirme la suya y acorta la espera de bloqueo del servidor. Véase [Calidad y pruebas](../comun/calidad.md).
 
 Flyway migra la base al arrancar las pruebas. Se puede repetir el comando sobre
 la misma base para verificar los checksums sin recargar datos. Sin la URL de
-pruebas, la clase de integración se omite: un build correcto en ese caso no
+pruebas, las clases de integración se omiten: un build correcto en ese caso no
 demuestra ni la carga ni el CRUD sobre MariaDB.
 
 ## Integridad e históricos

@@ -6,7 +6,7 @@ description: Estrategia de pruebas, verificación de contratos y controles de ca
 
 La estrategia prioriza pruebas unitarias de rutas, clasificación, precios y estados; pruebas de integración para persistencia e integraciones; y pruebas de interfaz y extremo a extremo para los flujos de usuario.
 
-Los contratos de cálculo, contratación, cancelación, mensajes y seguridad requieren pruebas específicas de tipos, literales, códigos de respuesta, orden de validación e idempotencia. En el backend existen dos pruebas de arquitectura: `back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java`, que verifica el descubrimiento de módulos, los contratos expuestos y los límites generales con `verify()` de Modulith, y `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`, que verifica con ArchUnit las reglas de capas del catálogo territorial (ADR-09 de [Decisiones del backend](../backend/ADR.md)). El grafo de dependencias entre módulos y las restricciones de infraestructura siguen sin configurar.
+Los contratos de cálculo, contratación, cancelación, mensajes y seguridad requieren pruebas específicas de tipos, literales, códigos de respuesta, orden de validación e idempotencia. En el backend existen dos pruebas de arquitectura: `back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java`, que verifica el descubrimiento de módulos, los contratos expuestos y los límites generales con `verify()` de Modulith, y `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`, que verifica con ArchUnit las reglas del catálogo territorial (ADR-08 y ADR-09 de [Decisiones del backend](../backend/ADR.md)): el controlador consume la interfaz del servicio, solo su implementación accede a la persistencia, nada de `domain/` ni de `controller/` depende de JPA y las entidades no salen de `persistence/`. El grafo de dependencias entre módulos y las restricciones de infraestructura siguen sin configurar.
 
 La fuente también propone cobertura, análisis estático, linters, aceptación, seguridad, carga y observabilidad. Cada práctica solo se considera realizada con una evidencia de ejecución; la selección de herramientas y umbrales se concretará al implementar.
 
@@ -31,6 +31,8 @@ incluidas referencias locales, campos requeridos, tipos y propiedades adicionale
 ejecuta la validación del documento sin base de datos; `CatalogIntegrationTest.java`,
 en la misma carpeta, aplica el contrato a las respuestas de sus flujos MockMvc con
 MariaDB real y comprueba reglas de negocio, límites y restricciones SQL.
+`CatalogCommitIntegrationTest.java` hace lo mismo sin transacción de prueba:
+cada petición confirma su propia transacción, como en producción.
 Estas pruebas se ejecutan con `mvn -f back/pom.xml test`; la integración
 requiere las variables indicadas en [Persistencia](../backend/persistencia.md).
 No constituyen una prueba de compatibilidad entre versiones ni validan
@@ -39,14 +41,34 @@ automáticamente todas las solicitudes posibles.
 `back/src/test/java/es/transporteslevante/modules/logistics/internal/domain/service/impl/CatalogServiceImplTest.java`
 ejercita la implementación del servicio con un doble de `CatalogRepository`, sin
 contexto de Spring ni base de datos: la mezcla parcial del `PATCH` de provincia,
-la validación de referencias, los borrados sin filas afectadas y el mapeo de
-zonas. No acredita transacciones, proxy ni contrato HTTP.
+la validación de referencias y su orden, los borrados sin filas afectadas, el
+mapeo de zonas, cabeceras y detalles a las respuestas y el selector provincial.
+Fija además qué transacción declara cada operación: solo lectura las consultas y
+lectura y escritura los cambios, nombrados `create…`, `rename…`, `update…` o
+`delete…`. No acredita el efecto de esas transacciones en ejecución, ni el proxy
+ni el contrato HTTP.
+
+`back/src/test/java/es/transporteslevante/modules/logistics/internal/domain/model/CatalogModelsTest.java`
+prueba, sin Spring ni Hibernate, las reglas de los modelos, sus referencias
+ligeras y los detalles por nivel con y sin hijos.
+`back/src/test/java/es/transporteslevante/modules/logistics/internal/persistence/repository/CatalogPersistenceMappingTest.java`
+prueba, también sin Hibernate, los mapeos entre proyecciones, entidades y
+dominio, y las reglas declaradas de las entidades: tablas de Flyway,
+asociaciones diferidas y sin borrado en cascada.
 
 La integración también contrasta la respuesta provincial completa del selector
 con los códigos de MariaDB en orden, sin duplicados ni municipios de otras
 provincias, incluida Burgos con 371 entradas. Comprueba repetibilidad sobre el
 catálogo sin modificaciones, provincias vacías o inexistentes, formatos inválidos,
 autenticación y conservación de la paginación de mantenimiento.
+
+Con `SqlCollector.java`, registrado como inspector de sentencias de Hibernate,
+la integración cuenta el SQL real: listar comunidades es una sentencia que no
+lee municipios; abrir una comunidad o una provincia son dos y no crecen con las
+filas; y cada bloqueo es un `SELECT ... FOR UPDATE` sobre una sola tabla. Sin
+transacción de prueba se comprueba además el texto de los 409 de duplicado y
+de contención de bloqueo, que un alta fallida no deja rastro y que los bloqueos
+se liberan con cada petición.
 
 **Referencias de conocimiento:** notas locales `Java - API First`, `Java - Validacion de Entrada`, `Java - Value Objects` y `Java - Monolito Modular y Spring Modulith`. Fuentes docentes: [API First](https://cesguiro.es/doku.php/clase/daw/dws/api_first), [validación](https://cesguiro.es/doku.php/clase/daw/dws/validacion) y [Modulith](https://cesguiro.es/doku.php/clase/daw/dws/modulith).
 

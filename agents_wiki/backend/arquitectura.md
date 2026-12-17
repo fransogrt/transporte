@@ -18,7 +18,8 @@ Ventas puede consultar identidad y red logística; contabilidad puede consultar 
 ## Organización de carpetas
 
 La raíz Java es `back/src/main/java/es/transporteslevante/`. `modules/`
-agrupa los cuatro módulos de negocio; `infrastructure/config/`,
+agrupa los cuatro módulos de negocio; `infrastructure/config/` contiene la
+traducción de errores de base de datos (`DataAccessConfig`), mientras que
 `infrastructure/security/` y `shared/` son espacios técnicos reservados
 mediante `.gitkeep`. La seguridad usa los valores predeterminados de Spring
 Security (ADR-02 de [Decisiones del backend](ADR.md)).
@@ -47,12 +48,12 @@ distribución por responsabilidad, acordada en ADR-06, ADR-07, ADR-08 y ADR-09 d
 | `controller/` | Adaptación HTTP y llamadas a la interfaz `CatalogService`. |
 | `controller/dto/` | Lectura, conversión y validación de entradas HTTP. |
 | `controller/handler/` | Conversión de excepciones a respuestas de error HTTP. |
-| `domain/model/` | Modelos territoriales y tipos de valor y validación que protegen sus invariantes. |
+| `domain/model/` | Modelos territoriales con referencias ligeras, detalles por nivel (`CommunityDetail` y `ProvinceDetail`) y tipos de valor y validación que protegen sus invariantes. |
 | `domain/service/` | Interfaz `CatalogService` con las operaciones del catálogo. |
 | `domain/service/impl/` | Implementación `CatalogServiceImpl`, que coordina operaciones, referencias y transacciones. |
 | `domain/exception/` | Excepciones del catálogo y de validación territorial. |
 | `domain/dto/` | Records de respuesta internos, uno por archivo. |
-| `persistence/repository/` | Acceso al catálogo con consultas y mapeos JDBC. |
+| `persistence/repository/` | Acceso al catálogo con JPA: entidades junto al repositorio, proyecciones de lectura y escrituras volcadas dentro de la operación. |
 | `persistence/dao/` | Espacio reservado mediante `.gitkeep`, sin implementación ni uso. |
 | `usecase/` | Espacio reservado mediante `.gitkeep`, sin casos de uso implementados. |
 
@@ -77,18 +78,20 @@ El flujo implementado es **controlador → interfaz `CatalogService` →
 `CatalogServiceImpl` → repositorio → MariaDB**. El controlador solo conoce la
 interfaz (ADR-09 de [Decisiones del backend](ADR.md)); la implementación
 conserva sus dependencias de Spring y del repositorio, y delimita las
-transacciones. El repositorio utiliza `JdbcClient` directamente; `dao/`
-y `usecase/` no intervienen en el flujo. El manejador de errores HTTP está
-limitado al controlador del catálogo mediante `@RestControllerAdvice`.
+transacciones. El repositorio utiliza JPA; `dao/` y `usecase/` no intervienen
+en el flujo. El manejador de errores HTTP está limitado al controlador del
+catálogo mediante `@RestControllerAdvice`.
 
 Esta organización no supone un dominio independiente de Spring o persistencia:
 `CatalogServiceImpl` es la única clase de `domain/` que depende de `persistence/`.
-Aunque `back/pom.xml` incluye Spring Data JPA, el catálogo no tiene entidades
-ni repositorios JPA: su acceso a datos es JDBC. Véase [Persistencia](persistencia.md).
+El dominio sí es independiente de JPA: las entidades viven en
+`persistence/repository/` y los modelos de negocio no llevan anotaciones de
+persistencia (ADR-08 de [Decisiones del backend](ADR.md)). El catálogo no usa
+repositorios de Spring Data. Véase [Persistencia](persistencia.md).
 
 ## Verificación de los límites
 
-`back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). Esa verificación no cubre el grafo de dependencias ni restricciones de infraestructura, que no están configuradas. Las reglas de capas del catálogo las comprueba `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java` con ArchUnit (ADR-09): ninguna clase de `controller/` depende de clases concretas de `domain/service/` ni de sus subpaquetes y ningún tipo de `domain/`, salvo `CatalogServiceImpl`, depende de `persistence/` o de `controller/`. Véase [Calidad y pruebas](../comun/calidad.md).
+`back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). Esa verificación no cubre el grafo de dependencias ni restricciones de infraestructura, que no están configuradas. Las reglas de capas del catálogo las comprueba `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java` con ArchUnit (ADR-09): ninguna clase de `controller/` depende de clases concretas de `domain/service/` ni de sus subpaquetes y ningún tipo de `domain/`, salvo `CatalogServiceImpl`, depende de `persistence/` o de `controller/`. El mismo test aplica las dos reglas del ADR-08: ninguna clase de `domain/` ni de `controller/` depende de JPA ni de Hibernate, y las entidades anotadas con `@Entity` solo se usan desde `persistence/`. Véase [Calidad y pruebas](../comun/calidad.md).
 
 La existencia de una carpeta reservada no acredita una capa implementada.
 En particular, las comprobaciones de Modulith no imponen la distribución
@@ -107,7 +110,7 @@ La inyección por constructor hace explícitos los colaboradores y facilita sust
 
 El DTO transporta datos; el modelo protege reglas del negocio. Un value object representa un concepto por su valor y puede comprobar sus invariantes al construirse. Su inmutabilidad debe incluir los objetos que contiene: un record con una colección mutable no es profundamente inmutable por sí solo.
 
-En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/model/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. `domain/service/` expone la interfaz `CatalogService`; su implementación `CatalogServiceImpl`, en `domain/service/impl/`, coordina las transacciones, comprueba la existencia de las referencias y es la única clase de `domain/` que depende del repositorio de persistencia (ADR-09). El adaptador JDBC reconstruye los modelos al editar, mientras que las consultas devuelven DTO internos con los datos que requiere el contrato HTTP.
+En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/model/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. Se refieren a otros territorios con referencias ligeras de identidad y nombre, sin ciclos: una provincia conoce su comunidad, su zona y su capital opcional, y un municipio su provincia. `CommunityDetail` reúne una comunidad con sus provincias y `ProvinceDetail` una provincia con sus municipios. `domain/service/` expone la interfaz `CatalogService`; su implementación `CatalogServiceImpl`, en `domain/service/impl/`, coordina las transacciones, comprueba la existencia de las referencias y es la única clase de `domain/` que depende del repositorio de persistencia (ADR-09). El repositorio proyecta las lecturas —DTO internos para los listados y modelos con sus referencias resueltas para las cabeceras y los detalles— y entrega el modelo de la fila bloqueada antes de editarla.
 
 La validación de una petición y la protección del dominio son complementarias. Jakarta Validation se ejecuta cuando se invoca un validador o la integración correspondiente del framework; anotar un tipo no hace que toda construcción con `new` sea validada. Las invariantes del dominio deben proteger también entradas que no pasan por HTTP.
 
@@ -115,7 +118,7 @@ En el catálogo, la coordinación está en `domain/service/` y las invariantes
 territoriales en `domain/model/`. `usecase/` permanece reservado. Los apuntes
 aconsejan extraer la lógica compartida en lugar de encadenar casos de uso;
 esa orientación no es una restricción ejecutable; las restricciones ejecutables
-de capas son las dos reglas de ArchUnit del ADR-09.
+son las cuatro reglas de ArchUnit de los ADR-08 y ADR-09.
 
 ## Referencias de conocimiento
 
