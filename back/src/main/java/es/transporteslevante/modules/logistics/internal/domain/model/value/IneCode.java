@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.domain.model;
+package es.transporteslevante.modules.logistics.internal.domain.model.value;
 
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -21,7 +21,7 @@ public final class IneCode {
             validateTerritorial(value);
         }
 
-        void requirePeninsular() {
+        public void requirePeninsular() {
             IneCode.requirePeninsular(value, EXCLUDED_COMMUNITIES);
         }
     }
@@ -32,7 +32,7 @@ public final class IneCode {
             validateTerritorial(value);
         }
 
-        void requirePeninsular() {
+        public void requirePeninsular() {
             IneCode.requirePeninsular(value, EXCLUDED_PROVINCES);
         }
     }
@@ -43,7 +43,7 @@ public final class IneCode {
             requireFormat(value, MUNICIPAL, 5);
         }
 
-        void requirePeninsular() {
+        public void requirePeninsular() {
             new ProvinceCode(value.substring(0, 2)).requirePeninsular();
         }
 

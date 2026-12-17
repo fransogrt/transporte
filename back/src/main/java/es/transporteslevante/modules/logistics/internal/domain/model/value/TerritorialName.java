@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.domain.model;
+package es.transporteslevante.modules.logistics.internal.domain.model.value;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
 

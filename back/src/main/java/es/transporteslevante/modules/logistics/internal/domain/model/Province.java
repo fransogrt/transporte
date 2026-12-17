@@ -3,32 +3,41 @@ package es.transporteslevante.modules.logistics.internal.domain.model;
 import java.util.Objects;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.CommunityCode;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.MunicipalityRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.TerritorialName;
 
-public record Province(ProvinceCode code, String name, CommunityCode communityCode, long zoneId,
-                       MunicipalityCode capitalCode) {
+public record Province(ProvinceCode code, String name, AutonomousCommunity community, LogisticZone zone,
+                       MunicipalityRef capital) {
 
     public Province {
         Objects.requireNonNull(code).requirePeninsular();
-        Objects.requireNonNull(communityCode).requirePeninsular();
         name = TerritorialName.normalize(name);
-        LogisticZone.validateId(zoneId);
-        if (capitalCode != null && !capitalCode.belongsTo(code)) {
+        Objects.requireNonNull(community);
+        Objects.requireNonNull(zone);
+        requireCapitalOfThisProvince(code, capital == null ? null : capital.code());
+    }
+
+    /**
+     * Comprueba, a partir de los códigos y sin consultar si el municipio existe,
+     * que la capital sea de la propia provincia.
+     */
+    public static void requireCapitalOfThisProvince(ProvinceCode province, MunicipalityCode capital) {
+        if (capital != null && !capital.belongsTo(province)) {
             throw new InvalidTerritory("La capital debe ser un municipio de la propia provincia.");
         }
     }
 
-    public static Province create(ProvinceCode code, String name, CommunityCode communityCode, long zoneId) {
-        return new Province(code, name, communityCode, zoneId, null);
+    public static Province create(ProvinceCode code, String name, AutonomousCommunity community, LogisticZone zone) {
+        return new Province(code, name, community, zone, null);
     }
 
-    public Province changeDetails(String name, CommunityCode communityCode, long zoneId) {
-        return new Province(code, name, communityCode, zoneId, capitalCode);
+    public Province changeDetails(String name, AutonomousCommunity community, LogisticZone zone) {
+        return new Province(code, name, community, zone, capital);
     }
 
-    public Province changeCapital(MunicipalityCode capital) {
-        return new Province(code, name, communityCode, zoneId, capital);
+    public Province changeCapital(MunicipalityRef capital) {
+        return new Province(code, name, community, zone, capital);
     }
 }
