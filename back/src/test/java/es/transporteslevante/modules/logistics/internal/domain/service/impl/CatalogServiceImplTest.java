@@ -145,14 +145,13 @@ class CatalogServiceImplTest {
     }
 
     @Test
-    void rejectsACapitalThatExistsButBelongsToAnotherProvince() {
+    void rejectsACapitalOfAnotherProvinceWithoutLookingItUp() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
-        when(catalog.municipalityRef(new MunicipalityCode("03014")))
-                .thenReturn(Optional.of(new MunicipalityRef(new MunicipalityCode("03014"), "Alicante")));
 
         assertInvalidTerritory(() -> service.updateProvince("98", null, null, null, true, "03014"),
                 "La capital debe ser un municipio de la propia provincia.");
 
+        verify(catalog, never()).municipalityRef(any());
         verify(catalog, never()).updateProvince(any());
     }
 
@@ -204,6 +203,42 @@ class CatalogServiceImplTest {
         assertInvalid(() -> service.updateProvince("98", null, null, null, true, "98001"),
                 "La capital debe ser un municipio de la propia provincia.");
 
+        verify(catalog, never()).updateProvince(any());
+    }
+
+    @Test
+    void rejectsAForeignCapitalBeforeResolvingTheOtherReferences() {
+        when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
+
+        assertInvalidTerritory(() -> service.updateProvince("98", null, "16", 99L, true, "03014"),
+                "La capital debe ser un municipio de la propia provincia.");
+
+        verify(catalog, never()).community(any());
+        verify(catalog, never()).zone(99L);
+        verify(catalog, never()).municipalityRef(any());
+        verify(catalog, never()).updateProvince(any());
+    }
+
+    @Test
+    void resolvesTheReferencesBeforeLookingUpANewCapitalOfTheSameProvince() {
+        when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
+        when(catalog.zone(99L)).thenReturn(Optional.empty());
+
+        assertInvalid(() -> service.updateProvince("98", null, null, 99L, true, "98001"),
+                "La zona indicada no existe.");
+
+        verify(catalog, never()).municipalityRef(any());
+        verify(catalog, never()).updateProvince(any());
+    }
+
+    @Test
+    void rejectsAnExcludedCommunityBeforeTheCapitalOfThePatch() {
+        when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
+
+        assertInvalidTerritory(() -> service.updateProvince("98", null, "04", null, true, "03014"),
+                "El territorio queda fuera de la cobertura peninsular.");
+
+        verify(catalog, never()).municipalityRef(any());
         verify(catalog, never()).updateProvince(any());
     }
 

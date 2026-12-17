@@ -14,7 +14,15 @@ public record Province(ProvinceCode code, String name, AutonomousCommunity commu
         name = TerritorialName.normalize(name);
         Objects.requireNonNull(community);
         Objects.requireNonNull(zone);
-        if (capital != null && !capital.code().belongsTo(code)) {
+        requireCapitalOfThisProvince(code, capital == null ? null : capital.code());
+    }
+
+    /**
+     * Comprueba, a partir de los códigos y sin consultar si el municipio existe,
+     * que la capital sea de la propia provincia.
+     */
+    public static void requireCapitalOfThisProvince(ProvinceCode province, MunicipalityCode capital) {
+        if (capital != null && !capital.belongsTo(province)) {
             throw new InvalidTerritory("La capital debe ser un municipio de la propia provincia.");
         }
     }

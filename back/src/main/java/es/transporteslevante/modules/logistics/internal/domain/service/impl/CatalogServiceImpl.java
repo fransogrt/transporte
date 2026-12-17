@@ -92,7 +92,7 @@ public class CatalogServiceImpl implements CatalogService {
         ProvinceCode identity = new ProvinceCode(code);
         identity.requirePeninsular();
         LogisticZone.validateId(zoneId);
-        Province province = Province.create(identity, name, existingCommunity(communityCode),
+        Province province = Province.create(identity, name, existingCommunity(communityIdentity(communityCode)),
                 existingZone(zoneId));
         catalog.insertProvince(province);
         return toResponse(province);
@@ -106,11 +106,16 @@ public class CatalogServiceImpl implements CatalogService {
             LogisticZone.validateId(zoneId);
         }
         Province current = catalog.lockProvince(new ProvinceCode(code)).orElseThrow(CatalogException::missing);
+        CommunityCode community = communityCode == null ? null : communityIdentity(communityCode);
+        MunicipalityCode capital = updateCapital ? (capitalCode == null ? null : new MunicipalityCode(capitalCode)) : null;
+        // El orden fija qué error recibe el cliente: una capital de otra provincia se rechaza sin
+        // consultar comunidad ni zona, y una capital propia que no existe se informa después de ellas.
+        Province.requireCapitalOfThisProvince(current.code(), capital);
         Province updated = current.changeDetails(name == null ? current.name() : name,
-                communityCode == null ? current.community() : existingCommunity(communityCode),
+                community == null ? current.community() : existingCommunity(community),
                 zoneId == null ? current.zone() : existingZone(zoneId));
         if (updateCapital) {
-            updated = updated.changeCapital(capitalCode == null ? null : existingCapital(capitalCode));
+            updated = updated.changeCapital(capital == null ? null : existingCapital(capital));
         }
         catalog.updateProvince(updated);
         return toResponse(updated);
@@ -177,9 +182,13 @@ public class CatalogServiceImpl implements CatalogService {
      * territorio excluido se rechaza antes de consultarlo, para no confundir
      * «fuera de cobertura» con «no existe».
      */
-    private AutonomousCommunity existingCommunity(String code) {
+    private CommunityCode communityIdentity(String code) {
         CommunityCode identity = new CommunityCode(code);
         identity.requirePeninsular();
+        return identity;
+    }
+
+    private AutonomousCommunity existingCommunity(CommunityCode identity) {
         return catalog.community(identity)
                 .orElseThrow(() -> CatalogException.invalid("La comunidad indicada no existe."));
     }
@@ -188,8 +197,8 @@ public class CatalogServiceImpl implements CatalogService {
         return catalog.zone(id).orElseThrow(() -> CatalogException.invalid("La zona indicada no existe."));
     }
 
-    private MunicipalityRef existingCapital(String code) {
-        return catalog.municipalityRef(new MunicipalityCode(code)).orElseThrow(
+    private MunicipalityRef existingCapital(MunicipalityCode code) {
+        return catalog.municipalityRef(code).orElseThrow(
                 () -> CatalogException.invalid("La capital debe ser un municipio de la propia provincia."));
     }
 

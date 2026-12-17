@@ -205,6 +205,17 @@ class CatalogIntegrationTest {
     }
 
     @Test
+    void reportsMissingRecordsInsteadOfChangingOrDeletingThem() throws Exception {
+        for (String[] resource : new String[][]{{"communities", "99"}, {"provinces", "99"}, {"municipalities", "99001"}}) {
+            missing(json(patch("/api/" + resource[0] + "/" + resource[1]), "{\"name\":\"Inexistente\"}"));
+            missing(perform(delete("/api/" + resource[0] + "/" + resource[1]).with(csrf())));
+        }
+        // La provincia inexistente se informa aunque el cuerpo acumule otros errores.
+        missing(json(patch("/api/provinces/99"),
+                "{\"communityCode\":\"98\",\"zoneId\":99,\"capitalCode\":\"03014\"}"));
+    }
+
+    @Test
     void rejectsInvalidChangesAndExcludedTerritoriesWithTheirMessage() throws Exception {
         perform(get("/api/provinces/07")).andExpect(status().isNotFound());
         perform(get("/api/municipalities").param("provinceCode", "07"))
@@ -303,6 +314,12 @@ class CatalogIntegrationTest {
                 "El código del municipio debe empezar por el de su provincia existente.");
         invalid(json(patch("/api/provinces/01"), "{\"capitalCode\":\"01999\"}"),
                 "La capital debe ser un municipio de la propia provincia.");
+        invalid(json(patch("/api/provinces/01"), "{\"communityCode\":\"98\",\"capitalCode\":\"03014\"}"),
+                "La capital debe ser un municipio de la propia provincia.");
+        invalid(json(patch("/api/provinces/01"), "{\"zoneId\":99,\"capitalCode\":\"01999\"}"),
+                "La zona indicada no existe.");
+        invalid(json(patch("/api/provinces/01"), "{\"communityCode\":\"98\",\"zoneId\":99}"),
+                "La comunidad indicada no existe.");
     }
 
     @Test
@@ -477,6 +494,13 @@ class CatalogIntegrationTest {
         return result.andExpect(status().isBadRequest())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(400));
+    }
+
+    private void missing(ResultActions result) throws Exception {
+        result.andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.detail").value("El código solicitado no existe."));
     }
 
     private void conflict(ResultActions result, String detail) throws Exception {
