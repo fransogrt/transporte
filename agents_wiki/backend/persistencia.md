@@ -80,9 +80,10 @@ Cada edición bloquea antes su fila con `EntityManager.find` en modo
 `PESSIMISTIC_WRITE`: el SQL es un `SELECT ... FOR UPDATE` sobre una sola tabla,
 sin `JOIN`, de modo que las asociaciones diferidas no amplían el bloqueo. Las
 altas usan `persist`, las ediciones modifican la entidad bloqueada y las bajas
-son sentencias `DELETE` de JPQL que devuelven las filas afectadas. Toda
-escritura se vuelca con `flush()` antes de devolver: la base de datos responde
-dentro de la operación y el error se traduce en el repositorio, no al confirmar.
+son sentencias `DELETE` de JPQL que devuelven las filas afectadas. Altas y
+ediciones se vuelcan con `flush()` antes de devolver, y las bajas se ejecutan de
+inmediato: la base de datos responde dentro de la operación y el error se
+traduce en el repositorio, no al confirmar.
 
 Después de un error de restricción la petición termina y su transacción se
 deshace. No se sigue trabajando en esa transacción: Hibernate reintentaría un
@@ -117,7 +118,12 @@ evita que la búsqueda admita comodines.
 
 La conexión se configura con `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`. Los valores predeterminados de URL y usuario se declaran en `back/src/main/resources/application.properties`.
 
-Para ejecutar las pruebas de integración del catálogo con `mvn -f back/pom.xml test`, usa una base MariaDB desechable y configura `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`. Las dos clases de integración comparten configuración desde `back/src/test/java/es/transporteslevante/modules/logistics/CatalogTestDatabase.java`: `CatalogIntegrationTest` ejecuta cada prueba dentro de una transacción que se deshace, y `CatalogCommitIntegrationTest`, sin transacción de prueba, deja que cada petición confirme la suya y acorta la espera de bloqueo del servidor. Véase [Calidad y pruebas](../comun/calidad.md).
+La sesión de persistencia no se mantiene abierta durante la respuesta
+(`spring.jpa.open-in-view=false`, que se desprende del ADR-08 de
+[Decisiones del backend](ADR.md)): una lectura diferida fuera de la transacción
+falla en lugar de consultar la base al escribir la respuesta.
+
+Para ejecutar las pruebas de integración del catálogo con `mvn -f back/pom.xml test`, usa una base MariaDB desechable y configura `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`. Las dos clases de integración comparten configuración desde `back/src/test/java/es/transporteslevante/modules/logistics/CatalogTestDatabase.java`: `CatalogIntegrationTest` ejecuta cada prueba dentro de una transacción que se deshace, y `CatalogCommitIntegrationTest`, sin transacción de prueba, deja que cada petición confirme la suya. Ambas acortan la espera de bloqueo del servidor y, como cada clase declara su propio método de propiedades dinámicas, Spring arranca un contexto por clase. Véase [Calidad y pruebas](../comun/calidad.md).
 
 Flyway migra la base al arrancar las pruebas. Se puede repetir el comando sobre
 la misma base para verificar los checksums sin recargar datos. Sin la URL de
