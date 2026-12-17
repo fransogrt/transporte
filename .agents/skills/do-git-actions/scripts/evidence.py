@@ -36,18 +36,39 @@ def report_path(cwd: Path, name: str) -> Path:
     return store(cwd) / "informes" / name.replace("/", "-") / f"{ARTIFACT}.md"
 
 
-def write_report(path: Path, text: str) -> Path:
+def write_report(path: Path, text: str, prune: Path | None = None) -> Path:
+    """Escribe el informe. Solo con `prune` —la carpeta `informes` del almacén— caduca los de otras ramas."""
+    if path.parent.is_symlink() or path.is_symlink():
+        raise OSError("El informe o su carpeta es un enlace a otra carpeta")
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
-    # Los informes y capturas de ramas que ya no se publican caducan igual que los registros.
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.unlink(missing_ok=True)  # nunca se escribe a través de un enlace plantado
+    temporary.write_text(text, encoding="utf-8")
+    temporary.replace(path)
+    if prune is not None:
+        expire_reports(prune, keep=path.parent)
+    return path
+
+
+def expire_reports(folder: Path, keep: Path) -> None:
+    """Borra los informes de otras ramas que llevan RECORD_DAYS sin renovarse. Nunca sale de `folder`."""
     deadline = time.time() - RECORD_DAYS * 86400
     try:
-        for folder in path.parent.parent.iterdir():
-            if folder != path.parent and folder.is_dir() and folder.stat().st_mtime < deadline:
-                shutil.rmtree(folder, ignore_errors=True)
+        others = list(folder.iterdir())
     except OSError:
-        pass
-    return path
+        return
+    for other in others:
+        try:
+            # Sin seguir enlaces: un enlace colgante o ajeno no se toca ni interrumpe la caducidad.
+            if other == keep or other.is_symlink() or not other.is_dir():
+                continue
+            # Manda la fecha del informe: la carpeta también cambia al añadir capturas.
+            written = other / f"{ARTIFACT}.md"
+            age = (written if written.is_file() else other).stat().st_mtime
+            if age < deadline:
+                shutil.rmtree(other, ignore_errors=True)
+        except OSError:
+            continue
 
 
 # --- Registros de commit y de publicación -----------------------------------
@@ -61,6 +82,7 @@ def save_record(cwd: Path, record: dict) -> None:
     temporary = path.with_name(path.name + ".tmp")
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
+        temporary.unlink(missing_ok=True)  # nunca se escribe a través de un enlace plantado
         temporary.write_text(json.dumps(record, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
         temporary.replace(path)
         # Los registros caducan: solo sirven mientras su commit sigue en una rama de trabajo.
@@ -205,7 +227,14 @@ def requested_captures(args) -> dict[str, list[Path]]:
 
 def keep_captures(cwd: Path, name: str, captures: dict[str, list[Path]]) -> list[str]:
     """Copia las capturas junto al informe, fuera de Git, y devuelve sus nombres."""
-    folder = report_path(cwd, name).parent / "capturas"
+    if not any(captures.values()):
+        return []
+    branch_folder = report_path(cwd, name).parent
+    folder = branch_folder / "capturas"
+    # Sin enlaces de por medio: un enlace plantado no dirigiría el borrado ni la copia fuera del almacén.
+    if (folder.is_symlink() or branch_folder.is_symlink()
+            or not folder.resolve().is_relative_to(branch_folder.parent.resolve())):
+        raise Blocked("La carpeta de capturas es un enlace a otra carpeta: no se copian capturas")
     shutil.rmtree(folder, ignore_errors=True)
     kept = []
     for label, paths in captures.items():
@@ -346,8 +375,9 @@ def verification(cwd: Path, args, number: int, issue: int | None, head: str | No
     if report.leaked(text):
         raise Blocked("no se generó: el informe contiene posibles credenciales que no se pudieron ocultar")
     try:
-        path = write_report(report_path(cwd, name), text)
-    except OSError:  # Sin carpeta de evidencia disponible, el informe se genera en una temporal.
+        destination = report_path(cwd, name)
+        path = write_report(destination, text, prune=destination.parent.parent)
+    except OSError:  # Sin almacén disponible, el informe se genera en una carpeta temporal, sin tocar nada más.
         path = write_report(Path(tempfile.mkdtemp(prefix="transporte-informe-")) / f"{ARTIFACT}.md", text)
         outcome["warnings"].append("El informe no se pudo conservar junto al repositorio: se generó en una carpeta temporal")
     outcome["actions"].append(f"informe {ARTIFACT} generado en {report.display(path)}")

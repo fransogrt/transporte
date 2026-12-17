@@ -20,17 +20,43 @@ SECRET_PATTERNS = (
     re.compile(r"\bxox[baprs]-[A-Za-z0-9-]{8,}\b"),
 )
 PRIVATE_KEY = re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S)
-# `password=...`, `"password": "..."`, `DB_PASSWORD=...`, `-Dpassword=...`. Una variable,
-# un marcador o un valor ya oculto no son una credencial.
+# Palabras que nombran una credencial. Con separador (`DB_PASSWORD`, `client-secret`) o sin
+# prefijo valen en cualquier caso; pegadas solo ante mayúscula (`authToken`, `PGPASSWORD`), para
+# no tocar `bypass=` o `compass=`. Una variable, un marcador o un valor ya oculto no lo son.
+_WORDS = r"passphrase|password|passwd|pwd|pass|contrase[nñ]a|secret|token|api[_-]?key|credentials?"
+_GLUED = "|".join("(?-i:" + word[0].upper() + ")(?i:" + word[1:] + ")" for word in _WORDS.split("|"))
+KEYS = "((?:[a-z0-9]+[_-])*(?:" + _WORDS + ")|(?:[a-z0-9]+)?(?:" + _GLUED + "))"
+QUOTED_OR_HIDDEN = r"""(\[oculto\]|\$\{[^}]*\}|"[^"\n]{1,4000}"|'[^'\n]{1,4000}'|"""
+# `password=...`, `"password": "..."`, `DB_PASSWORD=...`, `-Dpassword=...`.
 ASSIGNMENT = re.compile(
-    r"""(?i)((?<!\w)(?:-D|--)?(?:[a-z0-9]+[_-])*(?:password|passwd|pwd|secret|token|api[_-]?key|credentials?)"""
-    r"""["']?\s*[:=]\s*)(\[oculto\]|\$\{[^}]*\}|"[^"\n]{1,200}"|'[^'\n]{1,200}'|[^\s"',;)]+)""")
-# `Authorization: Bearer ...`: el valor llega hasta el final de la línea.
-AUTHORIZATION = re.compile(r"""(?i)((?<!\w)(?:[a-z0-9]+[_-])*authorization["']?\s*[:=]\s*)([^\n}]+)""")
+    r"""(?i)((?<!\w)(?:-D|--)?""" + KEYS + r"""["']?\s*[:=]\s*)"""
+    + QUOTED_OR_HIDDEN + r"""[^\s"',;)]+)""")
+# `--password valor`, `-db-password valor`: opción y valor separados por un espacio.
+OPTION = re.compile(
+    r"""(?i)((?<!\w)--?""" + KEYS + r"""\s+)"""
+    + QUOTED_OR_HIDDEN + r"""[^\s"']{4,})""")
+# `Authorization: Bearer ...`: el valor entre comillas, o hasta coma, llave o fin de línea.
+AUTHORIZATION = re.compile(r"""(?i)((?<!\w)(?:[a-z0-9]+[_-])*authorization["']?\s*[:=]\s*)("[^"\n]*"|'[^'\n]*'|[^\n,}]+)""")
+# `esquema://usuario:contraseña@servidor` (el usuario puede ir vacío), con o sin subprotocolo.
+URL_CREDENTIAL = re.compile(
+    r"""(?i)([a-z][a-z0-9+.-]*(?::[a-z][a-z0-9+.-]*)?://[^/\s:@]*:)(\[[^\]]*\]|\$\{[^}]*\}|[^@\s/]+)@""")
+# Órdenes habituales con la credencial pegada a una opción: (patrón, grupo que se oculta).
+# `-p` distingue mayúsculas: `-P` es el puerto de MySQL y el aviso de contraseña de sshpass.
+CLI_SECRETS = (
+    # `curl -u usuario:clave`, `curl -uusuario:clave`, `curl --user usuario:clave`.
+    (re.compile(r"""(?i:\bcurl\b)[^\n]*?\s(?:--user|-u)\s*([^\s:]*):([^\s]+)"""), 2),
+    # `mysql -pclave`, `mysqldump -pclave`.
+    (re.compile(r"""(?i:\b(?:mysql|mysqldump|mysqladmin)\b)[^\n|]*?\s-p(?=[^\s-])([^\s]+)"""), 1),
+    # `sshpass -p clave`, `sshpass -pclave`.
+    (re.compile(r"""(?i:\bsshpass\b)[^\n|]*?\s-p(?:\s+)?(?=[^\s-])([^\s]+)"""), 1),
+)
+# Patrones de dos grupos: el primero se conserva y el segundo es el valor.
+TWO_GROUP = ((URL_CREDENTIAL, 2), (AUTHORIZATION, 2), *CLI_SECRETS)
 SCHEME_TOKEN = re.compile(
     r"""(?i)\b(bearer|basic)\s+(?=[A-Za-z0-9._~+/=-]{16,})(?=[A-Za-z0-9._~+/=-]*[0-9._~+/=-])[A-Za-z0-9._~+/=-]+""")
 PLACEHOLDER = re.compile(r"\$\{[^}]*\}|\$[A-Za-z_][A-Za-z0-9_]*|<[^>]*>|\*+|[xX]{3,}|\.{3,}", re.I)
-SENSITIVE_ENV = re.compile(r"(?i)(PASSWORD|PASSWD|SECRET|TOKEN|API_?KEY|CREDENTIAL|PRIVATE_?KEY)")
+# `*_PASS`, `*_PASSWORD`…, pero no `*_ASKPASS`.
+SENSITIVE_ENV = re.compile(r"(?i)((?<!ASK)PASS|SECRET|TOKEN|API_?KEY|CREDENTIAL|PRIVATE_?KEY)")
 # Cualquier carpeta personal revela un nombre de usuario local.
 HOME_PATH = re.compile(r"(?:/home|/Users)/[^/\s\"']+")
 NOT_RUN = {
@@ -68,13 +94,9 @@ def redact(text: str, env: dict[str, str] | None = None) -> str:
     for pattern in SECRET_PATTERNS:
         text = pattern.sub(HIDDEN, text)
     text = SCHEME_TOKEN.sub(lambda match: f"{match.group(1)} {HIDDEN}", text)
-    text = AUTHORIZATION.sub(lambda match: match.group(1) + HIDDEN, text)
-
-    def hide(match: re.Match) -> str:
-        value = match.group(2)
-        return match.group(1) + (value if is_placeholder(value) else HIDDEN)
-
-    return ASSIGNMENT.sub(hide, text)
+    for pattern, index in TWO_GROUP:
+        text = pattern.sub(lambda match: mask(match, index), text)
+    return OPTION.sub(mask, ASSIGNMENT.sub(mask, text))
 
 
 def is_placeholder(value: str) -> bool:
@@ -85,13 +107,25 @@ def is_placeholder(value: str) -> bool:
     return not value or bool(PLACEHOLDER.fullmatch(value))
 
 
+def mask(match: re.Match, index: int | None = None) -> str:
+    """La coincidencia con el grupo `index` oculto, salvo variable, marcador, valor ya oculto o recuento («pass=85»)."""
+    index = match.lastindex if index is None else index
+    value = match.group(index)
+    count = index == 3 and match.group(2).lower() in {"pass", "pwd"} and re.fullmatch(r"\d{1,6}", value)
+    if count or is_placeholder(value):
+        return match.group(0)
+    start, end = match.span(index)
+    return match.group(0)[:start - match.start()] + HIDDEN + match.group(0)[end - match.start():]
+
+
 def leaked(text: str, env: dict[str, str] | None = None) -> bool:
     """True si, aun redactado, queda algún posible secreto: entonces el texto no se publica."""
     clean = redact(text, env)
+    exposed = [mask(match, index) != match.group(0)
+               for pattern, index in ((ASSIGNMENT, None), (OPTION, None), *TWO_GROUP)
+               for match in pattern.finditer(clean)]
     return bool(PRIVATE_KEY.search(clean) or SCHEME_TOKEN.search(clean)
-                or any(pattern.search(clean) for pattern in SECRET_PATTERNS)
-                or any(not is_placeholder(match.group(2)) for match in ASSIGNMENT.finditer(clean))
-                or any(match.group(2).strip() != HIDDEN for match in AUTHORIZATION.finditer(clean)))
+                or any(pattern.search(clean) for pattern in SECRET_PATTERNS) or any(exposed))
 
 
 def tally(results: list[dict]) -> dict[str, int]:

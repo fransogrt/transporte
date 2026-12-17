@@ -206,9 +206,21 @@ class CommitRecordTests(RepoCase):
         self.assertNotIn("evidence", outcome)
         self.assertTrue(any("No se pudieron conservar los resultados" in warning for warning in outcome["warnings"]))
         self.commit("README.md", "cambio\n", "docs: readme")
-        outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}])
+        # El respaldo va a una carpeta controlada: la prueba no escribe ni borra nada en el /tmp real.
+        sandbox = Path(self.tmp.name) / "temporal"
+        sandbox.mkdir()
+        victim = sandbox / "de-otra-herramienta"
+        victim.mkdir()
+        stale = time.time() - (evidence.RECORD_DAYS + 1) * 86400
+        os.utime(victim, (stale, stale))
+        original = tempfile.mkdtemp
+        with patch.object(evidence.tempfile, "mkdtemp", side_effect=lambda **options: original(dir=sandbox, **options)):
+            outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}])
         self.assertEqual(outcome["status"], "PASS", "el informe se publica aunque no se conserve el registro")
         self.assertEqual(len(api), 1)
+        # La caducidad solo mira la carpeta `informes` del almacén: nada fuera de ella se toca.
+        self.assertTrue(victim.exists(), "una carpeta antigua junto al respaldo no es del almacén")
+        self.assertTrue(any("carpeta temporal" in warning for warning in outcome["warnings"]))
 
     def test_corrupt_or_foreign_record_is_ignored(self):
         path = evidence.record_path(self.repo, self.head)
@@ -626,19 +638,90 @@ class PublicationTests(RepoCase):
 
     def test_old_reports_of_other_branches_expire(self):
         self.commit("README.md", "cambio\n", "docs: readme")
-        old = evidence.store(self.repo) / "informes" / "feature-antigua"
-        old.mkdir(parents=True)
+        reports = evidence.store(self.repo) / "informes"
         stale = time.time() - (evidence.RECORD_DAYS + 1) * 86400
+        old = reports / "feature-antigua"
+        old.mkdir(parents=True)
+        (old / "capturas").mkdir()
+        os.utime(old / "capturas", (stale, stale))
         os.utime(old, (stale, stale))
-        fresh = evidence.store(self.repo) / "informes" / "feature-reciente"
+        fresh = reports / "feature-reciente"
         fresh.mkdir()
+        # Carpeta antigua por sus capturas, pero con un informe reciente: sigue en uso.
+        active = reports / "feature-activa"
+        active.mkdir()
+        (active / f"{ARTIFACT}.md").write_text("# Informe\n")
+        (active / "capturas").mkdir()
+        os.utime(active / "capturas", (stale, stale))
+        os.utime(active, (stale, stale))
+        # Otra carpeta del almacén, fuera de `informes`: no es un informe y no caduca aquí.
+        outside = evidence.store(self.repo) / "otra-carpeta-antigua"
+        outside.mkdir()
+        os.utime(outside, (stale, stale))
+        # Enlaces dentro de `informes`, uno colgante: no se siguen ni interrumpen la caducidad.
+        (reports / "enlace-colgante").symlink_to(reports / "no-existe")
+        foreign = Path(self.tmp.name) / "ajena"
+        foreign.mkdir()
+        os.utime(foreign, (stale, stale))
+        (reports / "enlace-ajeno").symlink_to(foreign, target_is_directory=True)
         outcome, _, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}])
         self.assertEqual(outcome["status"], "PASS")
         self.assertFalse(old.exists())
+        self.assertTrue((active / f"{ARTIFACT}.md").exists(), "manda la fecha del informe, no la de la carpeta")
         self.assertTrue(fresh.exists())
+        self.assertTrue(outside.exists(), "la caducidad no sale de la carpeta de informes")
+        self.assertTrue((reports / "enlace-colgante").is_symlink())
+        self.assertTrue((reports / "enlace-ajeno").is_symlink())
+        self.assertTrue(foreign.exists(), "no se borra el destino de un enlace")
+
+    def test_reports_and_captures_never_go_through_a_planted_symlink(self):
+        self.commit("README.md", "cambio\n", "docs: readme")
+        link = evidence.store(self.repo) / "informes" / "feature-ejemplo"
+        link.parent.mkdir(parents=True)
+        foreign = Path(self.tmp.name) / "ajena"
+        (foreign / "capturas").mkdir(parents=True)
+        (foreign / "capturas" / "antes-1.png").write_bytes(b"original")
+        (foreign / f"{ARTIFACT}.md").write_text("original\n")
+        link.symlink_to(foreign, target_is_directory=True)
+        # El respaldo va a una carpeta controlada: nada se escribe en el /tmp real.
+        sandbox = Path(self.tmp.name) / "temporal"
+        sandbox.mkdir()
+        original = tempfile.mkdtemp
+        backup = patch.object(evidence.tempfile, "mkdtemp",
+                              side_effect=lambda **options: original(dir=sandbox, **options))
+        # Con capturas: no se copian a través del enlace y no se publica sin ellas.
+        outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}],
+                                         captura_antes=[self.image("antes.png")])
+        self.assertEqual(outcome["status"], "PASS")
+        self.assertTrue(any("enlace a otra carpeta" in warning for warning in outcome["warnings"]))
+        self.assertEqual(api, [], "no se publica sin las capturas solicitadas")
+        # Sin capturas: el informe no se escribe a través del enlace; va a una carpeta temporal.
+        with backup:
+            outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}])
+        self.assertEqual(len(api), 1)
+        self.assertTrue(any("carpeta temporal" in warning for warning in outcome["warnings"]))
+        self.assertEqual(len(list(sandbox.iterdir())), 1)
+        # Si solo el archivo del informe es un enlace, tampoco se escribe a través de él.
+        link.unlink()
+        link.mkdir()
+        (link / f"{ARTIFACT}.md").symlink_to(foreign / f"{ARTIFACT}.md")
+        with backup:
+            outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}])
+        self.assertEqual(len(api), 1)
+        self.assertTrue(any("carpeta temporal" in warning for warning in outcome["warnings"]))
+        # La carpeta ajena no cambia en ningún caso.
+        self.assertEqual(sorted(str(path.relative_to(foreign)) for path in foreign.rglob("*")),
+                         ["capturas", "capturas/antes-1.png", "informe-verificacion.md"])
+        self.assertEqual((foreign / "capturas" / "antes-1.png").read_bytes(), b"original")
+        self.assertEqual((foreign / f"{ARTIFACT}.md").read_text(encoding="utf-8"), "original\n")
 
 
 class ReportTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.folder = Path(self.tmp.name)
+
     def test_verdict_never_claims_success_without_execution(self):
         self.assertEqual(report.verdict([]), "sin comprobaciones ejecutadas")
         self.assertEqual(report.verdict([{"status": "NOT_APPLICABLE"}, {"status": "NOT_CONFIGURED"}]), "sin comprobaciones ejecutadas")
@@ -706,21 +789,54 @@ class ReportTests(unittest.TestCase):
                                ("valor", "DB_PASSWORD=valor"), ("clave", "-Dpassword=clave"),
                                ("secreto", "TERRITORIAL_DB_TEST_PASSWORD=secreto"), ("token-val", "--token=token-val"),
                                ("dXNlcjpwYXNz", "Authorization: Basic dXNlcjpwYXNzMTIzNDU2"),
-                               ("Bearer abc", '{"Authorization": "Bearer abc.def.ghi"}')):
+                               ("Bearer abc", '{"Authorization": "Bearer abc.def.ghi"}'),
+                               ("clave-secreta", "pass=clave-secreta"), ("valor-secreto", "--password valor-secreto"),
+                               ("valor-secreto", "--token valor-secreto"), ("valor-secreto", "-db-password valor-secreto"),
+                               ("clave-secreta", "jdbc:mariadb://usuario:clave-secreta@127.0.0.1:3307/db"),
+                               ("clave-secreta", "https://usuario:clave-secreta@host/ruta"),
+                               ("clave-secreta", "redis://:clave-secreta@host:6379"),
+                               # Claves con prefijo pegado, incluidas las de castellano.
+                               ("valor-secreto", "authToken=valor-secreto"), ("valor-secreto", "dbPassword: valor-secreto"),
+                               ("valor-secreto", "clientSecret=valor-secreto"), ("valor-secreto", "accessToken=valor-secreto"),
+                               ("valor-secreto", "PGPASSWORD=valor-secreto"), ("frase-secreta", "PASSPHRASE=frase-secreta"),
+                               ("valor-secreto", "contraseña=valor-secreto"), ("valor-secreto", "--authToken valor-secreto"),
+                               # Órdenes con la credencial pegada a una opción.
+                               ("clave-secreta", "curl -u usuario:clave-secreta https://host/ruta"),
+                               ("clave-secreta", "curl -sS -u usuario:clave-secreta -o salida https://host"),
+                               ("clave-secreta", "curl -uusuario:clave-secreta https://host"),
+                               ("clave-secreta", "curl --user usuario:clave-secreta https://host"),
+                               ("Clave2024", "mysql -u root -pClave2024 transporte"),
+                               ("Clave2024", "mysqldump -u root -pClave2024 transporte > copia.sql"),
+                               ("clave-secreta", "sshpass -p clave-secreta ssh usuario@host"),
+                               ("clave-secreta", "sshpass -pclave-secreta ssh usuario@host"),
+                               ("abc12345", "nextToken=abc12345"),
+                               # Un valor entre comillas muy largo.
+                               ("A1b2" * 75, '"password": "' + "A1b2" * 75 + '"')):
             with self.subTest(text=hidden):
                 self.assertNotIn(secret, report.redact(hidden, env))
                 self.assertFalse(report.leaked(hidden, env))
         for harmless in ("password_hash=abc", "tokenizer=abc", "Tests run: 85, Failures: 0",
-                         "Basic authentication is required", "client_secret=${VAULT}", 'api_key: "${KEY}"'):
+                         "Basic authentication is required", "client_secret=${VAULT}", 'api_key: "${KEY}"',
+                         "pass=85", "Pass: 67", "https://host:8080/ruta", "mailto:usuario@example.com",
+                         "- password debe tener 8 caracteres", "mysql -u root -p -h host transporte",
+                         "ssh -p 22 host", "curl https://host/ruta", "Test Files  11 passed (11)",
+                         "jdbc://usuario:${DB_PASSWORD}@host/db",
+                         # `-P` es el puerto de MySQL y el aviso de sshpass; un prefijo pegado en minúscula no es una clave.
+                         "mysql -h host -P3306 transporte", "mysqldump -P3306 -u root transporte",
+                         "sshpass -P \"assword\" ssh usuario@host", "bypass=enabled", "compass=norte",
+                         "core.askpass=echo"):
             with self.subTest(text=harmless):
                 self.assertEqual(report.redact(harmless, env), harmless)
+        # En JSON, la ocultación de `Authorization` no se lleva por delante las claves siguientes.
+        self.assertEqual(report.redact('{"Authorization": "Bearer abc", "otros": 1}', env),
+                         '{"Authorization": [oculto], "otros": 1}')
         self.assertFalse(report.leaked("password=[oculto] token=${TOKEN} password=${DB_PASSWORD}", env))
         self.assertFalse(report.leaked("mvn verify terminó con código 1", env))
         for secret in ("ghp_abcdefghijklmnopqrstuvwxyz", "AKIAABCDEFGHIJKLMNOP", "password=otrosecreto", "SECRET=valor-real"):
             self.assertNotEqual(report.redact(secret, env), secret, secret)
 
     def test_report_is_redacted_before_reaching_github(self):
-        path = Path(tempfile.mkdtemp()) / "informe.md"
+        path = self.folder / "informe.md"
         path.write_text("# Informe\n\nMotivo libre: password=uno-dos-tres y token: abcdefghijklmnop en ~/tmp\n")
         with patch.object(evidence, "http", return_value=(201, {"name": ARTIFACT, "commit_oid": "a" * 40})) as http:
             evidence.publish(Path.cwd(), 44, ARTIFACT, "a" * 40, path)
@@ -736,7 +852,8 @@ class ReportTests(unittest.TestCase):
         run.assert_not_called()
 
     def test_counts_come_only_from_real_reports_and_summaries(self):
-        folder = Path(tempfile.mkdtemp())
+        folder = self.folder / "surefire"
+        folder.mkdir()
         (folder / "TEST-a.xml").write_text('<testsuite name="es.x.CatalogIntegrationTest" tests="21" errors="0" skipped="21" failures="0"/>')
         (folder / "TEST-b.xml").write_text('<testsuite name="es.x.ModelsTest" tests="4" errors="1" skipped="0" failures="2"/>')
         (folder / "TEST-old.xml").write_text('<testsuite name="es.x.Old" tests="9" errors="0" skipped="0" failures="0"/>')
@@ -772,7 +889,8 @@ class ReportTests(unittest.TestCase):
         self.assertEqual((missing["status"], missing["reason"]), ("FAIL", "No se pudo ejecutar o agotó el tiempo"))
 
     def test_checks_only_runs_requested_groups_and_keeps_selection(self):
-        root = Path(tempfile.mkdtemp())
+        root = self.folder / "repo"
+        root.mkdir()
         everything = validation.checks(root, ["README.md"], only=set(validation.GROUPS))
         self.assertEqual([item["status"] for item in everything], ["NOT_APPLICABLE"] * 4)
         self.assertEqual(validation.checks(root, ["README.md"], only={"frontend"}),
