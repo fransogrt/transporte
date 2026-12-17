@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.persistence.repository;
+package es.transporteslevante.modules.logistics.internal.persistence.repository.entity;
 
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Field;
@@ -18,14 +18,17 @@ import jakarta.persistence.Table;
 import org.junit.jupiter.api.Test;
 
 import es.transporteslevante.modules.logistics.internal.domain.model.AutonomousCommunity;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.CommunityCode;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.LogisticZone;
 import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
-import es.transporteslevante.modules.logistics.internal.domain.model.MunicipalityRef;
 import es.transporteslevante.modules.logistics.internal.domain.model.Province;
-import es.transporteslevante.modules.logistics.internal.domain.model.ProvinceRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.MunicipalityRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.ProvinceRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.CommunityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.MunicipalityView;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.ProvinceView;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.ZoneView;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;

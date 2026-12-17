@@ -7,8 +7,8 @@ import es.transporteslevante.modules.logistics.internal.domain.dto.LogisticZoneR
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityPage;
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
-import es.transporteslevante.modules.logistics.internal.domain.model.CommunityDetail;
-import es.transporteslevante.modules.logistics.internal.domain.model.ProvinceDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.detail.CommunityDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.detail.ProvinceDetail;
 
 /**
  * Operaciones del catálogo territorial que consume el controlador. No lleva

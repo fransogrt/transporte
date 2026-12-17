@@ -1,8 +1,9 @@
-package es.transporteslevante.modules.logistics.internal.domain.model;
+package es.transporteslevante.modules.logistics.internal.domain.model.ref;
 
 import java.util.Objects;
 
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.TerritorialName;
 
 /**
  * Referencia ligera a un municipio: identidad y nombre, sin su provincia.

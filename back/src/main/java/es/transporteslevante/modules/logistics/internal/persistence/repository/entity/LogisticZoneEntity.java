@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.persistence.repository;
+package es.transporteslevante.modules.logistics.internal.persistence.repository.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

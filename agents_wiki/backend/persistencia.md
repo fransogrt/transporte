@@ -1,5 +1,5 @@
 ---
-description: Acceso JPA del catálogo con entidades junto al repositorio, proyecciones y detalles por nivel, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
+description: Acceso JPA del catálogo con entidades y proyecciones en subcarpetas de repository, detalles por nivel, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
 ---
 
 # Persistencia
@@ -9,12 +9,16 @@ description: Acceso JPA del catálogo con entidades junto al repositorio, proyec
 La implementación está en
 `back/src/main/java/es/transporteslevante/modules/logistics/internal/persistence/`:
 
-- `repository/` contiene `CatalogRepository` y, junto a él, las entidades JPA
-  del catálogo (`AutonomousCommunityEntity`, `ProvinceEntity`,
-  `MunicipalityEntity` y `LogisticZoneEntity`) y las proyecciones de lectura
-  (`CommunityView`, `ProvinceView`, `ProvinceRefView`, `MunicipalityView` y
-  `ZoneView`). El repositorio trabaja con `EntityManager`: proyecta las
-  lecturas, bloquea y vuelca las escrituras, y no expone entidades ni proxies.
+- `repository/` contiene `CatalogRepository`, que trabaja con `EntityManager`:
+  proyecta las lecturas, bloquea y vuelca las escrituras, y no expone entidades
+  ni proxies.
+- `repository/entity/` contiene las entidades JPA del catálogo
+  (`AutonomousCommunityEntity`, `ProvinceEntity`, `MunicipalityEntity` y
+  `LogisticZoneEntity`), separadas del dominio.
+- `repository/view/` contiene las proyecciones de lectura (`CommunityView`,
+  `ProvinceView`, `ProvinceRefView`, `MunicipalityView` y `ZoneView`), que el
+  repositorio construye por JPQL. Sus conversiones y las de las entidades son
+  públicas porque cruzan paquetes, y siguen siendo internas al módulo.
 - `dao/` contiene únicamente `.gitkeep`. Es un espacio reservado, sin clases
   ni llamadas desde el repositorio.
 
@@ -26,8 +30,12 @@ intermedio por DAO. Esta distribución aplica ADR-08 de
 [Decisiones del backend](ADR.md).
 
 Los records de `internal/domain/model/` son modelos del dominio, no entidades
-JPA: no llevan anotaciones de persistencia ni dependen de Hibernate. Las
-entidades solo se usan desde `persistence/`; dos reglas de
+JPA: no llevan anotaciones de persistencia ni dependen de Hibernate. La raíz
+guarda los territorios y la zona logística; `ref/`, las referencias ligeras
+(`ProvinceRef`, `MunicipalityRef`); `detail/`, los detalles por nivel
+(`CommunityDetail`, `ProvinceDetail`); y `value/`, los tipos de valor
+(`IneCode`, `TerritorialName`). Las entidades solo se usan desde `persistence/`;
+dos reglas de
 `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`
 lo comprueban con ArchUnit. El catálogo no usa repositorios de Spring Data:
 `back/pom.xml` incluye ese arranque por su configuración automática de JPA.

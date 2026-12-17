@@ -1,10 +1,12 @@
-package es.transporteslevante.modules.logistics.internal.domain.model;
+package es.transporteslevante.modules.logistics.internal.domain.model.detail;
 
 import java.util.List;
 import java.util.Objects;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.CommunityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.AutonomousCommunity;
+import es.transporteslevante.modules.logistics.internal.domain.model.Province;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.CommunityCode;
 
 /**
  * Comunidad abierta con sus provincias. La lista vacía significa que no tiene

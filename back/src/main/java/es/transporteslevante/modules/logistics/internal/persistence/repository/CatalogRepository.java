@@ -17,28 +17,38 @@ import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityP
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
 import es.transporteslevante.modules.logistics.internal.domain.model.AutonomousCommunity;
-import es.transporteslevante.modules.logistics.internal.domain.model.CommunityDetail;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.CommunityCode;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.LogisticZone;
 import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
-import es.transporteslevante.modules.logistics.internal.domain.model.MunicipalityRef;
 import es.transporteslevante.modules.logistics.internal.domain.model.Province;
-import es.transporteslevante.modules.logistics.internal.domain.model.ProvinceDetail;
-import es.transporteslevante.modules.logistics.internal.domain.model.ProvinceRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.detail.CommunityDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.detail.ProvinceDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.MunicipalityRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.ProvinceRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.CommunityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.entity.AutonomousCommunityEntity;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.entity.LogisticZoneEntity;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.entity.MunicipalityEntity;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.entity.ProvinceEntity;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.CommunityView;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.MunicipalityView;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.ProvinceRefView;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.ProvinceView;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.ZoneView;
 
 /**
- * Repositorio del catálogo sobre JPA. Las entidades viven únicamente en este
- * paquete: las lecturas devuelven proyecciones o modelos de dominio con sus
- * referencias ya resueltas, nunca entidades ni proxies. Las escrituras se vuelcan
- * antes de devolver para que la base de datos responda dentro de la operación.
+ * Repositorio del catálogo sobre JPA. Las entidades viven únicamente en el
+ * subpaquete {@code entity}: las lecturas devuelven proyecciones o modelos de
+ * dominio con sus referencias ya resueltas, nunca entidades ni proxies. Las
+ * escrituras se vuelcan antes de devolver para que la base de datos responda
+ * dentro de la operación.
  */
 @Repository
 public class CatalogRepository {
 
     private static final String DTO = "es.transporteslevante.modules.logistics.internal.domain.dto.";
-    private static final String VIEWS = "es.transporteslevante.modules.logistics.internal.persistence.repository.";
+    private static final String VIEWS = "es.transporteslevante.modules.logistics.internal.persistence.repository.view.";
 
     private static final String COMMUNITIES = """
             SELECT NEW %sCommunityResponse(c.code, c.name)

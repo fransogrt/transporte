@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.persistence.repository;
+package es.transporteslevante.modules.logistics.internal.persistence.repository.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -52,7 +52,7 @@ public class ProvinceEntity {
     protected ProvinceEntity() {
     }
 
-    static ProvinceEntity from(Province province, AutonomousCommunityEntity community, LogisticZoneEntity zone) {
+    public static ProvinceEntity from(Province province, AutonomousCommunityEntity community, LogisticZoneEntity zone) {
         ProvinceEntity entity = new ProvinceEntity();
         entity.code = province.code().value();
         entity.update(province, community, zone);
@@ -67,7 +67,7 @@ public class ProvinceEntity {
         return name;
     }
 
-    void update(Province province, AutonomousCommunityEntity community, LogisticZoneEntity zone) {
+    public void update(Province province, AutonomousCommunityEntity community, LogisticZoneEntity zone) {
         this.name = province.name();
         this.community = community;
         this.zone = zone;

@@ -20,8 +20,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.annotation.Transactional;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
-import es.transporteslevante.modules.logistics.internal.domain.model.CommunityDetail;
-import es.transporteslevante.modules.logistics.internal.domain.model.ProvinceDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.detail.CommunityDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.detail.ProvinceDetail;
 import es.transporteslevante.modules.logistics.internal.domain.service.CatalogService;
 
 import static org.assertj.core.api.Assertions.assertThat;

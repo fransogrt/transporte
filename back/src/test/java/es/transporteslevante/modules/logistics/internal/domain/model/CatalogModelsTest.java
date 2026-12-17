@@ -6,9 +6,13 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.CommunityCode;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.detail.CommunityDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.detail.ProvinceDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.MunicipalityRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.ProvinceRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.CommunityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.ProvinceCode;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;

@@ -3,7 +3,9 @@ package es.transporteslevante.modules.logistics.internal.domain.model;
 import java.util.Objects;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.ProvinceRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.TerritorialName;
 
 public record Municipality(MunicipalityCode code, String name, ProvinceRef province) {
 

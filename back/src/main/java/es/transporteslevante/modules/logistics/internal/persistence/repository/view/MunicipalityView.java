@@ -1,9 +1,9 @@
-package es.transporteslevante.modules.logistics.internal.persistence.repository;
+package es.transporteslevante.modules.logistics.internal.persistence.repository.view;
 
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.MunicipalityCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
-import es.transporteslevante.modules.logistics.internal.domain.model.MunicipalityRef;
-import es.transporteslevante.modules.logistics.internal.domain.model.ProvinceRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.MunicipalityRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.ref.ProvinceRef;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
 
 /**
  * Proyección de un municipio: identidad y nombre. La provincia se conoce o no se
@@ -11,11 +11,11 @@ import es.transporteslevante.modules.logistics.internal.domain.model.ProvinceRef
  */
 public record MunicipalityView(String code, String name) {
 
-    MunicipalityRef toRef() {
+    public MunicipalityRef toRef() {
         return new MunicipalityRef(new MunicipalityCode(code), name);
     }
 
-    Municipality toMunicipality(ProvinceRef province) {
+    public Municipality toMunicipality(ProvinceRef province) {
         return new Municipality(new MunicipalityCode(code), name, province);
     }
 }

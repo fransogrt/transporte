@@ -1,10 +1,12 @@
-package es.transporteslevante.modules.logistics.internal.domain.model;
+package es.transporteslevante.modules.logistics.internal.domain.model.detail;
 
 import java.util.List;
 import java.util.Objects;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
-import es.transporteslevante.modules.logistics.internal.domain.model.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
+import es.transporteslevante.modules.logistics.internal.domain.model.Province;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.ProvinceCode;
 
 /**
  * Provincia abierta con sus municipios. La lista es completa: no es una página
