@@ -11,9 +11,11 @@ import sys
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
+import report
 from common import (Blocked, OWNER, REPO, PERMANENT, branch, clean, command, gh, gh_json,
                     git, issue_number, merge_gate, project, prs, remote_sha, require_work_branch,
                     root, sha, status, verify_repo, work_branch)
+from evidence import clean_record, plan_publication, publish_verification, record_path
 from validation import checks
 
 OPERATIONS = ("help", "status", "branch-start", "issue-create", "issue-start", "update",
@@ -460,6 +462,7 @@ def plan(op: str, cwd: Path, args: argparse.Namespace) -> dict:
             data["commands"].append("gh pr edit --add-label <faltantes>" if existing
                                     else "gh pr create incluye --label <seleccionadas>")
             data["githubEffects"].append("Labels de PR: " + ", ".join(labels_requested))
+        plan_publication(cwd, args, data)
         data["prBodyDigest"] = hashlib.sha256((args.pr_body or "").encode()).hexdigest()
         if args.merge:
             data["commands"].append("gh pr merge --squash tras gates")
@@ -544,6 +547,7 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
     actions = []
     backups = []
     validation_results = []
+    record = None
     try:
         if op == "issue-start":
             name = data["affectedBranches"][0]
@@ -653,6 +657,15 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
                                       errors=["Validaciones fallidas o pendientes; no se creó commit"])
                 git(cwd, "commit", "-m", item["message"])
                 actions.append(f"commit {sha(cwd)}")
+            try:
+                record = clean_record(cwd, "commit", data["affectedFiles"], validation_results)
+                if record:
+                    actions.append("resultados de commit conservados para el SHA")
+                else:
+                    data["warnings"].append("Quedan cambios sin commit: los resultados no se atribuyen al SHA "
+                                            "y no se reutilizarán al publicar")
+            except Blocked as exc:
+                data["warnings"].append(f"{exc}; no se reutilizarán al publicar")
         elif op == "issue-finish":
             name = data["branch"]
             if status(cwd):
@@ -698,6 +711,8 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
                 raise Blocked("Labels de PR no verificadas; replanificar para completar las pendientes")
             validation_results.append({"name": "pr-labels", "status": "PASS"})
             data["nextStep"] = f"review {number}"
+            publish_verification(cwd, args, number, data["issue"], current_prs[0].get("headRefOid"),
+                                 actions, validation_results, data["warnings"])
             if args.merge:
                 merge_gate(cwd, number, sha(cwd), "develop")
                 gh(cwd, "pr", "merge", str(number), "--repo", f"{OWNER}/{REPO}", "--squash")
@@ -797,6 +812,8 @@ def execute(data: dict, cwd: Path, args: argparse.Namespace) -> dict:
                                  if op == "commit" else []),
                     nextStep=data.get("nextStep"))
     output["warnings"] = data.get("warnings", [])
+    if op == "commit" and record:
+        output["evidence"] = {"sha": record["sha"], "path": report.display(record_path(cwd, record["sha"]))}
     return output
 
 
@@ -810,6 +827,9 @@ def make_parser() -> argparse.ArgumentParser:
     p.add_argument("--parent")
     p.add_argument("--blocked-by", action="append")
     p.add_argument("--pr-body")
+    p.add_argument("--captura-antes", action="append", help="Imagen del estado previo; repetible")
+    p.add_argument("--captura-despues", action="append", help="Imagen del estado resultante; repetible")
+    p.add_argument("--sin-capturas", help="Motivo por el que no hay capturas del cambio")
     p.add_argument("--release-body")
     p.add_argument("--merge", action="store_true", help="Integrar una PR de issue ya aprobada")
     p.add_argument("--kind", choices=["feature", "fix", "refactor", "chore"], default="feature")

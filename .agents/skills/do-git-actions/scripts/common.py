@@ -19,8 +19,9 @@ class Blocked(Exception):
         self.partial = partial
 
 
-def command(argv: list[str], cwd: Path, timeout: int = 45) -> str:
-    if not argv or argv[0] not in {"git", "gh", "gitleaks"}:
+def run(argv: list[str], cwd: Path, timeout: int = 45) -> tuple[int, str]:
+    """Exit code and stdout of an allowed executable. stderr can include credentials: never spread."""
+    if not argv or argv[0] not in {"git", "gh", "gitleaks", "gh-pr-artifact"}:
         raise Blocked("Ejecutable no permitido")
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_PAGER="cat", GH_PROMPT_DISABLED="1")
     try:
@@ -28,10 +29,31 @@ def command(argv: list[str], cwd: Path, timeout: int = 45) -> str:
                                  text=True, timeout=timeout, check=False)
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise Blocked(f"No se pudo ejecutar {argv[0]} ({type(exc).__name__})") from exc
-    if process.returncode:
+    return process.returncode, process.stdout.rstrip()
+
+
+def command(argv: list[str], cwd: Path, timeout: int = 45) -> str:
+    code, output = run(argv, cwd, timeout)
+    if code:
         # stderr can include credentials. Never include it in structured output.
-        raise Blocked(f"{argv[0]} terminó con código {process.returncode}")
-    return process.stdout.rstrip()
+        raise Blocked(f"{argv[0]} terminó con código {code}")
+    return output
+
+
+def http(cwd: Path, *args: str, timeout: int = 120) -> tuple[int, dict | None]:
+    """`gh api --include`: HTTP status and JSON body, also on failure, to explain a rejection."""
+    code, output = run(["gh", "api", "--include", *args], cwd, timeout)
+    text = output.replace("\r\n", "\n")
+    statuses = list(re.finditer(r"^HTTP/\S+\s+(\d{3})", text, re.M))
+    if not statuses:
+        raise Blocked(f"gh api no devolvió un estado HTTP verificable (código {code})")
+    # Tras una redirección o un 1xx informativo, manda el último bloque de respuesta.
+    _, separator, body = text[statuses[-1].end():].partition("\n\n")
+    try:
+        data = json.loads(body) if separator and body.strip() else None
+    except json.JSONDecodeError:
+        data = None
+    return int(statuses[-1].group(1)), data
 
 
 def git(root: Path, *args: str) -> str:

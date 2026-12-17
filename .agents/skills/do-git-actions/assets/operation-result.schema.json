@@ -23,7 +23,10 @@
     "affectedFiles": {"type": "array", "items": {"type": "string"}},
     "preconditions": {"type": "array", "items": {"type": "string"}},
     "recovery": {"type": "string"},
-    "githubEffects": {"type": "array", "items": {"type": "string"}}
+    "githubEffects": {"type": "array", "items": {"type": "string"}},
+    "verification": {"type": "object", "description": "Solo issue-finish: alcance de la PR, resultados que se reutilizan (reuse) y grupos que se ejecutarán (run), o error"},
+    "artifact": {"type": "object", "description": "Solo issue-finish: nombre del artefacto, capturas solicitadas, si habrá adjuntos y modo de publicación", "properties": {"name": {"type": "string"}, "captures": {"type": "object"}, "attachments": {"type": "boolean"}, "mode": {"type": "string", "enum": ["REST", "extensión"]}}, "required": ["name", "captures", "attachments", "mode"]},
+    "evidence": {"type": "object", "description": "Solo commit: SHA al que quedaron asociados los resultados y ruta del registro", "properties": {"sha": {"type": "string"}, "path": {"type": "string"}}, "required": ["sha", "path"]}
   },
   "additionalProperties": true
 }
