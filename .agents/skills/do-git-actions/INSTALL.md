@@ -8,7 +8,7 @@ Esta coordinación pertenece a la skill: la CLI conserva operaciones separadas. 
 
 La implementación única está en `.agents/skills/do-git-actions/`. Codex y OpenCode descubren esta ubicación. Claude Code usa el enlace `.claude/skills/do-git-actions` hacia la misma carpeta; el enlace debe conservarse al clonar el repositorio. Los archivos `subagents/` son prompts de la skill y no se registran como agentes nativos automáticamente.
 
-Requisitos: Python 3, Git y GitHub CLI (`gh`) autenticada con acceso al repositorio. Para Projects se necesita permiso suficiente sobre el tablero real. Gitleaks se usa si está instalado; no se instala automáticamente. Para ejecutar la suite con pytest, instala pytest por el procedimiento del proyecto; en este checkout también puede ejecutarse con `python3 -m unittest discover -s .agents/skills/do-git-actions/tests`.
+Requisitos: Python 3, Git y GitHub CLI (`gh`) autenticada con acceso al repositorio. Para Projects se necesita permiso suficiente sobre el tablero real. Gitleaks se usa si está instalado; no se instala automáticamente. La extensión `github/gh-pr-artifact` solo hace falta para adjuntar capturas al informe de la PR: tampoco se instala automáticamente. Para ejecutar la suite con pytest, instala pytest por el procedimiento del proyecto; en este checkout también puede ejecutarse con `python3 -m unittest discover -s .agents/skills/do-git-actions/tests`.
 
 Desde la raíz del checkout afectado:
 
@@ -24,6 +24,22 @@ python3 .agents/skills/do-git-actions/scripts/git_flow.py branch-start --slug ca
 ```
 
 Si cambió HEAD, el worktree o la información remota, la aprobación caduca y hay que planificar otra vez. Para `commit`, proporciona un JSON conforme a `assets/commit-plan.schema.json`. `issue-create` acepta varias `--label` (solo labels existentes), `--parent N` y varios `--blocked-by N`. Se planifica cada issue por separado; siendo la clase `directa`, el plan y su ejecución van seguidos sin ronda extra de permiso. Al reintentar después de un fallo parcial, reutiliza por título y contenido y completa las relaciones faltantes. Si hay más de 1000 issues o labels, se bloquea por falta de certeza. `issue-start N` crea o reutiliza una rama; usa `--slug` para una rama nueva si el título es demasiado largo. Necesita una versión de `gh` con soporte para `issue develop --worktree` y `issue create --parent/--blocked-by`. Para crear PR, `issue-finish N --pr-body "..."` requiere una descripción basada en hechos verificados. `issue-finish N --merge` solo fusiona una PR ya existente y aprobada. `publish --phase release --release-body "..."` y `publish --phase main --release-body "..."` son operaciones separadas. Un error parcial devuelve código 4 y conserva lo realizado para replanificar sin repetirlo.
+
+### Evidencia de verificación de la PR
+
+`commit` conserva los resultados de sus comprobaciones en `<git-common-dir>/transporte/verificacion/`, fuera de los archivos versionados y durante 30 días. Solo los asocia al SHA final del plan cuando el árbol queda limpio: con cambios locales ajenos, o a mitad de un plan de varios commits, la ejecución no corresponde al contenido de HEAD y no se reutiliza.
+
+Al abrir o actualizar la PR, `issue-finish` calcula el alcance completo de la PR frente a `develop`, reutiliza los resultados anteriores de los grupos de rutas que no cambiaron (nunca los fallidos: se repiten) y ejecuta los demás. Lo hace después del push y de crear o actualizar la PR, y después publica el artefacto Markdown `informe-verificacion`, asociado al SHA publicado y comprobado (`PUT /repos/{owner}/{repo}/pulls/{n}/artifacts/{name}`). El plan lo detalla en `verification` y `artifact`. Son comprobaciones informativas: no condicionan la publicación ni la fusión. Un fallo al comprobar o al publicar es una advertencia (`warnings`, validación `artefacto-informe`) y no impide publicar la PR; si no se ejecutó ninguna comprobación y no hay capturas, no se publica el artefacto (`NOT_APPLICABLE`, o `BLOCKED` con el motivo si no se pudo determinar el alcance de la PR).
+
+Capturas de un cambio visual, siempre guardadas fuera del repositorio:
+
+- `--captura-antes <ruta>` y `--captura-despues <ruta>` (repetibles) admiten imágenes PNG, JPG, GIF o WebP de como máximo 10 MB y 50 en total; se emparejan por orden en el informe. La skill las copia junto al informe y las adjunta con la extensión `github/gh-pr-artifact`, que nunca instala sola: pide permiso antes de ejecutar `gh extension install github/gh-pr-artifact`, una autorización distinta de la de publicar.
+- Sin la extensión, el informe se publica por la API REST, que no admite adjuntos, y se avisa de que las capturas no van adjuntas.
+- `--sin-capturas "<motivo>"` deja escrito en el informe por qué no hay capturas.
+
+El informe oculta credenciales y rutas personales antes de conservarse o publicarse, y no se publica si queda algo que no se pudo ocultar.
+
+En CI, el job `ci-informe` de `.github/workflows/ci.yml` ejecuta `python3 .agents/skills/do-git-actions/scripts/ci_report.py --output <fichero.md>` con `permissions: contents: read, actions: read, pull-requests: write` y publica `informe-verificacion-ci` con `commit_oid` igual a la cabecera de la PR; indica que Actions probó un merge sintético. Escribe `published=true|false` en `GITHUB_OUTPUT` y siempre termina con código 0: si no publica, emite `::warning::` y el workflow conserva el Markdown como artefacto descargable de la ejecución. En push a `develop` no hay PR: solo se conserva el Markdown.
 
 ### Etiquetas de PR
 
