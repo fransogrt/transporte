@@ -3,9 +3,11 @@ package es.transporteslevante.modules.logistics;
 import org.springframework.test.context.DynamicPropertyRegistry;
 
 /**
- * Configuración común de las pruebas de integración del catálogo. Debe ser la
- * misma en todas ellas para que compartan el contexto de Spring. Requiere una
- * MariaDB desechable indicada en {@code TERRITORIAL_DB_TEST_URL}.
+ * Configuración común de las pruebas de integración del catálogo: las clases la
+ * usan sin cambios. Requiere una MariaDB desechable indicada en
+ * {@code TERRITORIAL_DB_TEST_URL}. Aunque la configuración coincida, Spring crea
+ * un contexto por clase porque cada una declara su propio método
+ * {@code @DynamicPropertySource}.
  */
 final class CatalogTestDatabase {
 
