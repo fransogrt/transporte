@@ -27,7 +27,7 @@ Si cambió HEAD, el worktree o la información remota, la aprobación caduca y h
 
 ### Evidencia de verificación de la PR
 
-`commit` conserva los resultados de sus comprobaciones en `<git-common-dir>/transporte/verificacion/`, fuera de los archivos versionados y durante 30 días. Solo los asocia al SHA final del plan cuando el árbol queda limpio: con cambios locales ajenos, o a mitad de un plan de varios commits, la ejecución no corresponde al contenido de HEAD y no se reutiliza.
+`commit` conserva los resultados de sus comprobaciones en `<git-common-dir>/transporte/verificacion/`, fuera de los archivos versionados y durante 30 días. Los informes y capturas de una rama caducan igual cuando lleva 30 días sin publicarse; la caducidad solo mira la carpeta `informes` de ese almacén. Solo los asocia al SHA final del plan cuando el árbol queda limpio: con cambios locales ajenos, o a mitad de un plan de varios commits, la ejecución no corresponde al contenido de HEAD y no se reutiliza.
 
 Al abrir o actualizar la PR, `issue-finish` calcula el alcance completo de la PR frente a `develop`, reutiliza los resultados anteriores de los grupos de rutas que no cambiaron (nunca los fallidos: se repiten) y ejecuta los demás. Lo hace después del push y de crear o actualizar la PR, y después publica el artefacto Markdown `informe-verificacion`, asociado al SHA publicado y comprobado (`PUT /repos/{owner}/{repo}/pulls/{n}/artifacts/{name}`). El plan lo detalla en `verification` y `artifact`. Son comprobaciones informativas: no condicionan la publicación ni la fusión. Un fallo al comprobar o al publicar es una advertencia (`warnings`, validación `artefacto-informe`) y no impide publicar la PR; si no se ejecutó ninguna comprobación y no hay capturas, no se publica el artefacto (`NOT_APPLICABLE`, o `BLOCKED` con el motivo si no se pudo determinar el alcance de la PR).
 
@@ -37,9 +37,9 @@ Capturas de un cambio visual, siempre guardadas fuera del repositorio:
 - Sin la extensión, el informe se publica por la API REST, que no admite adjuntos, y se avisa de que las capturas no van adjuntas.
 - `--sin-capturas "<motivo>"` deja escrito en el informe por qué no hay capturas.
 
-El informe oculta credenciales y rutas personales antes de conservarse o publicarse, y no se publica si queda algo que no se pudo ocultar.
+El informe oculta credenciales y rutas personales antes de conservarse o publicarse, y no se publica si queda algo que no se pudo ocultar. Un valor puramente numérico de hasta seis cifras tras `pass=` o `pwd=` se toma por un recuento de pruebas y no se oculta.
 
-En CI, el job `ci-informe` de `.github/workflows/ci.yml` ejecuta `python3 .agents/skills/do-git-actions/scripts/ci_report.py --output <fichero.md>` con `permissions: contents: read, actions: read, pull-requests: write` y publica `informe-verificacion-ci` con `commit_oid` igual a la cabecera de la PR; indica que Actions probó un merge sintético. Escribe `published=true|false` en `GITHUB_OUTPUT` y siempre termina con código 0: si no publica, emite `::warning::` y el workflow conserva el Markdown como artefacto descargable de la ejecución. En push a `develop` no hay PR: solo se conserva el Markdown.
+En CI, el job `ci-informe` de `.github/workflows/ci.yml` ejecuta `python3 .agents/skills/do-git-actions/scripts/ci_report.py --output <fichero.md>` con `permissions: contents: read, actions: read, pull-requests: write` y publica `informe-verificacion-ci` con `commit_oid` igual a la cabecera de la PR; indica que Actions probó un merge sintético. Escribe `published=true|false` en `GITHUB_OUTPUT` y siempre termina con código 0: si no publica, emite `::warning::` y el workflow conserva el Markdown como artefacto descargable de la ejecución. En push a `develop` no hay PR: solo se conserva el Markdown. Los recuentos se leen del registro de cada job terminado y exigen `gh` 2.97 o posterior en el runner (`--allow-escape-sequences`); si no están disponibles, el informe se publica sin ellos.
 
 ### Etiquetas de PR
 
