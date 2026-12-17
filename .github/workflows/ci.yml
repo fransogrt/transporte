@@ -24,8 +24,12 @@ jobs:
       TERRITORIAL_DB_TEST_PASSWORD: catalogo-ci
       MARIADB_ROOT_PASSWORD: raiz-ci
     steps:
+      # Este job ejecuta código de la PR (pruebas y construcción) con un token de solo
+      # lectura; sin credenciales persistentes, ese código no puede usarlo.
       - name: Check out the repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Java 25
         uses: actions/setup-java@v6
@@ -107,8 +111,11 @@ jobs:
       run:
         working-directory: web
     steps:
+      # Igual que el backend: código de la PR con un token de solo lectura.
       - name: Check out the repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # Node 24 está entre las versiones que admite Angular 22 (engines de @angular/core).
       - name: Set up Node 24
@@ -126,3 +133,44 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  ci-informe:
+    # Se ejecuta también cuando fallan las pruebas: el informe recoge los fallos.
+    if: always()
+    needs: [backend, frontend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      # Único job que puede escribir en la PR. No ejecuta código del proyecto: solo
+      # consulta los resultados de esta ejecución y publica el informe.
+      contents: read
+      actions: read
+      pull-requests: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Escribe `informe-verificacion-ci` y lo publica en la PR, asociado a su cabecera.
+      # Un fallo aquí no altera el resultado de las pruebas: avisa y deja el informe descargable.
+      - name: Write and publish the verification report
+        id: report
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # El informe no puede describir su propio job, aún en ejecución.
+          CI_REPORT_JOB: ${{ github.job }}
+        run: >
+          python3 .agents/skills/do-git-actions/scripts/ci_report.py
+          --output "$RUNNER_TEMP/informe-verificacion-ci.md"
+
+      # Si no se publicó en la PR (sin PR, permisos o vista previa no disponibles, otro
+      # fallo), el informe no se pierde: queda como artefacto descargable de la ejecución.
+      - name: Keep the report as a workflow artifact
+        if: steps.report.outputs.published != 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-verificacion-ci
+          path: ${{ runner.temp }}/informe-verificacion-ci.md
+          if-no-files-found: ignore
