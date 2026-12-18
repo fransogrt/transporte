@@ -7,6 +7,7 @@ import { MatOption, MatSelect } from '@angular/material/select';
 import { Municipio } from '../../../../api/catalog/catalog.model';
 import { PanelTrabajador } from '../../../../shared/common/panel-trabajador/panel-trabajador';
 import { Tabla, ColumnaTabla } from '../../../../shared/ui/componentes/tabla/tabla';
+import { DialogoNoDisponibleService } from '../../../../shared/ui/dialogos/dialogo-no-disponible/dialogo-no-disponible-service';
 import { DialogoBorradoService } from '../../dialogos/dialogo-borrado/dialogo-borrado-service';
 import { DialogoMunicipioService } from '../../dialogos/dialogo-municipio/dialogo-municipio-service';
 import { MUNICIPIOS_EJEMPLO, PROVINCIAS_EJEMPLO } from './datos-ejemplo';
@@ -39,6 +40,7 @@ function normalizar(texto: string): string {
 export class Municipios {
   private readonly dialogoMunicipio = inject(DialogoMunicipioService);
   private readonly dialogoBorrado = inject(DialogoBorradoService);
+  private readonly dialogoNoDisponible = inject(DialogoNoDisponibleService);
 
   protected readonly nombreTrabajador = NOMBRE_TRABAJADOR_EJEMPLO;
   protected readonly provincias = PROVINCIAS_EJEMPLO;
@@ -49,7 +51,6 @@ export class Municipios {
   protected readonly provinciaFiltro = signal('');
   protected readonly busqueda = signal('');
   protected readonly aviso = signal('');
-  protected readonly avisoNavegacion = signal('');
 
   /** El listado aplica el filtro de provincia y la búsqueda de nombre sobre el catálogo. */
   protected readonly filtrados = computed(() => {
@@ -83,7 +84,7 @@ export class Municipios {
   }
 
   protected async nuevoMunicipio(): Promise<void> {
-    this.limpiarAvisos();
+    this.limpiarAviso();
     const resultado = await this.dialogoMunicipio.open({ titulo: 'Nuevo municipio' }, {
       modo: 'alta',
       provincias: PROVINCIAS_EJEMPLO,
@@ -103,7 +104,7 @@ export class Municipios {
   }
 
   protected async editarMunicipio(municipio: Municipio): Promise<void> {
-    this.limpiarAvisos();
+    this.limpiarAviso();
     const resultado = await this.dialogoMunicipio.open({ titulo: 'Editar municipio' }, {
       modo: 'edicion',
       provincias: PROVINCIAS_EJEMPLO,
@@ -123,7 +124,7 @@ export class Municipios {
   }
 
   protected async borrarMunicipio(municipio: Municipio): Promise<void> {
-    this.limpiarAvisos();
+    this.limpiarAviso();
     const motivo = this.motivoDeBorrado(municipio);
     if (motivo !== '') {
       this.aviso.set(`«${municipio.name}» no se puede borrar: ${motivo}.`);
@@ -146,13 +147,21 @@ export class Municipios {
     );
   }
 
-  protected mostrarNoDisponible(accion: string, enNavegacion = false): void {
-    const mensaje =
-      accion === 'Salir'
-        ? 'No hay ninguna sesión iniciada; todavía no es posible cerrar sesión.'
-        : `${accion} todavía no está disponible en el panel del trabajador.`;
-    this.aviso.set(enNavegacion ? '' : mensaje);
-    this.avisoNavegacion.set(enNavegacion ? mensaje : '');
+  /**
+   * Las secciones del panel sin pantalla están en construcción y «Salir» no
+   * tiene sesión que cerrar: cada una se explica en un diálogo, aparte del
+   * aviso que dan las operaciones del catálogo.
+   */
+  protected mostrarNoDisponible(accion: string): void {
+    const sinSesion = accion === 'Salir';
+    this.dialogoNoDisponible.open(
+      { titulo: sinSesion ? 'Salir no está disponible' : `«${accion}» está en construcción` },
+      {
+        mensaje: sinSesion
+          ? 'No hay ninguna sesión iniciada; todavía no es posible cerrar sesión.'
+          : 'Esta sección todavía no está disponible en el panel del trabajador.',
+      },
+    );
   }
 
   /**
@@ -171,8 +180,7 @@ export class Municipios {
     return motivos.length === 0 ? '' : `es ${motivos.join(' y ')}`;
   }
 
-  private limpiarAvisos(): void {
+  private limpiarAviso(): void {
     this.aviso.set('');
-    this.avisoNavegacion.set('');
   }
 }

@@ -1,16 +1,10 @@
 <mlt-panel-trabajador
   activo="Provincias"
   [nombreUsuario]="nombreTrabajador"
-  (noDisponible)="mostrarNoDisponible($event, true)"
+  (noDisponible)="mostrarNoDisponible($event)"
 >
   <main class="municipios">
     <div class="l-contenido municipios__contenido">
-      @if (avisoNavegacion()) {
-        <p class="municipios__aviso municipios__aviso--navegacion" role="status">
-          {{ avisoNavegacion() }}
-        </p>
-      }
-
       <section class="municipios__panel" aria-label="Municipios del catálogo">
         <div class="municipios__cuerpo">
           <div class="municipios__cabecera-panel">

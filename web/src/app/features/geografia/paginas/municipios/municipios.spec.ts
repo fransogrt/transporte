@@ -3,11 +3,24 @@ import { MatDialogHarness } from '@angular/material/dialog/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { routes } from '../../../../app.routes';
 import { MUNICIPIOS_EJEMPLO } from './datos-ejemplo';
+
+/** Secciones de la barra lateral del panel que todavía no tienen pantalla. */
+const SECCIONES_SIN_PANTALLA = [
+  'Pedidos',
+  'Expediciones',
+  'Clientes',
+  'Trabajadores',
+  'Tarifas',
+  'Tramos',
+  'Facturas Recibidas',
+  'Cuentas',
+  'Mi usuario',
+] as const;
 
 /** La fila del listado cuyo código INE es el dado: el nombre puede repetirse en otra columna. */
 function filaPorCodigo(pagina: Element, codigo: string): HTMLTableRowElement {
@@ -330,18 +343,96 @@ describe('Municipios del panel de trabajador', () => {
       .toContain('nada se ha borrado en el servidor');
   });
 
-  it('avisa de las secciones sin pantalla y de la salida sin sesión', async () => {
+  it('abre el diálogo de en construcción con cada sección sin pantalla', async () => {
     const harness = await RouterTestingHarness.create('/geografia/municipios');
     const pagina = harness.routeNativeElement!;
+    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
 
-    botonDe(pagina, 'Pedidos').click();
-    await harness.fixture.whenStable();
-    expect(pagina.querySelector('[role="status"]')?.textContent).toContain(
-      'Pedidos todavía no está disponible en el panel del trabajador',
+    for (const seccion of SECCIONES_SIN_PANTALLA) {
+      const boton = botonDe(pagina, seccion);
+      boton.focus();
+      boton.click();
+
+      const dialogo = await documentos.getHarness(MatDialogHarness);
+      // El título es el nombre accesible del diálogo, se ve y nombra la sección
+      expect(await dialogo.getAriaLabel()).toBe(`«${seccion}» está en construcción`);
+      expect(await dialogo.getText()).toContain(`«${seccion}» está en construcción`);
+      expect(await dialogo.getText()).toContain(
+        'Esta sección todavía no está disponible en el panel del trabajador.',
+      );
+      // Abierto el diálogo, no queda ningún aviso en línea en el documento
+      expect(document.querySelector('[role="status"]')).toBeNull();
+      // El diálogo toma el foco y, al cerrarse, lo devuelve a la sección pulsada
+      const contenedor = document.querySelector('mat-dialog-container');
+      await expect.poll(() => document.activeElement).toBe(contenedor);
+
+      await dialogo.close();
+      await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
+      await expect.poll(() => document.activeElement).toBe(boton);
+    }
+
+    // Cerrado, tampoco queda aviso en línea y la pantalla no cambia
+    expect(document.querySelector('[role="status"]')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/geografia/municipios');
+  });
+
+  it('cierra el diálogo de en construcción con su botón, la cruz, Escape y un clic fuera', async () => {
+    const harness = await RouterTestingHarness.create('/geografia/municipios');
+    const pagina = harness.routeNativeElement!;
+    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    const abrir = async () => {
+      botonDe(pagina, 'Pedidos').click();
+      await documentos.getHarness(MatDialogHarness);
+      expect(document.querySelector('[role="status"]')).toBeNull();
+    };
+    const cerrado = () => expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
+
+    await abrir();
+    const entender = await documentos.getHarness(MatButtonHarness.with({ text: 'Entendido' }));
+    await entender.click();
+    await cerrado();
+
+    await abrir();
+    // La cruz del marco común cierra el diálogo igual que su botón
+    const cruz = document.querySelector<HTMLButtonElement>(
+      'mat-dialog-container button[aria-label="Cerrar"]',
+    )!;
+    cruz.click();
+    await cerrado();
+
+    await abrir();
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27 }));
+    await cerrado();
+
+    await abrir();
+    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
+    await cerrado();
+
+    expect(TestBed.inject(Router).url).toBe('/geografia/municipios');
+    expect(document.querySelector('[role="status"]')).toBeNull();
+  });
+
+  it('explica en el mismo diálogo que «Salir» no tiene sesión que cerrar', async () => {
+    const harness = await RouterTestingHarness.create('/geografia/municipios');
+    const pagina = harness.routeNativeElement!;
+    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+
+    const salir = pagina.querySelector<HTMLButtonElement>('.panel-trabajador__salir')!;
+    salir.focus();
+    salir.click();
+
+    const dialogo = await documentos.getHarness(MatDialogHarness);
+    expect(await dialogo.getAriaLabel()).toBe('Salir no está disponible');
+    expect(await dialogo.getText()).toContain(
+      'No hay ninguna sesión iniciada; todavía no es posible cerrar sesión.',
     );
+    // Abierto el diálogo, no queda ningún aviso en línea en el documento
+    expect(document.querySelector('[role="status"]')).toBeNull();
+    await dialogo.close();
+    await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
+    await expect.poll(() => document.activeElement).toBe(salir);
 
-    pagina.querySelector<HTMLButtonElement>('.panel-trabajador__salir')!.click();
-    await harness.fixture.whenStable();
-    expect(pagina.querySelector('[role="status"]')?.textContent).toContain('No hay ninguna sesión');
+    expect(TestBed.inject(Router).url).toBe('/geografia/municipios');
+    expect(document.querySelector('[role="status"]')).toBeNull();
   });
 });
