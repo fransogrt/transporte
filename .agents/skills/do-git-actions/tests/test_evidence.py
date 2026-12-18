@@ -3,6 +3,7 @@ import json
 import os
 import subprocess
 import sys
+import shutil
 import tempfile
 import time
 import unittest
@@ -63,6 +64,16 @@ class RepoCase(unittest.TestCase):
         self.base = self.head
         self.git("update-ref", "refs/remotes/origin/develop", self.base)
         self.branch()
+        # Ninguna prueba publica nada real: sin un `gh` fijo delante, el de la máquina (con la
+        # extensión instalada) podría recibir una publicación de verdad.
+        deny = Path(self.tmp.name) / "gh-deny"
+        deny.mkdir()
+        (deny / "gh").write_text("#!/usr/bin/env python3\nimport sys\nsys.stderr.write('gh no disponible en las pruebas\\n')\n"
+                                 "sys.exit(1)\n")
+        (deny / "gh").chmod(0o755)
+        guard = patch.dict(os.environ, PATH=f"{deny}{os.pathsep}{os.environ['PATH']}")
+        guard.start()
+        self.addCleanup(guard.stop)
 
     def git(self, *parts):
         return subprocess.run(["git", *parts], cwd=self.repo, text=True, capture_output=True, check=True).stdout.strip()
@@ -525,7 +536,7 @@ class PublicationTests(RepoCase):
     def test_captures_without_extension_are_listed_and_reported(self):
         self.commit("README.md", "cambio\n", "docs: readme")
         antes, despues = self.image("antes.png"), self.image("despues.png")
-        with patch.object(evidence.shutil, "which", return_value=None):
+        with self.fake_gh(installed=False)[0]:
             outcome, api, _, _ = self.finish([], captura_antes=[antes], captura_despues=[despues],
                                              sin_capturas=None)
         self.assertEqual(outcome["status"], "PASS")
@@ -539,32 +550,93 @@ class PublicationTests(RepoCase):
         self.assertNotIn("![", text)
         self.assertIn("no adjuntas", text)
 
+    def test_no_test_reaches_a_real_gh(self):
+        # La guarda no depende de la máquina: el `gh` del PATH es el denegador de esta prueba.
+        deny = Path(self.tmp.name) / "gh-deny"
+        done = subprocess.run(["gh", "pr-artifact", "--help"], capture_output=True, text=True)
+        self.assertEqual((done.returncode, done.stderr.strip()), (1, "gh no disponible en las pruebas"))
+        self.assertEqual(shutil.which("gh"), str(deny / "gh"))
+        self.assertFalse(evidence.extension_installed(self.repo), "sin doble, la extensión cuenta por ausente")
+
+    def fake_gh(self, installed=True, output=None, code=0, stderr=""):
+        """Un `gh` falso delante en el PATH que responde a `pr-artifact` como lo haría gh con la
+        extensión instalada. No hay ningún binario `gh-pr-artifact` en el PATH."""
+        bin_dir = Path(self.tmp.name) / "bin"
+        bin_dir.mkdir(exist_ok=True)
+        log = Path(self.tmp.name) / "gh.log"
+        settings = {"FAKE_INSTALLED": "1" if installed else "0", "FAKE_ARGS": str(log),
+                    "FAKE_OUT": output if output is not None else "created\t9\tinforme-verificacion\t-\t\n",
+                    "FAKE_CODE": str(code), "FAKE_ERR": stderr}
+        (bin_dir / "gh").write_text(
+            "#!/usr/bin/env python3\nimport json, os, sys\n"
+            "args = sys.argv[1:]\n"
+            "if args[:1] != ['pr-artifact'] or os.environ['FAKE_INSTALLED'] != '1':\n"
+            "    sys.stderr.write('unknown command pr-artifact for gh')\n"
+            "    sys.exit(1)\n"
+            "with open(os.environ['FAKE_ARGS'], 'a') as handle:\n"
+            "    handle.write(json.dumps(args) + '\\n')\n"
+            "if args[1:2] == ['--help']:\n"
+            "    sys.stdout.write('usage: gh pr-artifact publish ...\\n')\n"
+            "    sys.exit(0)\n"
+            "sys.stdout.write(os.environ['FAKE_OUT'])\n"
+            "sys.stderr.write(os.environ['FAKE_ERR'])\n"
+            "sys.exit(int(os.environ['FAKE_CODE']))\n")
+        (bin_dir / "gh").chmod(0o755)
+        self.assertFalse((bin_dir / "gh-pr-artifact").exists())
+        return patch.dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", **settings), log
+
+    def test_extension_is_detected_through_gh_without_a_binary_in_the_path(self):
+        with self.fake_gh()[0]:
+            self.assertTrue(evidence.extension_installed(self.repo))
+            with patch.object(evidence, "run", wraps=evidence.run) as run:
+                evidence.extension_installed(self.repo)
+            run.assert_called_once_with(["gh", "pr-artifact", "--help"], self.repo)
+            self.assertIsNone(evidence.shutil.which("gh-pr-artifact"), "no hay binario suelto en el PATH")
+        with self.fake_gh(installed=False)[0]:
+            self.assertFalse(evidence.extension_installed(self.repo))
+        with patch.object(evidence, "run", side_effect=common.Blocked("No se pudo ejecutar gh (FileNotFoundError)")):
+            self.assertFalse(evidence.extension_installed(self.repo))
+
+    def test_plan_sees_the_extension_installed_through_gh(self):
+        self.commit("README.md", "cambio\n", "docs: readme")
+        antes = self.image("antes.png")
+        with self.fake_gh()[0], \
+             patch.object(flow, "gh_json", return_value={"state": "OPEN", "url": ISSUE_URL}), \
+             patch.object(flow, "prs", return_value=[]), patch.object(flow, "remote_sha", return_value=self.base):
+            data = flow.plan("issue-finish", self.repo, args(number="12", pr_body="verificado", captura_antes=[antes]))
+            self.assertEqual(data["artifact"], {"name": ARTIFACT, "captures": {"antes": 1, "despues": 0},
+                                                "attachments": True, "mode": "extensión"})
+            self.assertFalse(any("gh-pr-artifact" in warning for warning in data["warnings"]))
+        with self.fake_gh(installed=False)[0], \
+             patch.object(flow, "gh_json", return_value={"state": "OPEN", "url": ISSUE_URL}), \
+             patch.object(flow, "prs", return_value=[]), patch.object(flow, "remote_sha", return_value=self.base):
+            data = flow.plan("issue-finish", self.repo, args(number="12", pr_body="verificado", captura_antes=[antes]))
+            self.assertEqual(data["artifact"]["attachments"], False)
+            self.assertTrue(any("no está instalada la extensión gh-pr-artifact" in warning for warning in data["warnings"]))
+
     def test_extension_publishes_with_attachments_and_markdown_shows_images(self):
         self.commit("README.md", "cambio\n", "docs: readme")
         head = self.head
-        bin_dir = Path(self.tmp.name) / "bin"
-        bin_dir.mkdir()
-        log = Path(self.tmp.name) / "args.log"
-        fake = bin_dir / "gh-pr-artifact"
-        fake.write_text("#!/usr/bin/env python3\nimport json, os, sys\nwith open(os.environ['FAKE_ARGS'], 'a') as handle:\n"
-                        "    handle.write(json.dumps(sys.argv[1:]) + '\\n')\n"
-                        "sys.stdout.write('created\\t9\\tinforme-verificacion\\t-\\t\\n')\n")
-        fake.chmod(0o755)
         antes, despues = self.image("antes.png"), self.image("despues.png")
-        with patch.dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}", FAKE_ARGS=str(log)):
+        environment, log = self.fake_gh()
+        with environment:
             outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}],
                                              captura_antes=[antes], captura_despues=[despues])
         self.assertEqual(outcome["status"], "PASS")
         self.assertEqual(api, [], "con adjuntos se publica por la extensión")
         folder = evidence.report_path(self.repo, "feature/ejemplo").parent / "capturas"
-        argv = json.loads(log.read_text().strip())
-        self.assertEqual(argv, ["publish", "44", "--repo", "fransogrt/transporte", "--name", ARTIFACT,
-                               "--body-file", str(evidence.report_path(self.repo, "feature/ejemplo")),
-                               "--commit", head, "--attach", str(folder / "antes-1.png"),
-                               "--attach", str(folder / "despues-1.png")])
+        calls = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        # La invocación documentada de la extensión oficial: `gh pr-artifact publish …`, una opción
+        # `--attach` por fichero y el OID completo con `--commit`.
+        self.assertEqual(calls, [
+            ["pr-artifact", "--help"],
+            ["pr-artifact", "publish", "44", "--repo", "fransogrt/transporte", "--name", ARTIFACT,
+             "--body-file", str(evidence.report_path(self.repo, "feature/ejemplo")),
+             "--commit", head, "--attach", str(folder / "antes-1.png"), "--attach", str(folder / "despues-1.png")]])
         self.assertTrue(any("artefacto informe-verificacion publicado (extensión, nº 9)" in action
                             for action in outcome["actions"]))
-        self.assertEqual(self.artifact(outcome["validations"])[0]["attachments"], 2)
+        published = self.artifact(outcome["validations"])[0]
+        self.assertEqual((published["status"], published["attachments"]), ("PASS", 2))
         text = evidence.report_path(self.repo, "feature/ejemplo").read_text(encoding="utf-8")
         self.assertIn("### Pantalla 1\n\n**Antes**\n\n![Antes 1](./capturas/antes-1.png)\n\n**Después**\n\n"
                       "![Después 1](./capturas/despues-1.png)", text)
@@ -573,7 +645,7 @@ class PublicationTests(RepoCase):
     def test_unpaired_capture_is_listed_without_empty_sections(self):
         self.commit("README.md", "cambio\n", "docs: readme")
         antes = self.image("antes.png")
-        with patch.object(evidence.shutil, "which", return_value=None):
+        with self.fake_gh(installed=False)[0]:
             outcome, _, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}], captura_antes=[antes])
         self.assertEqual(outcome["status"], "PASS")
         text = evidence.report_path(self.repo, "feature/ejemplo").read_text(encoding="utf-8")
@@ -590,25 +662,32 @@ class PublicationTests(RepoCase):
                 flow.plan("issue-finish", self.repo, args(number="12", pr_body="verificado", captura_antes=images))
         mutation.assert_not_called()
 
-    def test_extension_failure_is_a_warning(self):
+    def test_extension_output_is_read_as_documented(self):
+        # Con salida por tubería la extensión emite cinco campos: estado, número, nombre, origen y motivo.
         self.commit("README.md", "cambio\n", "docs: readme")
         antes = self.image("antes.png")
-        bin_dir = Path(self.tmp.name) / "bin"
-        bin_dir.mkdir()
-        fake = bin_dir / "gh-pr-artifact"
-        for output, code, expected in (
-                ("failed\t\tinforme-verificacion\t-\tsin permiso\n", 1, "no se publicó: la extensión terminó con código 1 (sin permiso)"),
-                ("created\t9\tinforme-verificacion\t-\tupload failed: 403\n", 1,
-                 "se guardó (nº 9) pero algún adjunto falló: upload failed: 403")):
-            with self.subTest(output=output):
-                fake.write_text("#!/usr/bin/env python3\nimport sys\nsys.stdout.write(" + repr(output) + ")\nsys.exit(" + str(code) + ")\n")
-                fake.chmod(0o755)
-                with patch.dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}"):
+        cases = (
+            ("updated\t7\tinforme-verificacion\t-\t\n", 0, "PASS", "publicado (extensión, nº 7)"),
+            ("restored\t7\tinforme-verificacion\t-\t\n", 0, "PASS", "publicado (extensión, nº 7)"),
+            ("skipped\t7\tinforme-verificacion\t-\t\n", 0, "FAIL", "no se publicó: la extensión terminó con código 0"),
+            ("created\t9\tinforme-verificacion\t-\tupload failed: 403\n", 1,
+             "FAIL", "se guardó (nº 9) pero algún adjunto falló: upload failed: 403"),
+            ("created\t9\tinforme-verificacion\t-\tupload failed: 403\n", 0,
+             "FAIL", "se guardó (nº 9) pero algún adjunto falló: upload failed: 403"),
+            ("failed\t\tinforme-verificacion\t-\tsin permiso\n", 1, "FAIL", "no se publicó: la extensión terminó con código 1 (sin permiso)"),
+            ("", 1, "FAIL", "no se publicó: la extensión terminó con código 1"),
+        )
+        for output, code, status, expected in cases:
+            with self.subTest(output=output, code=code):
+                environment, _ = self.fake_gh(output=output, code=code, stderr="error: uso incorrecto\n")
+                with environment:
                     outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}], captura_antes=[antes])
-                self.assertEqual(outcome["status"], "PASS")
+                self.assertEqual(outcome["status"], "PASS", "un fallo del informe no bloquea la PR")
                 self.assertEqual(api, [], "no se reintenta por REST sin avisar")
-                self.assertEqual(self.artifact(outcome["validations"])[0]["status"], "FAIL")
-                self.assertTrue(any("Artefacto informe-verificacion " + expected in warning for warning in outcome["warnings"]))
+                self.assertEqual(self.artifact(outcome["validations"])[0]["status"], status)
+                self.assertIn(expected, " ".join(outcome["actions"] + outcome["warnings"]))
+                self.assertNotIn("error: uso incorrecto", " ".join(outcome["actions"] + outcome["warnings"]),
+                                 "stderr de la extensión no se difunde")
 
     def test_missing_capture_reason_is_written(self):
         self.commit("README.md", "cambio\n", "docs: readme")

@@ -14,7 +14,8 @@ from validation import GROUPS, GROUP_PATHS, REUSABLE, checks, group_of, selected
 
 ARTIFACT = "informe-verificacion"
 CI_ARTIFACT = "informe-verificacion-ci"
-EXTENSION = "gh-pr-artifact"
+EXTENSION = "gh-pr-artifact"        # nombre de la extensión oficial (`github/gh-pr-artifact`)
+EXTENSION_COMMAND = "pr-artifact"   # su subcomando de gh: `gh pr-artifact …`
 IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 MAX_CAPTURE_BYTES = 10 * 1024 * 1024
 MAX_CAPTURES = 50  # límite de adjuntos de la extensión gh-pr-artifact
@@ -248,6 +249,15 @@ def keep_captures(cwd: Path, name: str, captures: dict[str, list[Path]]) -> list
 
 # --- Informe local y publicación --------------------------------------------
 
+def extension_installed(cwd: Path) -> bool:
+    """Comprueba la extensión tal y como se usa, `gh pr-artifact`: `gh extension install` la deja
+    disponible para gh aunque su binario no esté en el PATH. Sin ella, gh responde «unknown
+    command» y termina con error, sin acceder a la red."""
+    try:
+        return run(["gh", EXTENSION_COMMAND, "--help"], cwd)[0] == 0
+    except Blocked:
+        return False
+
 def local_report(cwd: Path, number: int, issue: int | None, scope: dict | None, results: list[dict],
                  captures: dict[str, list[str]], attachments: bool, missing: str | None, notes: list[str]) -> dict:
     commit = sha(cwd)
@@ -279,7 +289,7 @@ def publish(cwd: Path, number: int, name: str, commit: str, path: Path, attachme
         raise Blocked("no se publicó: el informe contiene posibles credenciales que no se pudieron ocultar")
     path.write_text(text, encoding="utf-8")
     if attachments:
-        argv = [EXTENSION, "publish", str(number), "--repo", repository, "--name", name,
+        argv = ["gh", EXTENSION_COMMAND, "publish", str(number), "--repo", repository, "--name", name,
                 "--body-file", str(path), "--commit", commit]
         for attachment in attachments:
             argv.extend(["--attach", str(attachment)])
@@ -287,7 +297,9 @@ def publish(cwd: Path, number: int, name: str, commit: str, path: Path, attachme
         # Salida tabulada de la extensión: estado, número, nombre, origen y motivo.
         fields = output.split("\t") + [""] * 5
         status, artifact, reason = fields[0], fields[1], report.redact(fields[4])[:160]
-        if status in {"created", "updated"} and not reason and code == 0:
+        # Estados de éxito documentados; con `reason` no vacío o código distinto de cero no hay
+        # confirmación de una publicación completa (p. ej. un adjunto falló).
+        if status in {"created", "updated", "restored"} and not reason and code == 0:
             return {"name": name, "number": artifact, "mode": "extensión", "attachments": len(attachments)}
         if status in {"created", "updated"}:
             raise Blocked(f"se guardó (nº {artifact}) pero algún adjunto falló: {reason or 'código ' + str(code)}")
@@ -363,7 +375,7 @@ def verification(cwd: Path, args, number: int, issue: int | None, head: str | No
         return outcome
     commit = sha(cwd)
     attached = [report_path(cwd, name).parent / "capturas" / entry for entry in kept]
-    if kept and not shutil.which(EXTENSION):
+    if kept and not extension_installed(cwd):
         outcome["warnings"].append(f"Hay {len(kept)} capturas y no está instalada la extensión {EXTENSION}: "
                                    "el informe se publica por REST sin adjuntos. Instalarla exige autorización "
                                    "expresa de la persona usuaria y es distinta del permiso para publicar")
@@ -406,14 +418,14 @@ def plan_publication(cwd: Path, args, data: dict) -> None:
         data["warnings"].append("origin/develop local difiere del remoto: repite `update` antes de publicar")
     captures = requested_captures(args)
     total = sum(len(paths) for paths in captures.values())
-    attachments = bool(total) and shutil.which(EXTENSION) is not None
+    attachments = bool(total) and extension_installed(cwd)
     head = data["sha"]
     data.update(verification=verification_info,
                 artifact={"name": ARTIFACT, "captures": {label: len(paths) for label, paths in captures.items()},
                           "attachments": attachments, "mode": "extensión" if attachments else "REST"})
     data["githubEffects"].append(f"Publica o actualiza el artefacto de PR {ARTIFACT} asociado al SHA {head[:12]} "
                                  "si hay comprobaciones ejecutadas o capturas")
-    data["commands"].append(f"gh {EXTENSION} publish <PR> --name {ARTIFACT} --attach <capturas>" if attachments
+    data["commands"].append(f"gh {EXTENSION_COMMAND} publish <PR> --name {ARTIFACT} --attach <capturas>" if attachments
                             else f"gh api --method PUT repos/{OWNER}/{REPO}/pulls/<PR>/artifacts/{ARTIFACT}")
     if verification_info.get("run"):
         data["commands"].append("ejecuta antes de publicar el artefacto: " + ", ".join(verification_info["run"]))

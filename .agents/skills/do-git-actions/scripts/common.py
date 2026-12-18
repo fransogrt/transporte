@@ -21,7 +21,7 @@ class Blocked(Exception):
 
 def run(argv: list[str], cwd: Path, timeout: int = 45) -> tuple[int, str]:
     """Exit code and stdout of an allowed executable. stderr can include credentials: never spread."""
-    if not argv or argv[0] not in {"git", "gh", "gitleaks", "gh-pr-artifact"}:
+    if not argv or argv[0] not in {"git", "gh", "gitleaks"}:
         raise Blocked("Ejecutable no permitido")
     env = dict(os.environ, GIT_TERMINAL_PROMPT="0", GIT_PAGER="cat", GH_PROMPT_DISABLED="1")
     try:
