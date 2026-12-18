@@ -1,186 +1,356 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatOption, MatSelect } from '@angular/material/select';
+import { from, of, timer } from 'rxjs';
 
-import { Municipio } from '../../../../api/catalog/catalog.model';
+import {
+  catchError,
+  debounce,
+  filter,
+  finalize,
+  map,
+  pairwise,
+  startWith,
+  switchMap,
+} from 'rxjs/operators';
+
+import { mensajeErrorApi } from '../../../../api/api';
+import { CatalogApi } from '../../../../api/catalog/catalog-api';
+import {
+  CampoOrdenMunicipios,
+  Comunidad,
+  Municipio,
+  PaginaMunicipios,
+  Provincia,
+  SentidoOrden,
+} from '../../../../api/catalog/catalog.model';
+import { EstadoListado, EstadoTablaService } from '../../../../core/estado-tablas/estado-tablas';
 import { PanelTrabajador } from '../../../../shared/common/panel-trabajador/panel-trabajador';
-import { Tabla, ColumnaTabla } from '../../../../shared/ui/componentes/tabla/tabla';
+import { MigaPan, MigasPan } from '../../../../shared/ui/componentes/migas-pan/migas-pan';
+import {
+  ColumnaTabla,
+  OrdenTabla,
+  PaginaTabla,
+  PlantillaColumna,
+  Tabla,
+} from '../../../../shared/ui/componentes/tabla/tabla';
+import { ConfirmacionService } from '../../../../shared/ui/dialogos/confirmacion/confirmacion-service';
 import { DialogoNoDisponibleService } from '../../../../shared/ui/dialogos/dialogo-no-disponible/dialogo-no-disponible-service';
-import { DialogoBorradoService } from '../../dialogos/dialogo-borrado/dialogo-borrado-service';
+import { NotificacionService } from '../../../../shared/ui/dialogos/notificacion/notificacion-service';
 import { DialogoMunicipioService } from '../../dialogos/dialogo-municipio/dialogo-municipio-service';
-import { MUNICIPIOS_EJEMPLO, PROVINCIAS_EJEMPLO } from './datos-ejemplo';
+import {
+  AYUDA_INE,
+  ETIQUETA_MIGAS,
+  NOMBRE_TRABAJADOR_EJEMPLO,
+  RUTA_GESTION,
+  explicarNoDisponible,
+} from '../pantalla';
 
-/** La persona trabajadora del ejemplo, hasta que exista sesión. */
-const NOMBRE_TRABAJADOR_EJEMPLO = 'Carmen Sanchis Ferrer';
+/** Estado inicial: página de 10, sin búsqueda y por código INE ascendente. */
+const ESTADO_INICIAL: EstadoListado = {
+  busqueda: '',
+  pagina: 1,
+  tamanoPagina: 10,
+  orden: 'code',
+  direccion: 'asc',
+};
 
-/** Compara sin mayúsculas ni tildes, para que la búsqueda tolere ambas formas. */
-function normalizar(texto: string): string {
-  return texto
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{Diacritic}/gu, '');
+/** Tamaños de página que ofrece el listado municipal. */
+const TAMANOS_PAGINA: readonly number[] = [5, 10, 25, 50, 100];
+
+/** Espera antes de consultar mientras se escribe la búsqueda. */
+const ESPERA_BUSQUEDA = 300;
+
+interface Consulta {
+  provincia: string;
+  busqueda: string;
+  pagina: number;
+  tamano: number;
+  orden: CampoOrdenMunicipios;
+  direccion: SentidoOrden;
+  /** Cambia al pedir explícitamente otra lectura con la misma consulta. */
+  refresco: number;
 }
 
+interface Resultado {
+  pagina: PaginaMunicipios | null;
+  error: string;
+}
+
+/** Un estado conservado podría no encajar ya con la consulta: lo devuelve a lo válido. */
+function sanear(estado: EstadoListado): EstadoListado {
+  return {
+    ...estado,
+    pagina: Number.isInteger(estado.pagina) && estado.pagina > 0 ? estado.pagina : 1,
+    tamanoPagina: TAMANOS_PAGINA.includes(estado.tamanoPagina) ? estado.tamanoPagina : 10,
+    orden: estado.orden === 'name' ? 'name' : 'code',
+    direccion: estado.direccion === 'desc' ? 'desc' : 'asc',
+  };
+}
+
+/**
+ * Municipios de una provincia. La búsqueda, la ordenación y la paginación las
+ * hace el servidor; la página solo conserva el estado de la consulta, propio de
+ * la provincia, y descarta las respuestas de consultas ya superadas.
+ */
 @Component({
-  imports: [
-    MatButton,
-    MatFormField,
-    MatInput,
-    MatLabel,
-    MatOption,
-    MatSelect,
-    PanelTrabajador,
-    Tabla,
-  ],
+  imports: [MatButton, MatFormField, MatInput, MatLabel, MigasPan, PanelTrabajador, Tabla],
   templateUrl: './municipios.html',
-  styleUrl: './municipios.scss',
 })
 export class Municipios {
+  private readonly catalogo = inject(CatalogApi);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly estados = inject(EstadoTablaService);
   private readonly dialogoMunicipio = inject(DialogoMunicipioService);
-  private readonly dialogoBorrado = inject(DialogoBorradoService);
+  private readonly confirmacion = inject(ConfirmacionService);
+  private readonly notificaciones = inject(NotificacionService);
   private readonly dialogoNoDisponible = inject(DialogoNoDisponibleService);
 
   protected readonly nombreTrabajador = NOMBRE_TRABAJADOR_EJEMPLO;
-  protected readonly provincias = PROVINCIAS_EJEMPLO;
+  protected readonly etiquetaMigas = ETIQUETA_MIGAS;
+  protected readonly rutaGestion = RUTA_GESTION;
+  protected readonly tamanosPagina = TAMANOS_PAGINA;
 
-  /** El catálogo de la vista: copia editable de los datos de ejemplo, en memoria. */
-  private readonly catalogo = signal<Municipio[]>(MUNICIPIOS_EJEMPLO.map((m) => ({ ...m })));
+  private readonly params = toSignal(this.ruta.paramMap, {
+    initialValue: this.ruta.snapshot.paramMap,
+  });
+  protected readonly codigoComunidad = computed(() => this.params().get('codigoComunidad') ?? '');
+  protected readonly codigoProvincia = computed(() => this.params().get('codigoProvincia') ?? '');
 
-  protected readonly provinciaFiltro = signal('');
-  protected readonly busqueda = signal('');
-  protected readonly aviso = signal('');
+  /** Estado de la consulta, propio de la provincia y conservado en la pestaña. */
+  protected readonly estado = computed(() =>
+    this.estados.obtener<EstadoListado>(
+      `gestion-territorial:municipios:${this.codigoProvincia()}`,
+      ESTADO_INICIAL,
+      { sanear },
+    ),
+  );
 
-  /** El listado aplica el filtro de provincia y la búsqueda de nombre sobre el catálogo. */
-  protected readonly filtrados = computed(() => {
-    const provincia = this.provinciaFiltro();
-    const consulta = normalizar(this.busqueda().trim());
-    return this.catalogo().filter(
-      (municipio) =>
-        (provincia === '' || municipio.provinceCode === provincia) &&
-        (consulta === '' || normalizar(municipio.name).includes(consulta)),
-    );
+  private readonly refresco = signal(0);
+
+  private readonly consulta = computed<Consulta>(() => {
+    const estado = this.estado().valor();
+    return {
+      provincia: this.codigoProvincia(),
+      busqueda: estado.busqueda.trim(),
+      pagina: estado.pagina,
+      tamano: estado.tamanoPagina,
+      orden: estado.orden as CampoOrdenMunicipios,
+      direccion: estado.direccion,
+      refresco: this.refresco(),
+    };
   });
 
-  /** Tamaño completo del catálogo, para el recuento junto al listado. */
-  protected readonly totalMunicipios = computed(() => this.catalogo().length);
+  protected readonly cargando = signal(false);
 
-  /** Columnas del listado; las acciones van aparte, como plantilla de la vista. */
+  /** Página vigente del servidor, o el motivo por el que no llegó. */
+  protected readonly resultado = toSignal(
+    toObservable(this.consulta).pipe(
+      startWith(undefined),
+      pairwise(),
+      // Solo la búsqueda espera mientras se escribe; paginar, ordenar o cambiar
+      // de provincia consulta enseguida
+      debounce(([anterior, actual]) =>
+        anterior !== undefined &&
+        actual !== undefined &&
+        actual.provincia === anterior.provincia &&
+        actual.refresco === anterior.refresco &&
+        actual.busqueda !== anterior.busqueda
+          ? timer(ESPERA_BUSQUEDA)
+          : of(null),
+      ),
+      // La primera emisión no trae consulta anterior
+      map(([, actual]) => actual),
+      filter((consulta): consulta is Consulta => consulta !== undefined),
+      // Cada consulta nueva abandona la anterior: su respuesta, si llega, se descarta
+      switchMap((consulta) => {
+        this.cargando.set(true);
+        return from(
+          this.catalogo.paginaMunicipios({
+            provinceCode: consulta.provincia,
+            search: consulta.busqueda,
+            page: consulta.pagina - 1,
+            size: consulta.tamano,
+            sort: consulta.orden,
+            order: consulta.direccion,
+          }),
+        ).pipe(
+          map((pagina): Resultado => ({ pagina, error: '' })),
+          catchError((error: unknown): Resultado[] => [
+            { pagina: null, error: mensajeErrorApi(error) },
+          ]),
+          finalize(() => this.cargando.set(false)),
+        );
+      }),
+    ),
+    { initialValue: null },
+  );
+
+  protected readonly filas = computed(() => this.resultado()?.pagina?.items ?? []);
+  protected readonly total = computed(() => this.resultado()?.pagina?.totalElements ?? 0);
+  protected readonly error = computed(() => this.resultado()?.error ?? '');
+
+  protected readonly orden = computed<OrdenTabla>(() => {
+    const estado = this.estado().valor();
+    return { clave: estado.orden, direccion: estado.direccion };
+  });
+
+  /** Los municipios no son enlaces: solo texto. */
   protected readonly columnas: readonly ColumnaTabla<Municipio>[] = [
-    { titulo: 'Código INE', valor: (municipio) => municipio.code, clase: 'c-tabla__codigo' },
-    { titulo: 'Nombre', valor: (municipio) => municipio.name },
-    { titulo: 'Provincia', valor: (municipio) => this.provinciaDe(municipio.provinceCode) },
+    {
+      titulo: 'Código INE',
+      valor: (municipio) => municipio.code,
+      clase: 'c-tabla__codigo',
+      clave: 'code',
+      ayuda: AYUDA_INE.municipio,
+    },
+    { titulo: 'Municipio', valor: (municipio) => municipio.name, clave: 'name' },
   ];
 
-  protected readonly porCodigo = (municipio: Municipio) => municipio.code;
+  private readonly acciones =
+    viewChild.required<TemplateRef<PlantillaColumna<Municipio>>>('accionesFila');
 
-  protected provinciaDe(codigo: string): string {
-    return PROVINCIAS_EJEMPLO.find((provincia) => provincia.code === codigo)?.name ?? codigo;
+  private readonly comunidad = signal<Comunidad | null>(null);
+  private readonly provincia = signal<Provincia | null>(null);
+
+  protected readonly migas = computed<readonly MigaPan[]>(() => [
+    { etiqueta: 'Gestión territorial', ruta: RUTA_GESTION },
+    {
+      etiqueta: this.comunidad()?.name ?? this.codigoComunidad(),
+      ruta: `${RUTA_GESTION}/${this.codigoComunidad()}`,
+    },
+    { etiqueta: this.provincia()?.name ?? this.codigoProvincia() },
+  ]);
+
+  protected readonly titulo = computed(() => {
+    const provincia = this.provincia();
+    return provincia ? `Municipios de ${provincia.name}` : 'Municipios';
+  });
+
+  protected readonly recuento = computed(() => {
+    const total = this.total();
+    return total === 1 ? '1 municipio' : `${total} municipios`;
+  });
+
+  protected readonly listo = computed(() => this.comunidad() !== null && this.provincia() !== null);
+
+  /** Sin búsqueda, el vacío describe a la provincia; con ella, lo que no coincide. */
+  protected readonly mensajeVacio = computed(() =>
+    this.estado().valor().busqueda.trim() === ''
+      ? 'Esta provincia no tiene municipios.'
+      : 'No hay municipios que coincidan con la búsqueda.',
+  );
+
+  protected readonly porCodigo = (municipio: Municipio): string => municipio.code;
+
+  constructor() {
+    toObservable(this.codigoProvincia)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => void this.cargarCabecera());
   }
 
-  protected alBuscar(entrada: Event): void {
-    this.busqueda.set((entrada.target as HTMLInputElement).value);
+  /** Nombres de la provincia y de su comunidad para las migas, el título y los diálogos. */
+  private async cargarCabecera(): Promise<void> {
+    const codigo = this.codigoProvincia();
+    try {
+      const provincia = await this.catalogo.provincia(codigo);
+      const comunidad = await this.catalogo.comunidad(provincia.communityCode);
+      if (codigo === this.codigoProvincia()) {
+        this.provincia.set(provincia);
+        this.comunidad.set(comunidad);
+      }
+    } catch {
+      // La ruta ya validó los códigos; si falla la lectura, el listado lo avisa.
+    }
   }
 
-  protected async nuevoMunicipio(): Promise<void> {
-    this.limpiarAviso();
-    const resultado = await this.dialogoMunicipio.open({ titulo: 'Nuevo municipio' }, {
-      modo: 'alta',
-      provincias: PROVINCIAS_EJEMPLO,
-      codigosExistentes: this.catalogo().map((municipio) => municipio.code),
-    });
-    if (!resultado) {
+  protected reintentar(): void {
+    this.refresco.update((valor) => valor + 1);
+  }
+
+  /** Cambiar la búsqueda reinicia la página. */
+  protected alBuscar(evento: Event): void {
+    this.estado().actualizar({ busqueda: (evento.target as HTMLInputElement).value, pagina: 1 });
+  }
+
+  protected alOrdenar(orden: OrdenTabla): void {
+    this.estado().actualizar({ orden: orden.clave, direccion: orden.direccion, pagina: 1 });
+  }
+
+  protected alPaginar(pagina: PaginaTabla): void {
+    this.estado().actualizar({ pagina: pagina.pagina, tamanoPagina: pagina.tamanoPagina });
+  }
+
+  protected noDisponible(accion: string): void {
+    explicarNoDisponible(this.dialogoNoDisponible, accion);
+  }
+
+  protected async nueva(): Promise<void> {
+    if (!this.listo()) {
       return;
     }
-
-    // El catálogo se mantiene ordenado por código INE ascendente
-    this.catalogo.update((municipios) =>
-      [...municipios, resultado].sort((a, b) => a.code.localeCompare(b.code)),
+    // El municipio hereda la provincia; su código incorpora el prefijo provincial
+    const municipio = await this.dialogoMunicipio.open(
+      { titulo: 'Nuevo municipio' },
+      { modo: 'alta', comunidad: this.comunidad()!, provincia: this.provincia()! },
     );
-    this.aviso.set(
-      `«${resultado.name}» se ha añadido a los datos de ejemplo; nada se ha guardado en el servidor.`,
-    );
+    if (municipio) {
+      this.notificaciones.exito(`«${municipio.name}» se ha creado.`);
+      this.refresco.update((valor) => valor + 1);
+    }
   }
 
-  protected async editarMunicipio(municipio: Municipio): Promise<void> {
-    this.limpiarAviso();
-    const resultado = await this.dialogoMunicipio.open({ titulo: 'Editar municipio' }, {
-      modo: 'edicion',
-      provincias: PROVINCIAS_EJEMPLO,
-      municipio,
-      codigosExistentes: this.catalogo().map((m) => m.code),
-    });
-    if (!resultado) {
+  protected async editar(municipio: Municipio): Promise<void> {
+    if (!this.listo()) {
       return;
     }
-
-    this.catalogo.update((municipios) =>
-      municipios.map((actual) => (actual.code === municipio.code ? resultado : actual)),
+    const guardado = await this.dialogoMunicipio.open(
+      { titulo: 'Editar municipio' },
+      { modo: 'edicion', comunidad: this.comunidad()!, provincia: this.provincia()!, municipio },
     );
-    this.aviso.set(
-      `Se han actualizado los datos de ejemplo de «${resultado.name}»; nada se ha guardado en el servidor.`,
-    );
+    if (guardado) {
+      this.notificaciones.exito(`«${guardado.name}» se ha actualizado.`);
+      this.refresco.update((valor) => valor + 1);
+    }
   }
 
-  protected async borrarMunicipio(municipio: Municipio): Promise<void> {
-    this.limpiarAviso();
-    const motivo = this.motivoDeBorrado(municipio);
-    if (motivo !== '') {
-      this.aviso.set(`«${municipio.name}» no se puede borrar: ${motivo}.`);
+  protected async eliminar(municipio: Municipio): Promise<void> {
+    if (!municipio.canDelete && !municipio.lastCapital) {
+      this.notificaciones.advertencia(
+        `«${municipio.name}» no se puede eliminar: ${municipio.deleteBlockedReason}.`,
+      );
       return;
     }
-
-    const confirmado = await this.dialogoBorrado.open(
-      { titulo: 'Borrar municipio' },
-      { nombre: municipio.name },
+    const confirmado = await this.confirmacion.open(
+      { titulo: municipio.lastCapital ? 'Eliminar la última capital' : 'Eliminar municipio' },
+      {
+        mensaje: municipio.lastCapital
+          ? `«${municipio.name}» es la capital y el último municipio de «${this.provincia()?.name}». Al eliminarlo, la provincia se queda sin capital y sin municipios.`
+          : `¿Seguro que quieres eliminar «${municipio.name}»?`,
+        detalle: 'Esta acción no se puede deshacer.',
+        textoAceptar: 'Eliminar',
+      },
     );
     if (!confirmado) {
       return;
     }
-
-    this.catalogo.update((municipios) =>
-      municipios.filter((actual) => actual.code !== municipio.code),
-    );
-    this.aviso.set(
-      `«${municipio.name}» se ha eliminado de los datos de ejemplo; nada se ha borrado en el servidor.`,
-    );
-  }
-
-  /**
-   * Las secciones del panel sin pantalla están en construcción y «Salir» no
-   * tiene sesión que cerrar: cada una se explica en un diálogo, aparte del
-   * aviso que dan las operaciones del catálogo.
-   */
-  protected mostrarNoDisponible(accion: string): void {
-    const sinSesion = accion === 'Salir';
-    this.dialogoNoDisponible.open(
-      { titulo: sinSesion ? 'Salir no está disponible' : `«${accion}» está en construcción` },
-      {
-        mensaje: sinSesion
-          ? 'No hay ninguna sesión iniciada; todavía no es posible cerrar sesión.'
-          : 'Esta sección todavía no está disponible en el panel del trabajador.',
-      },
-    );
-  }
-
-  /**
-   * El catálogo solo permite borrar municipios sin papeles: la capital de
-   * provincia y el centro de zona exigen primero cambiar esa asignación.
-   */
-  private motivoDeBorrado(municipio: Municipio): string {
-    const provincia = PROVINCIAS_EJEMPLO.find((p) => p.code === municipio.provinceCode);
-    const motivos: string[] = [];
-    if (provincia?.capitalCode === municipio.code) {
-      motivos.push('la capital de su provincia');
+    try {
+      // La última capital exige la confirmación expresa que retira la capital en el servidor
+      await this.catalogo.eliminarMunicipio(municipio.code, municipio.lastCapital);
+      this.notificaciones.exito(`«${municipio.name}» se ha eliminado.`);
+      // Si desaparece la última fila de una página, se recupera la anterior disponible
+      const estado = this.estado();
+      if (this.filas().length === 1 && estado.valor().pagina > 1) {
+        estado.actualizar({ pagina: estado.valor().pagina - 1 });
+      } else {
+        this.refresco.update((valor) => valor + 1);
+      }
+    } catch (error) {
+      this.notificaciones.error(mensajeErrorApi(error));
+      this.reintentar();
     }
-    if (provincia?.zoneCenterCode === municipio.code) {
-      motivos.push('el centro de su zona logística');
-    }
-    return motivos.length === 0 ? '' : `es ${motivos.join(' y ')}`;
-  }
-
-  private limpiarAviso(): void {
-    this.aviso.set('');
   }
 }

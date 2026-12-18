@@ -1,0 +1,275 @@
+import { Component, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MatButton } from '@angular/material/button';
+import { MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatInput } from '@angular/material/input';
+import { map } from 'rxjs';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { mensajeErrorApi } from '../../../../api/api';
+import { CatalogApi } from '../../../../api/catalog/catalog-api';
+import { Comunidad, Provincia } from '../../../../api/catalog/catalog.model';
+import { EstadoListado, EstadoTablaService } from '../../../../core/estado-tablas/estado-tablas';
+import { buscarFilas, ordenarFilas } from '../../../../core/estado-tablas/consulta';
+import { PanelTrabajador } from '../../../../shared/common/panel-trabajador/panel-trabajador';
+import { MigaPan, MigasPan } from '../../../../shared/ui/componentes/migas-pan/migas-pan';
+import {
+  ColumnaTabla,
+  OrdenTabla,
+  PlantillaColumna,
+  Tabla,
+} from '../../../../shared/ui/componentes/tabla/tabla';
+import { ConfirmacionService } from '../../../../shared/ui/dialogos/confirmacion/confirmacion-service';
+import { DialogoNoDisponibleService } from '../../../../shared/ui/dialogos/dialogo-no-disponible/dialogo-no-disponible-service';
+import { NotificacionService } from '../../../../shared/ui/dialogos/notificacion/notificacion-service';
+import { DialogoProvinciaService } from '../../dialogos/dialogo-provincia/dialogo-provincia-service';
+import {
+  AYUDA_INE,
+  ETIQUETA_MIGAS,
+  NOMBRE_TRABAJADOR_EJEMPLO,
+  RUTA_GESTION,
+  explicarNoDisponible,
+} from '../pantalla';
+
+/** Estado inicial del listado: sin búsqueda y por código INE ascendente. */
+const ESTADO_INICIAL: EstadoListado = {
+  busqueda: '',
+  pagina: 1,
+  tamanoPagina: 10,
+  orden: 'code',
+  direccion: 'asc',
+};
+
+/** Valor de un campo para ordenar: una capital sin asignar ordena como vacía. */
+const acceso = (provincia: Provincia, campo: string): string | number => {
+  const valor = provincia[campo as 'code' | 'name' | 'capitalName' | 'zoneName' | 'childCount'];
+  return valor === null ? '' : valor;
+};
+
+/**
+ * Provincias de una comunidad. La búsqueda y la ordenación se hacen aquí,
+ * sobre la lista completa de la comunidad, y su estado se conserva por
+ * comunidad.
+ */
+@Component({
+  imports: [
+    MatButton,
+    MatFormField,
+    MatInput,
+    MatLabel,
+    MigasPan,
+    PanelTrabajador,
+    RouterLink,
+    Tabla,
+  ],
+  templateUrl: './provincias.html',
+})
+export class Provincias {
+  private readonly catalogo = inject(CatalogApi);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly estados = inject(EstadoTablaService);
+  private readonly dialogoProvincia = inject(DialogoProvinciaService);
+  private readonly confirmacion = inject(ConfirmacionService);
+  private readonly notificaciones = inject(NotificacionService);
+  private readonly dialogoNoDisponible = inject(DialogoNoDisponibleService);
+
+  protected readonly nombreTrabajador = NOMBRE_TRABAJADOR_EJEMPLO;
+  protected readonly etiquetaMigas = ETIQUETA_MIGAS;
+  protected readonly rutaGestion = RUTA_GESTION;
+
+  private readonly codigoComunidad = toSignal(
+    this.ruta.paramMap.pipe(map((params) => params.get('codigoComunidad') ?? '')),
+    { initialValue: this.ruta.snapshot.paramMap.get('codigoComunidad') ?? '' },
+  );
+
+  /** Estado del listado, propio de la comunidad y conservado en la pestaña. */
+  protected readonly estado = computed(() =>
+    this.estados.obtener<EstadoListado>(
+      `gestion-territorial:provincias:${this.codigoComunidad()}`,
+      ESTADO_INICIAL,
+    ),
+  );
+
+  private readonly comunidad = signal<Comunidad | null>(null);
+  private readonly provincias = signal<readonly Provincia[]>([]);
+  protected readonly cargando = signal(false);
+  protected readonly error = signal('');
+
+  private readonly enlaceNombre =
+    viewChild.required<TemplateRef<PlantillaColumna<Provincia>>>('enlaceNombre');
+  private readonly accionesFila =
+    viewChild.required<TemplateRef<PlantillaColumna<Provincia>>>('accionesFila');
+
+  /** Solo el nombre de la provincia enlaza: lleva a sus municipios. */
+  protected readonly columnas = computed<readonly ColumnaTabla<Provincia>[]>(() => [
+    {
+      titulo: 'Código INE',
+      valor: (provincia) => provincia.code,
+      clase: 'c-tabla__codigo',
+      clave: 'code',
+      ayuda: AYUDA_INE.provincia,
+    },
+    { titulo: 'Provincia', clave: 'name', plantilla: this.enlaceNombre() },
+    { titulo: 'Capital', valor: (provincia) => provincia.capitalName ?? '—', clave: 'capitalName' },
+    { titulo: 'Zona logística', valor: (provincia) => provincia.zoneName, clave: 'zoneName' },
+    {
+      titulo: 'Municipios',
+      valor: (provincia) => String(provincia.childCount),
+      clave: 'childCount',
+      alineacion: 'derecha',
+    },
+  ]);
+
+  protected readonly visibles = computed(() =>
+    ordenarFilas(
+      buscarFilas(
+        this.provincias(),
+        this.estado().valor().busqueda,
+        (provincia) => `${provincia.name} ${provincia.code} ${provincia.capitalName ?? ''}`,
+      ),
+      this.estado().valor(),
+      acceso,
+    ),
+  );
+
+  protected readonly orden = computed<OrdenTabla>(() => {
+    const estado = this.estado().valor();
+    return { clave: estado.orden, direccion: estado.direccion };
+  });
+
+  protected readonly acciones = computed(() => this.accionesFila());
+
+  protected readonly migas = computed<readonly MigaPan[]>(() => [
+    { etiqueta: 'Gestión territorial', ruta: RUTA_GESTION },
+    { etiqueta: this.comunidad()?.name ?? this.codigoComunidad() },
+  ]);
+
+  protected readonly titulo = computed(() => {
+    const comunidad = this.comunidad();
+    return comunidad ? `Provincias de ${comunidad.name}` : 'Provincias';
+  });
+
+  protected readonly recuento = computed(() => {
+    const total = this.provincias().length;
+    const visibles = this.visibles().length;
+    if (visibles !== total) {
+      return `${visibles} de ${total} provincias`;
+    }
+    return total === 1 ? '1 provincia' : `${total} provincias`;
+  });
+
+  /** Sin búsqueda, el vacío describe a la comunidad; con ella, lo que no coincide. */
+  protected readonly mensajeVacio = computed(() =>
+    this.estado().valor().busqueda.trim() === ''
+      ? 'Esta comunidad no tiene provincias.'
+      : 'No hay provincias que coincidan con la búsqueda.',
+  );
+
+  protected readonly porCodigo = (provincia: Provincia): string => provincia.code;
+
+  constructor() {
+    toObservable(this.codigoComunidad)
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => void this.cargar());
+  }
+
+  /** Lee la comunidad y sus provincias; el estado del listado no cambia. */
+  protected async cargar(): Promise<void> {
+    const codigo = this.codigoComunidad();
+    this.cargando.set(true);
+    try {
+      const [comunidad, provincias] = await Promise.all([
+        this.catalogo.comunidad(codigo),
+        this.catalogo.provincias(codigo),
+      ]);
+      // Si la ruta cambió mientras cargaba, el resultado ya no es de esta pantalla
+      if (codigo !== this.codigoComunidad()) {
+        return;
+      }
+      this.comunidad.set(comunidad);
+      this.provincias.set(provincias);
+      this.error.set('');
+    } catch (error) {
+      if (codigo === this.codigoComunidad()) {
+        this.error.set(mensajeErrorApi(error));
+      }
+    } finally {
+      if (codigo === this.codigoComunidad()) {
+        this.cargando.set(false);
+      }
+    }
+  }
+
+  protected alBuscar(evento: Event): void {
+    this.estado().actualizar({ busqueda: (evento.target as HTMLInputElement).value });
+  }
+
+  protected alOrdenar(orden: OrdenTabla): void {
+    this.estado().actualizar({ orden: orden.clave, direccion: orden.direccion });
+  }
+
+  protected noDisponible(accion: string): void {
+    explicarNoDisponible(this.dialogoNoDisponible, accion);
+  }
+
+  protected async nueva(): Promise<void> {
+    const comunidad = this.comunidad();
+    if (!comunidad) {
+      return;
+    }
+    // La provincia hereda la comunidad y nace sin capital
+    const provincia = await this.dialogoProvincia.open(
+      { titulo: 'Nueva provincia' },
+      { modo: 'alta', comunidad },
+    );
+    if (provincia) {
+      await this.hecho(`«${provincia.name}» se ha creado.`);
+    }
+  }
+
+  protected async editar(provincia: Provincia): Promise<void> {
+    const comunidad = this.comunidad();
+    if (!comunidad) {
+      return;
+    }
+    const guardada = await this.dialogoProvincia.open(
+      { titulo: 'Editar provincia' },
+      { modo: 'edicion', comunidad, provincia },
+    );
+    if (guardada) {
+      await this.hecho(`«${guardada.name}» se ha actualizado.`);
+    }
+  }
+
+  protected async eliminar(provincia: Provincia): Promise<void> {
+    if (!provincia.canDelete) {
+      this.notificaciones.advertencia(
+        `«${provincia.name}» no se puede eliminar: ${provincia.deleteBlockedReason}.`,
+      );
+      return;
+    }
+    const confirmado = await this.confirmacion.open(
+      { titulo: 'Eliminar provincia' },
+      {
+        mensaje: `¿Seguro que quieres eliminar «${provincia.name}»?`,
+        detalle: 'Esta acción no se puede deshacer.',
+        textoAceptar: 'Eliminar',
+      },
+    );
+    if (!confirmado) {
+      return;
+    }
+    try {
+      await this.catalogo.eliminarProvincia(provincia.code);
+      await this.hecho(`«${provincia.name}» se ha eliminado.`);
+    } catch (error) {
+      this.notificaciones.error(mensajeErrorApi(error));
+      await this.cargar();
+    }
+  }
+
+  /** Tras una operación correcta, el listado se actualiza conservando su estado. */
+  private async hecho(mensaje: string): Promise<void> {
+    this.notificaciones.exito(mensaje);
+    await this.cargar();
+  }
+}

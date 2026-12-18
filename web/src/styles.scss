@@ -4,7 +4,9 @@
 @use 'styles/s03_base/system-tokens';
 @use 'styles/s03_base/reset';
 @use 'styles/s04_components/dialogo';
+@use 'styles/s04_components/notificacion';
 @use 'styles/s05_layouts/contenidos';
+@use 'styles/s05_layouts/gestion';
 
 html {
   color-scheme: light;

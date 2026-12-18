@@ -19,10 +19,11 @@ Ventas puede consultar identidad y red logística; contabilidad puede consultar 
 
 La raíz Java es `back/src/main/java/es/transporteslevante/`. `modules/`
 agrupa los cuatro módulos de negocio; `infrastructure/config/` contiene la
-traducción de errores de base de datos (`DataAccessConfig`), mientras que
-`infrastructure/security/` y `shared/` son espacios técnicos reservados
-mediante `.gitkeep`. La seguridad usa los valores predeterminados de Spring
-Security (ADR-02 de [Decisiones del backend](ADR.md)).
+traducción de errores de base de datos (`DataAccessConfig`). En
+`infrastructure/security/` vive la configuración del perfil de desarrollo
+(`DevCatalogSecurityConfig`), la única excepción a la seguridad predeterminada
+de Spring Security (ADR-11 de [Decisiones del backend](ADR.md)); `shared/` sigue siendo un espacio
+técnico reservado mediante `.gitkeep`.
 
 ### Contratos públicos y detalles internos
 
@@ -48,17 +49,17 @@ distribución por responsabilidad, acordada en ADR-06, ADR-07, ADR-08 y ADR-09 d
 | `controller/` | Adaptación HTTP y llamadas a la interfaz `CatalogService`. |
 | `controller/dto/` | Lectura, conversión y validación de entradas HTTP. |
 | `controller/handler/` | Conversión de excepciones a respuestas de error HTTP. |
-| `domain/model/` | Territorios (`AutonomousCommunity`, `Province` y `Municipality`) y `LogisticZone`, que protegen sus invariantes. |
+| `domain/model/` | Territorios (`AutonomousCommunity`, `Province` y `Municipality`) y `LogisticZone`, que protegen sus invariantes, y `DeletionStatus`, que dice si un territorio se puede borrar y con qué motivo. |
 | `domain/model/ref/` | Referencias ligeras de identidad y nombre: `ProvinceRef` y `MunicipalityRef`. |
 | `domain/model/detail/` | Detalles por nivel: `CommunityDetail` y `ProvinceDetail`. |
-| `domain/model/value/` | Tipos de valor y validación: `IneCode` y `TerritorialName`. |
+| `domain/model/value/` | Tipos de valor y validación: `IneCode`, `TerritorialName` y `MunicipalityOrder`, la ordenación admitida del listado municipal. |
 | `domain/service/` | Interfaz `CatalogService` con las operaciones del catálogo. |
 | `domain/service/impl/` | Implementación `CatalogServiceImpl`, que coordina operaciones, referencias y transacciones. |
-| `domain/exception/` | Excepciones del catálogo y de validación territorial. |
+| `domain/exception/` | Excepciones del catálogo y de validación territorial, con el tipo de rechazo que corresponde: inválido, inexistente o conflicto. |
 | `domain/dto/` | Records de respuesta internos, uno por archivo. |
 | `persistence/repository/` | `CatalogRepository`: acceso al catálogo con JPA y escrituras volcadas dentro de la operación. |
 | `persistence/repository/entity/` | Entidades JPA del catálogo, separadas del dominio. |
-| `persistence/repository/view/` | Proyecciones de lectura que el repositorio construye por JPQL. |
+| `persistence/repository/view/` | Proyecciones de lectura: las de detalle, construidas por JPQL, y los listados con recuento y capacidad de baja; el de municipios, desde SQL nativo. |
 | `persistence/dao/` | Espacio reservado mediante `.gitkeep`, sin implementación ni uso. |
 | `usecase/` | Espacio reservado mediante `.gitkeep`, sin casos de uso implementados. |
 

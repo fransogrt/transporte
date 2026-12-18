@@ -3,7 +3,7 @@ openapi: 3.1.0
 info:
   title: Catálogo territorial de Transportes Levante
   version: 1.0.0
-  description: El backend conserva la seguridad predeterminada de Spring. Las operaciones de escritura requieren el token CSRF de una sesión. La autenticación y los permisos de trabajador se definirán en el módulo de identidad.
+  description: El backend conserva la seguridad predeterminada de Spring. Las operaciones de escritura requieren el token CSRF de una sesión. La autenticación y los permisos de trabajador se definirán en el módulo de identidad. Con el perfil de desarrollo `dev`, activado explícitamente y a la escucha solo en la máquina local, el catálogo territorial admite acceso anónimo; las escrituras siguen exigiendo el token CSRF, que la sesión publica en la cookie `XSRF-TOKEN` y el cliente devuelve en la cabecera `X-CSRF-TOKEN`.
 security:
 - basicAuth: []
 - sessionAuth: []
@@ -54,7 +54,7 @@ paths:
         content:
           application/json:
             schema:
-              "$ref": "#/components/schemas/Community"
+              "$ref": "#/components/schemas/CommunityCreate"
       parameters:
       - name: X-CSRF-TOKEN
         in: header
@@ -227,6 +227,11 @@ paths:
           "$ref": "#/components/responses/LoginRedirect"
     patch:
       summary: Editar provincia
+      description: >
+        Una capital asignada se sustituye por otro municipio de la propia provincia, pero no se
+        retira: `capitalCode` a `null` solo se admite mientras la provincia no tiene capital.
+        Retirar la capital solo es posible eliminando el último municipio de la provincia con
+        `allowLastCapital`.
       responses:
         '200':
           description: Registro actualizado
@@ -316,7 +321,11 @@ paths:
           "$ref": "#/components/responses/LoginRedirect"
   "/api/municipalities":
     get:
-      summary: Listar municipios por código ascendente
+      summary: Listar municipios de una página
+      description: >
+        Orden por código ascendente, o dinámico con `sort` y `order`: solo se admiten los
+        campos `code` y `name`; el código desempata siempre en sentido ascendente, de modo que
+        el orden es estable aunque se pagine.
       responses:
         '200':
           description: Listado
@@ -357,6 +366,24 @@ paths:
           minimum: 1
           maximum: 100
           default: 25
+      - name: sort
+        in: query
+        schema:
+          type: string
+          enum:
+          - code
+          - name
+          default: code
+        description: Campo de ordenación
+      - name: order
+        in: query
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+          default: asc
+        description: Sentido de la ordenación
     post:
       summary: Dar de alta municipio
       responses:
@@ -387,7 +414,7 @@ paths:
         content:
           application/json:
             schema:
-              "$ref": "#/components/schemas/Municipality"
+              "$ref": "#/components/schemas/MunicipalityCreate"
       parameters:
       - name: X-CSRF-TOKEN
         in: header
@@ -453,6 +480,12 @@ paths:
         description: Token CSRF de la sesión. También se puede enviar en el parámetro _csrf.
     delete:
       summary: Dar de baja municipio
+      description: >
+        La baja ordinaria se rechaza con 409 cuando el municipio es capital de su provincia o
+        centro de una zona logística. Con `allowLastCapital=true` la baja es excepcional: si el
+        municipio es la capital y el último de su provincia, y no es centro de zona, una única
+        transacción retira la capital y elimina el municipio; cualquier fallo deshace ambos
+        cambios. Si el municipio ya no cumple esas condiciones se aplican las reglas ordinarias.
       responses:
         '204':
           description: Registro eliminado
@@ -469,6 +502,14 @@ paths:
         '403':
           "$ref": "#/components/responses/Forbidden"
       parameters:
+      - name: allowLastCapital
+        in: query
+        schema:
+          type: boolean
+          default: false
+        description: >
+          Expresa la confirmación de eliminar la última capital de la provincia retirando la
+          capital en la misma transacción.
       - name: X-CSRF-TOKEN
         in: header
         schema:
@@ -513,7 +554,7 @@ components:
           schema:
             "$ref": "#/components/schemas/Problem"
     Conflict:
-      description: Código duplicado, registro referenciado o cambio concurrente
+      description: Código duplicado, registro referenciado, cambio concurrente o baja excepcional cuyas condiciones ya no se cumplen
       content:
         application/problem+json:
           schema:
@@ -531,7 +572,46 @@ components:
     MunicipalityCode:
       type: string
       pattern: "^[0-9]{5}$"
+    ChildCount:
+      type: integer
+      minimum: 0
+      description: >
+        Territorios del nivel inmediatamente inferior: provincias de una comunidad o municipios
+        de una provincia.
+    CanDelete:
+      type: boolean
+      description: La eliminación ordinaria del registro está permitida.
+    DeleteBlockedReason:
+      description: >
+        Motivo por el que la eliminación ordinaria no está permitida; es nulo cuando sí lo está.
+      anyOf:
+        - type: string
+          minLength: 1
+        - type: 'null'
     Community:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          "$ref": "#/components/schemas/TerritorialCode"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Debe contener al menos un carácter no blanco.
+        childCount:
+          "$ref": "#/components/schemas/ChildCount"
+        canDelete:
+          "$ref": "#/components/schemas/CanDelete"
+        deleteBlockedReason:
+          "$ref": "#/components/schemas/DeleteBlockedReason"
+      required:
+      - code
+      - name
+      - childCount
+      - canDelete
+      - deleteBlockedReason
+    CommunityCreate:
       type: object
       additionalProperties: false
       properties:
@@ -546,6 +626,35 @@ components:
       - code
       - name
     Municipality:
+      type: object
+      additionalProperties: false
+      properties:
+        code:
+          "$ref": "#/components/schemas/MunicipalityCode"
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: Debe contener al menos un carácter no blanco.
+        provinceCode:
+          "$ref": "#/components/schemas/TerritorialCode"
+        canDelete:
+          "$ref": "#/components/schemas/CanDelete"
+        deleteBlockedReason:
+          "$ref": "#/components/schemas/DeleteBlockedReason"
+        lastCapital:
+          type: boolean
+          description: >
+            El municipio es la capital de su provincia y su último municipio, sin otras
+            dependencias. Admite la eliminación excepcional con confirmación expresa.
+      required:
+      - code
+      - name
+      - provinceCode
+      - canDelete
+      - deleteBlockedReason
+      - lastCapital
+    MunicipalityCreate:
       type: object
       additionalProperties: false
       properties:
@@ -583,15 +692,37 @@ components:
           anyOf:
           - "$ref": "#/components/schemas/MunicipalityCode"
           - type: 'null'
+        capitalName:
+          description: Nombre de la capital; nulo mientras la provincia no tiene capital.
+          anyOf:
+          - type: string
+            minLength: 1
+            maxLength: 200
+          - type: 'null'
         zoneCenterCode:
           "$ref": "#/components/schemas/MunicipalityCode"
+        zoneName:
+          type: string
+          minLength: 1
+          maxLength: 200
+        childCount:
+          "$ref": "#/components/schemas/ChildCount"
+        canDelete:
+          "$ref": "#/components/schemas/CanDelete"
+        deleteBlockedReason:
+          "$ref": "#/components/schemas/DeleteBlockedReason"
       required:
       - code
       - name
       - communityCode
       - zoneId
       - capitalCode
+      - capitalName
       - zoneCenterCode
+      - zoneName
+      - childCount
+      - canDelete
+      - deleteBlockedReason
     LogisticZone:
       type: object
       additionalProperties: false
@@ -647,6 +778,9 @@ components:
           format: int64
           minimum: 1
         capitalCode:
+          description: >
+            Sustituye la capital por un municipio de la propia provincia. `null` solo se admite
+            mientras la provincia no tiene capital.
           anyOf:
           - "$ref": "#/components/schemas/MunicipalityCode"
           - type: 'null'

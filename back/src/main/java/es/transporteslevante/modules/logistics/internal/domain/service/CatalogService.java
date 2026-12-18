@@ -9,6 +9,7 @@ import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityR
 import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
 import es.transporteslevante.modules.logistics.internal.domain.model.detail.CommunityDetail;
 import es.transporteslevante.modules.logistics.internal.domain.model.detail.ProvinceDetail;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.MunicipalityOrder;
 
 /**
  * Operaciones del catálogo territorial que consume el controlador. No lleva
@@ -36,12 +37,17 @@ public interface CatalogService {
 
     ProvinceResponse createProvince(String code, String name, String communityCode, long zoneId);
 
+    /**
+     * Cambia los campos indicados. Una capital asignada solo se sustituye por
+     * otro municipio de la propia provincia: no se retira.
+     */
     ProvinceResponse updateProvince(String code, String name, String communityCode, Long zoneId,
                                     boolean updateCapital, String capitalCode);
 
     void deleteProvince(String code);
 
-    MunicipalityPage municipalities(String provinceCode, String search, int page, int size);
+    MunicipalityPage municipalities(String provinceCode, String search, int page, int size,
+                                    MunicipalityOrder order);
 
     /** Abre una provincia: la devuelve con todos sus municipios, sin paginar. */
     ProvinceDetail provinceDetail(String code);
@@ -55,7 +61,12 @@ public interface CatalogService {
 
     MunicipalityResponse renameMunicipality(String code, String name);
 
-    void deleteMunicipality(String code);
+    /**
+     * Elimina un municipio. Con {@code allowLastCapital} la baja es excepcional:
+     * también elimina la capital cuando es el último municipio de su provincia,
+     * retirando la capital en la misma transacción.
+     */
+    void deleteMunicipality(String code, boolean allowLastCapital);
 
     List<LogisticZoneResponse> zones();
 }

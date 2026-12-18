@@ -26,7 +26,13 @@ import es.transporteslevante.modules.logistics.internal.domain.model.ref.Provinc
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.CommunityCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.CommunityListingView;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.MunicipalityListingView;
 import es.transporteslevante.modules.logistics.internal.persistence.repository.view.MunicipalityView;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.view.ProvinceListingView;
 import es.transporteslevante.modules.logistics.internal.persistence.repository.view.ProvinceView;
 import es.transporteslevante.modules.logistics.internal.persistence.repository.view.ZoneView;
 
@@ -126,6 +132,42 @@ class CatalogPersistenceMappingTest {
 
         municipalityEntity.rename("Almería capital");
         assertEquals("Almería capital", municipalityEntity.toDomain().name());
+    }
+
+    @Test
+    void mapsListingsWithTheirDeletionStatus() {
+        assertEquals(new CommunityResponse("01", "Andalucía", 8, false, "tiene 8 provincias"),
+                new CommunityListingView("01", "Andalucía", 8).toResponse());
+        assertEquals(new CommunityResponse("97", "Sin provincias", 0, true, null),
+                new CommunityListingView("97", "Sin provincias", 0).toResponse());
+        assertEquals(new ProvinceResponse("04", "Almería", "01", 2L, null, "46250", null, "Levante", 0, true, null),
+                new ProvinceListingView("04", "Almería", "01", 2L, null, "46250", null, "Levante", 0).toResponse());
+        assertEquals(
+                new ProvinceResponse("04", "Almería", "01", 2L, "04013", "46250", "Almería", "Levante", 1, false,
+                        "tiene 1 municipio"),
+                new ProvinceListingView("04", "Almería", "01", 2L, "04013", "46250", "Almería", "Levante", 1).toResponse());
+        assertEquals(new MunicipalityResponse("14021", "Córdoba", "14", false,
+                "es la capital y el último municipio de su provincia", true),
+                new MunicipalityListingView("14021", "Córdoba", "14", 1, 1, null).toResponse());
+        assertEquals(new MunicipalityResponse("14021", "Córdoba", "14", true, null, false),
+                new MunicipalityListingView("14021", "Córdoba", "14", 45, 0, null).toResponse());
+        assertEquals(new MunicipalityResponse("14021", "Córdoba", "14", false,
+                "es la capital de su provincia y es el centro de la zona logística Andalucía", false),
+                new MunicipalityListingView("14021", "Córdoba", "14", 8, 1, "Andalucía").toResponse());
+    }
+
+    @Test
+    void theExceptionalDeletionRetiresTheCapitalOfTheProvinceEntity() {
+        Province province = new Province(new ProvinceCode("04"), "Almería",
+                new AutonomousCommunity(new CommunityCode("01"), "Andalucía"),
+                new LogisticZone(2, "Levante", new MunicipalityRef(new MunicipalityCode("46250"), "Valencia")),
+                new MunicipalityRef(new MunicipalityCode("04013"), "Almería"));
+        ProvinceEntity entity = ProvinceEntity.from(province, new AutonomousCommunityEntity(), new LogisticZoneEntity());
+        assertEquals("04013", field(entity, "capitalCode"));
+
+        entity.clearCapital();
+
+        assertNull(field(entity, "capitalCode"));
     }
 
     private static Object field(Object entity, String name) {

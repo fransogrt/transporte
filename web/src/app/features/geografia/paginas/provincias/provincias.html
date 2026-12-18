@@ -1,0 +1,72 @@
+<tl-panel-trabajador
+  activo="Gestión territorial"
+  [nombreUsuario]="nombreTrabajador"
+  (noDisponible)="noDisponible($event)"
+>
+  <main class="l-gestion">
+    <tl-migas-pan class="l-gestion__migas" [migas]="migas()" [etiqueta]="etiquetaMigas" />
+    <div class="l-gestion__contenido">
+      <section class="l-gestion__panel" aria-labelledby="provincias-titulo">
+        <div class="l-gestion__cuerpo">
+          <div class="l-gestion__cabecera">
+            <div>
+              <h2 class="l-gestion__titulo" id="provincias-titulo">{{ titulo() }}</h2>
+              <p class="l-gestion__recuento">{{ recuento() }}</p>
+            </div>
+            <button matButton="filled" type="button" (click)="nueva()">Nueva provincia</button>
+          </div>
+
+          <div class="l-gestion__filtros">
+            <mat-form-field
+              class="l-gestion__busqueda"
+              appearance="outline"
+              subscriptSizing="dynamic"
+            >
+              <mat-label>Buscar por nombre o código INE</mat-label>
+              <input
+                matInput
+                type="search"
+                [value]="estado().valor().busqueda"
+                (input)="alBuscar($event)"
+              />
+            </mat-form-field>
+          </div>
+
+          @if (error()) {
+            <p class="l-gestion__aviso" role="alert">
+              {{ error() }}
+              <button matButton type="button" (click)="cargar()">Reintentar</button>
+            </p>
+          }
+
+          <tl-tabla
+            [columnas]="columnas()"
+            [filas]="visibles()"
+            etiqueta="Provincias de la comunidad"
+            [mensajeVacio]="mensajeVacio()"
+            [rastrear]="porCodigo"
+            [plantillaAcciones]="acciones()"
+            [orden]="orden()"
+            (cambioOrden)="alOrdenar($event)"
+            [cargando]="cargando()"
+          />
+        </div>
+      </section>
+    </div>
+  </main>
+</tl-panel-trabajador>
+
+<ng-template #enlaceNombre let-provincia>
+  <a class="l-gestion__enlace" [routerLink]="[rutaGestion, codigoComunidad(), provincia.code]">
+    {{ provincia.name }}
+  </a>
+</ng-template>
+
+<ng-template #accionesFila let-provincia>
+  <div class="l-gestion__acciones">
+    <button matButton type="button" (click)="editar(provincia)">Editar</button>
+    <button matButton type="button" class="l-gestion__peligro" (click)="eliminar(provincia)">
+      Eliminar
+    </button>
+  </div>
+</ng-template>

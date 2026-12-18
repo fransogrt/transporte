@@ -13,6 +13,7 @@ import es.transporteslevante.modules.logistics.internal.domain.model.ref.Provinc
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.CommunityCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.ProvinceCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.MunicipalityOrder;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -134,6 +135,41 @@ class CatalogModelsTest {
 
         assertThrows(InvalidTerritory.class, () -> new CommunityDetail(paisVasco, List.of(almeria())));
         assertThrows(InvalidTerritory.class, () -> new ProvinceDetail(almeria(), List.of(alegría)));
+    }
+
+    @Test
+    void aTerritoryWithoutChildrenCanBeDeletedAndWithThemReportsTheirNumber() {
+        assertEquals(new DeletionStatus(true, null, false), DeletionStatus.withoutChildren(0, "provincia", "provincias"));
+        assertEquals(new DeletionStatus(false, "tiene 1 provincia", false),
+                DeletionStatus.withoutChildren(1, "provincia", "provincias"));
+        assertEquals(new DeletionStatus(false, "tiene 45 municipios", false),
+                DeletionStatus.withoutChildren(45, "municipio", "municipios"));
+    }
+
+    @Test
+    void aMunicipalityIsDeletedUnlessItIsACapitalOrAZoneCenter() {
+        assertEquals(new DeletionStatus(true, null, false), DeletionStatus.ofMunicipality(false, true, null));
+        assertEquals(new DeletionStatus(false, "es la capital de su provincia", false),
+                DeletionStatus.ofMunicipality(true, false, null));
+        assertEquals(new DeletionStatus(false, "es el centro de la zona logística Norte", false),
+                DeletionStatus.ofMunicipality(false, true, "Norte"));
+        assertEquals(new DeletionStatus(false, "es la capital y el último municipio de su provincia", true),
+                DeletionStatus.ofMunicipality(true, true, null));
+        // La última capital que además es centro de zona no admite la baja excepcional.
+        assertEquals(new DeletionStatus(false,
+                "es la capital y el último municipio de su provincia y es el centro de la zona logística Norte", false),
+                DeletionStatus.ofMunicipality(true, true, "Norte"));
+    }
+
+    @Test
+    void municipalityOrderAdmitsOnlyItsFieldsAndDirections() {
+        assertEquals(MunicipalityOrder.BY_CODE, MunicipalityOrder.of(null, null));
+        assertEquals(new MunicipalityOrder(MunicipalityOrder.Field.name, MunicipalityOrder.Direction.desc),
+                MunicipalityOrder.of("name", "desc"));
+        InvalidTerritory field = assertThrows(InvalidTerritory.class, () -> MunicipalityOrder.of("id; DROP TABLE municipalities", "asc"));
+        assertEquals("La ordenación admite los campos code y name.", field.getMessage());
+        InvalidTerritory direction = assertThrows(InvalidTerritory.class, () -> MunicipalityOrder.of("code", " sideways"));
+        assertEquals("El sentido de la ordenación es asc o desc.", direction.getMessage());
     }
 
     private static AutonomousCommunity andalucia() {

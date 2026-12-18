@@ -112,10 +112,13 @@ public class CatalogController {
     public MunicipalityPage municipalities(@RequestParam(required = false) String provinceCode,
                                            @RequestParam(required = false) String search,
                                            @RequestParam(defaultValue = "0") int page,
-                                           @RequestParam(defaultValue = "25") int size) {
+                                           @RequestParam(defaultValue = "25") int size,
+                                           @RequestParam(defaultValue = "code") String sort,
+                                           @RequestParam(defaultValue = "asc") String order) {
         CatalogRequest.checkSearch(search, page, size);
         String province = provinceCode == null ? null : CatalogRequest.territorialCode(provinceCode);
-        return catalog.municipalities(province, search == null ? null : search.strip(), page, size);
+        return catalog.municipalities(province, search == null ? null : search.strip(), page, size,
+                CatalogRequest.municipalityOrder(sort, order));
     }
 
     @GetMapping("/municipalities/{code}")
@@ -140,8 +143,9 @@ public class CatalogController {
 
     @DeleteMapping("/municipalities/{code}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteMunicipality(@PathVariable String code) {
-        catalog.deleteMunicipality(CatalogRequest.municipalityCode(code));
+    public void deleteMunicipality(@PathVariable String code,
+                                   @RequestParam(defaultValue = "false") boolean allowLastCapital) {
+        catalog.deleteMunicipality(CatalogRequest.municipalityCode(code), allowLastCapital);
     }
 
     @GetMapping("/logistic-zones")

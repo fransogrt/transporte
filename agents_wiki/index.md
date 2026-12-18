@@ -18,15 +18,15 @@ producto parte de la especificación unificada conservada en `fuentes/`.
 
 - [Decisiones del backend](backend/ADR.md) — Decisiones sobre módulos y carpetas internas, contrato HTTP, seguridad y catálogo territorial del backend.
 - [Arquitectura del backend](backend/arquitectura.md) — Estructura de carpetas del backend modular, responsabilidades de controller, domain y persistence, y límites entre módulos.
-- [Persistencia](backend/persistencia.md) — Acceso JPA del catálogo con entidades y proyecciones en subcarpetas de repository, detalles por nivel, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
+- [Persistencia](backend/persistencia.md) — Acceso JPA del catálogo con entidades y proyecciones en subcarpetas de repository, listados con capacidad de eliminación y ordenación, detalles por nivel, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
 - [API e integraciones](backend/api-e-integraciones.md) — Contratos HTTP, mensajería y reglas de idempotencia para sistemas externos.
-- [Seguridad](backend/seguridad.md) — Autenticación y autorización de clientes, trabajadores y aplicaciones integradas.
+- [Seguridad](backend/seguridad.md) — Autenticación y autorización de clientes, trabajadores y aplicaciones integradas, y el perfil de desarrollo local.
 
 ## Frontend
 
-- [Decisiones de frontend](frontend/ADR.md) — Decisiones vigentes sobre Angular, la estructura docente, los diálogos, la cabecera de portal, el panel de trabajador y las dos variantes de color.
+- [Decisiones de frontend](frontend/ADR.md) — Decisiones vigentes sobre Angular, la estructura docente, los diálogos, la cabecera de portal, el panel de trabajador, la gestión territorial y las dos variantes de color.
 - [Arquitectura del frontend](frontend/arquitectura.md) — Estructura obligatoria de carpetas, dependencias, rutas y estilos de la aplicación Angular.
-- [Diálogos](frontend/dialogos.md) — Ubicación, apertura, resultados y accesibilidad de los diálogos de Angular Material.
+- [Diálogos](frontend/dialogos.md) — Ubicación, apertura, resultados y accesibilidad de los diálogos de Angular Material, y los avisos temporales.
 - [Datos y estado del frontend](frontend/datos-y-estado.md) — Consumo de la API REST, estado de interfaz, almacenamiento local y uso de JavaScript moderno.
 - [Experiencia de usuario](frontend/experiencia.md) — Áreas de la aplicación y criterios de interacción, accesibilidad y diseño adaptable.
 - [Mapa de seguimiento](frontend/mapa-de-seguimiento.md) — Representación animada y accesible de una ruta de expedición autorizada por el backend.
