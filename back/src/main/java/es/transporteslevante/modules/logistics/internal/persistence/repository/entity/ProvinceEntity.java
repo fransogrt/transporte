@@ -73,4 +73,9 @@ public class ProvinceEntity {
         this.zone = zone;
         this.capitalCode = province.capital() == null ? null : province.capital().code().value();
     }
+
+    /** Retira la capital asignada; solo la baja excepcional de la última capital lo hace. */
+    public void clearCapital() {
+        this.capitalCode = null;
+    }
 }

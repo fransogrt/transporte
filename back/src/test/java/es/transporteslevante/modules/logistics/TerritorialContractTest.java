@@ -1,6 +1,8 @@
 package es.transporteslevante.modules.logistics;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -37,6 +39,27 @@ class TerritorialContractTest {
         assertValid(schema, JSON.readTree("1.0"));
         assertValid(schema, JSON.readTree("1e0"));
         assertThat(SCHEMAS.getSchema(schema).validate(JSON.readTree("1.5"))).isNotEmpty();
+    }
+
+    @Test
+    void documentsTheManagementContract() {
+        assertThat(names("/paths/~1api~1municipalities/get/parameters")).contains("sort", "order");
+        assertThat(names("/paths/~1api~1municipalities~1{code}/delete/parameters"))
+                .contains("allowLastCapital");
+        for (String schema : List.of("Community", "Province", "Municipality")) {
+            assertThat(names("/components/schemas/" + schema + "/required"))
+                    .contains("canDelete", "deleteBlockedReason");
+        }
+        assertThat(names("/components/schemas/Community/required")).contains("childCount");
+        assertThat(names("/components/schemas/Province/required"))
+                .contains("childCount", "capitalName", "zoneName");
+        assertThat(names("/components/schemas/Municipality/required")).contains("lastCapital");
+    }
+
+    private static List<String> names(String pointer) {
+        List<String> names = new ArrayList<>();
+        DOCUMENT.at(pointer).forEach(node -> names.add(node.isTextual() ? node.asText() : node.path("name").asText()));
+        return names;
     }
 
     static ResultMatcher matchesResponse() {

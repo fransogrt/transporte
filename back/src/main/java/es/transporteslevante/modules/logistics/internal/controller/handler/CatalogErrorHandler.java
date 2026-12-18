@@ -19,7 +19,8 @@ public class CatalogErrorHandler {
 
     @ExceptionHandler(CatalogException.class)
     public ProblemDetail catalogError(CatalogException error) {
-        HttpStatus status = error.isMissing() ? HttpStatus.NOT_FOUND : HttpStatus.BAD_REQUEST;
+        HttpStatus status = error.isMissing() ? HttpStatus.NOT_FOUND
+                : error.isConflict() ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
         return ProblemDetail.forStatusAndDetail(status, error.getMessage());
     }
 
