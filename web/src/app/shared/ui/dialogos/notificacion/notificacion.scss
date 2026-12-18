@@ -1,0 +1,55 @@
+// El aviso es una fila: icono, mensaje y cierre. Sus colores proceden de tokens
+// del sistema; el contenedor lo pinta la clase global `c-notificacion-panel`.
+.c-notificacion {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tl-sys-margin-3);
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--tl-sys-margin-4);
+  color: var(--tl-sys-color-gris-1);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.5;
+}
+
+.c-notificacion__icono {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin-top: 0.125rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.c-notificacion[data-tipo='exito'] .c-notificacion__icono {
+  color: var(--tl-sys-color-azul-1);
+}
+
+.c-notificacion[data-tipo='advertencia'] .c-notificacion__icono {
+  color: var(--tl-sys-color-ambar-1);
+}
+
+.c-notificacion[data-tipo='error'] .c-notificacion__icono {
+  color: var(--tl-sys-color-rojo-1);
+}
+
+.c-notificacion__mensaje {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.c-notificacion__tipo {
+  font-weight: var(--tl-sys-font-weight-bold);
+}
+
+.c-notificacion__cerrar {
+  flex: none;
+  margin: -0.25rem;
+  color: var(--tl-sys-color-gris-2);
+  --mat-icon-button-state-layer-color: var(--tl-sys-color-gris-2);
+}

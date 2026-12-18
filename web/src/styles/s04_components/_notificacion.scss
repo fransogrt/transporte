@@ -1,0 +1,22 @@
+// Contenedor de los avisos de NotificacionService. La clase la añade el
+// servicio al panel del snackbar de Material, que vive fuera del componente:
+// aquí se pintan la superficie, su sombra y la franja del tipo.
+.c-notificacion-panel {
+  --mat-snack-bar-container-color: var(--tl-sys-color-blanco-9);
+  --mat-snack-bar-container-shape: var(--tl-sys-border-radius-2);
+  --mat-snack-bar-supporting-text-color: var(--tl-sys-color-gris-1);
+
+  .mat-mdc-snackbar-surface {
+    border-inline-start: 4px solid var(--tl-sys-color-azul-1);
+    box-shadow: var(--tl-sys-box-shadow-5);
+  }
+
+  // La franja repite el color del icono: el tipo nunca depende solo de ella
+  &.c-notificacion-panel--advertencia .mat-mdc-snackbar-surface {
+    border-inline-start-color: var(--tl-sys-color-ambar-1);
+  }
+
+  &.c-notificacion-panel--error .mat-mdc-snackbar-surface {
+    border-inline-start-color: var(--tl-sys-color-rojo-1);
+  }
+}

@@ -1,0 +1,114 @@
+<tl-dialogo [titulo]="data.titulo">
+  <form class="dialogo-provincia__formulario" [formGroup]="formulario" (ngSubmit)="guardar()">
+    @if (errorCarga()) {
+      <p class="dialogo-provincia__error" role="alert">
+        {{ errorCarga() }}
+        <button matButton type="button" (click)="cargar()">Reintentar</button>
+      </p>
+    }
+    @if (errorServidor()) {
+      <p class="dialogo-provincia__error" role="alert">{{ errorServidor() }}</p>
+    }
+
+    @if (editando) {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Comunidad autónoma</mat-label>
+        <mat-select formControlName="comunidad">
+          @for (comunidad of comunidades(); track comunidad.code) {
+            <mat-option [value]="comunidad.code">{{ comunidad.name }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>Elige la comunidad de la provincia.</mat-error>
+      </mat-form-field>
+    } @else {
+      <p class="dialogo-provincia__herencia">
+        Comunidad: <strong>{{ data.comunidad.name }}</strong>
+      </p>
+    }
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Código INE</mat-label>
+      <input
+        matInput
+        formControlName="codigo"
+        inputmode="numeric"
+        autocomplete="off"
+        [readonly]="editando"
+      />
+      @if (formulario.controls.codigo.hasError('required')) {
+        <mat-error>Indica el código INE de la provincia.</mat-error>
+      } @else if (formulario.controls.codigo.hasError('pattern')) {
+        <mat-error>El código INE son dos dígitos; los ceros iniciales cuentan.</mat-error>
+      } @else if (formulario.controls.codigo.hasError('duplicado')) {
+        <mat-error>Ya hay una provincia con ese código INE.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Nombre</mat-label>
+      <input matInput formControlName="nombre" autocomplete="off" />
+      @if (formulario.controls.nombre.hasError('required')) {
+        <mat-error>Indica el nombre de la provincia.</mat-error>
+      } @else if (formulario.controls.nombre.hasError('maxlength')) {
+        <mat-error>El nombre admite como máximo 200 caracteres.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Zona logística</mat-label>
+      <mat-select formControlName="zona">
+        @for (zona of zonas(); track zona.id) {
+          <mat-option [value]="zona.id">{{ zona.name }}</mat-option>
+        }
+      </mat-select>
+      <mat-error>Elige la zona logística de la provincia.</mat-error>
+    </mat-form-field>
+
+    @if (editando) {
+      <mat-form-field subscriptSizing="dynamic">
+        <mat-label>Capital</mat-label>
+        <input
+          matInput
+          type="text"
+          formControlName="capital"
+          [matAutocomplete]="capitalPosible"
+          autocomplete="off"
+          [attr.aria-describedby]="idNota"
+          (input)="alBuscarCapital($event)"
+        />
+        <mat-autocomplete
+          #capitalPosible="matAutocomplete"
+          [displayWith]="nombreCapital"
+          (optionSelected)="alElegirCapital()"
+        >
+          @if (admiteSinCapital) {
+            <mat-option [value]="null">Sin capital</mat-option>
+          }
+          @for (municipio of capitalesFiltradas(); track municipio.code) {
+            <mat-option [value]="municipio.code"
+              >{{ municipio.name }} ({{ municipio.code }})</mat-option
+            >
+          }
+        </mat-autocomplete>
+        <mat-error>{{ errorCapital() }}</mat-error>
+      </mat-form-field>
+      <p class="dialogo-provincia__nota" [id]="idNota">
+        Busca entre los municipios de la provincia. Una capital asignada se sustituye por otra, pero
+        no se retira.
+      </p>
+    }
+
+    <div class="dialogo-provincia__acciones">
+      <button matButton="outlined" type="button" mat-dialog-close [disabled]="guardando()">
+        Cancelar
+      </button>
+      <button
+        matButton="filled"
+        type="submit"
+        [disabled]="guardando() || cargando() || !!errorCarga()"
+      >
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+</tl-dialogo>

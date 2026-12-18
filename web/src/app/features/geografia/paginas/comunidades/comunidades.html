@@ -1,0 +1,70 @@
+<tl-panel-trabajador
+  activo="Gestión territorial"
+  [nombreUsuario]="nombreTrabajador"
+  (noDisponible)="noDisponible($event)"
+>
+  <main class="l-gestion">
+    <tl-migas-pan class="l-gestion__migas" [migas]="migas" [etiqueta]="etiquetaMigas" />
+    <div class="l-gestion__contenido">
+      <section class="l-gestion__panel" aria-labelledby="comunidades-titulo">
+        <div class="l-gestion__cuerpo">
+          <div class="l-gestion__cabecera">
+            <div>
+              <h2 class="l-gestion__titulo" id="comunidades-titulo">Comunidades autónomas</h2>
+              <p class="l-gestion__recuento">{{ recuento() }}</p>
+            </div>
+            <button matButton="filled" type="button" (click)="nueva()">Nueva comunidad</button>
+          </div>
+
+          <div class="l-gestion__filtros">
+            <mat-form-field
+              class="l-gestion__busqueda"
+              appearance="outline"
+              subscriptSizing="dynamic"
+            >
+              <mat-label>Buscar por nombre o código INE</mat-label>
+              <input
+                matInput
+                type="search"
+                [value]="estado.valor().busqueda"
+                (input)="alBuscar($event)"
+              />
+            </mat-form-field>
+          </div>
+
+          @if (error()) {
+            <p class="l-gestion__aviso" role="alert">
+              {{ error() }}
+              <button matButton type="button" (click)="cargar()">Reintentar</button>
+            </p>
+          }
+
+          <tl-tabla
+            [columnas]="columnas()"
+            [filas]="visibles()"
+            etiqueta="Comunidades autónomas del catálogo"
+            [mensajeVacio]="mensajeVacio()"
+            [rastrear]="porCodigo"
+            [plantillaAcciones]="acciones()"
+            [orden]="orden()"
+            (cambioOrden)="alOrdenar($event)"
+            [cargando]="cargando()"
+          />
+        </div>
+      </section>
+    </div>
+  </main>
+</tl-panel-trabajador>
+
+<ng-template #enlaceNombre let-comunidad>
+  <a class="l-gestion__enlace" [routerLink]="[rutaGestion, comunidad.code]">{{ comunidad.name }}</a>
+</ng-template>
+
+<ng-template #accionesFila let-comunidad>
+  <div class="l-gestion__acciones">
+    <button matButton type="button" (click)="editar(comunidad)">Editar</button>
+    <button matButton type="button" class="l-gestion__peligro" (click)="eliminar(comunidad)">
+      Eliminar
+    </button>
+  </div>
+</ng-template>

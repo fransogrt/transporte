@@ -1,0 +1,23 @@
+<div class="c-notificacion" [attr.data-tipo]="data.tipo">
+  <svg class="c-notificacion__icono" viewBox="0 0 24 24" aria-hidden="true">
+    @for (trazo of icono; track $index) {
+      <path [attr.d]="trazo" />
+    }
+  </svg>
+  <p class="c-notificacion__mensaje">
+    <strong class="c-notificacion__tipo">{{ nombreTipo }}.</strong> {{ data.mensaje }}
+  </p>
+  <button
+    matIconButton
+    type="button"
+    class="c-notificacion__cerrar"
+    aria-label="Cerrar notificación"
+    (click)="cerrar()"
+  >
+    <svg class="c-notificacion__icono" viewBox="0 0 24 24" aria-hidden="true">
+      @for (trazo of iconoCerrar; track $index) {
+        <path [attr.d]="trazo" />
+      }
+    </svg>
+  </button>
+</div>

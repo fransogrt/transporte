@@ -1,0 +1,32 @@
+// La clase va en el propio formulario: el panel del diálogo lo crea MatDialog
+// fuera de esta plantilla, así que un ancestro con clase propia no existe en el DOM
+.dialogo-comunidad__formulario {
+  display: grid;
+  gap: var(--tl-sys-margin-4);
+}
+
+.dialogo-comunidad__formulario mat-form-field {
+  width: 100%;
+}
+
+// El fallo del servidor se lee antes de los campos que lo motivaron
+.dialogo-comunidad__error {
+  margin: 0;
+  padding: var(--tl-sys-margin-3) var(--tl-sys-margin-4);
+  border-left: 4px solid var(--tl-sys-color-rojo-1);
+  border-radius: 0 var(--tl-sys-border-radius-2) var(--tl-sys-border-radius-2) 0;
+  color: var(--tl-sys-color-gris-1);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.55;
+}
+
+.dialogo-comunidad__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tl-sys-margin-3);
+  margin-top: var(--tl-sys-margin-3);
+}
+
+.dialogo-comunidad__acciones button {
+  min-height: 3rem;
+}

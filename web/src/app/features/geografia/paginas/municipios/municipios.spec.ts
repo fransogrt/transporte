@@ -1,40 +1,146 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { MatDialogHarness } from '@angular/material/dialog/testing';
-import { MatButtonHarness } from '@angular/material/button/testing';
-import { MatSelectHarness } from '@angular/material/select/testing';
+import { TestBed } from '@angular/core/testing';
+import { HttpRequest, provideHttpClient } from '@angular/common/http';
+import {
+  HttpTestingController,
+  RequestMatch,
+  TestRequest,
+  provideHttpClientTesting,
+} from '@angular/common/http/testing';
+import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
-import { provideRouter, Router } from '@angular/router';
+import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatDialogHarness } from '@angular/material/dialog/testing';
+import { MatPaginatorHarness } from '@angular/material/paginator/testing';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { MatSelectHarness } from '@angular/material/select/testing';
+import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
+import { Component } from '@angular/core';
+import { provideRouter, Router, Routes } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
-import { routes } from '../../../../app.routes';
-import { MUNICIPIOS_EJEMPLO } from './datos-ejemplo';
+import {
+  Comunidad,
+  Municipio,
+  PaginaMunicipios,
+  Provincia,
+} from '../../../../api/catalog/catalog.model';
 
-/** Secciones de la barra lateral del panel que todavía no tienen pantalla. */
-const SECCIONES_SIN_PANTALLA = [
-  'Pedidos',
-  'Expediciones',
-  'Clientes',
-  'Trabajadores',
-  'Tarifas',
-  'Tramos',
-  'Facturas Recibidas',
-  'Cuentas',
-  'Mi usuario',
-] as const;
+@Component({ template: '<p>inicio</p>' })
+class InicioFalsa {}
 
-/** La fila del listado cuyo código INE es el dado: el nombre puede repetirse en otra columna. */
-function filaPorCodigo(pagina: Element, codigo: string): HTMLTableRowElement {
-  return [...pagina.querySelectorAll<HTMLTableRowElement>('tbody tr')].find(
-    (fila) => fila.querySelector('.c-tabla__codigo')?.textContent?.trim() === codigo,
-  )!;
+const TOTAL = 45;
+
+const ANDALUCIA: Comunidad = {
+  code: '01',
+  name: 'Andalucía',
+  childCount: 8,
+  canDelete: false,
+  deleteBlockedReason: 'tiene 8 provincias',
+};
+
+const CADIZ: Provincia = {
+  code: '11',
+  name: 'Cádiz',
+  communityCode: '01',
+  zoneId: 1,
+  capitalCode: '11012',
+  zoneCenterCode: '14021',
+  capitalName: 'Cádiz',
+  zoneName: 'Andalucía',
+  childCount: TOTAL,
+  canDelete: false,
+  deleteBlockedReason: `tiene ${TOTAL} municipios`,
+};
+
+const PRUEBA: Comunidad = {
+  code: '97',
+  name: 'Comunidad de prueba',
+  childCount: 1,
+  canDelete: false,
+  deleteBlockedReason: 'tiene 1 provincia',
+};
+
+const PROVINCIA_DE_PRUEBA: Provincia = {
+  code: '98',
+  name: 'Provincia de prueba',
+  communityCode: '97',
+  zoneId: 1,
+  capitalCode: '98001',
+  zoneCenterCode: '14021',
+  capitalName: 'Última capital',
+  zoneName: 'Andalucía',
+  childCount: 1,
+  canDelete: false,
+  deleteBlockedReason: 'tiene 1 municipio',
+};
+
+function municipio(n: number, cambios: Partial<Municipio> = {}): Municipio {
+  return {
+    code: `11${String(n).padStart(3, '0')}`,
+    name: `Municipio ${n}`,
+    provinceCode: '11',
+    canDelete: true,
+    deleteBlockedReason: null,
+    lastCapital: false,
+    ...cambios,
+  };
 }
 
-/** El botón del elemento cuyo texto visible coincide exactamente. */
-function botonDe(elemento: Element, texto: string): HTMLButtonElement {
-  return [...elemento.querySelectorAll('button')].find(
-    (boton) => boton.textContent?.trim() === texto,
-  )!;
+const CADIZ_CAPITAL = municipio(12, {
+  name: 'Cádiz',
+  canDelete: false,
+  deleteBlockedReason: 'es la capital de su provincia',
+});
+
+/** Los municipios n..m de la provincia, con su capital en su sitio. */
+function municipios(desde: number, hasta: number): Municipio[] {
+  const lista: Municipio[] = [];
+  for (let n = desde; n <= hasta; n++) {
+    lista.push(n === 12 ? CADIZ_CAPITAL : municipio(n));
+  }
+  return lista;
 }
+
+function pagina(items: Municipio[], page: number, size: number, total = TOTAL): PaginaMunicipios {
+  return { items, page, size, totalElements: total };
+}
+
+type Filtro = Record<string, string | null>;
+
+/** Peticiones de página de municipios cuyos parámetros son exactamente los dados. */
+function paginaPedida(filtro: Filtro): (req: HttpRequest<unknown>) => boolean {
+  return (req) =>
+    req.method === 'GET' &&
+    req.url === '/api/municipalities' &&
+    Object.entries(filtro).every(([nombre, valor]) =>
+      valor === null ? !req.params.has(nombre) : req.params.get(nombre) === valor,
+    );
+}
+
+/** La baja ordinaria: un DELETE sin la confirmación expresa de la última capital. */
+const bajaOrdinaria =
+  (codigo: string) =>
+  (req: HttpRequest<unknown>): boolean =>
+    req.method === 'DELETE' &&
+    req.url === `/api/municipalities/${codigo}` &&
+    !req.params.has('allowLastCapital');
+
+/** La baja excepcional: un DELETE con la confirmación expresa de la última capital. */
+const bajaExcepcional =
+  (codigo: string) =>
+  (req: HttpRequest<unknown>): boolean =>
+    req.method === 'DELETE' &&
+    req.url === `/api/municipalities/${codigo}` &&
+    req.params.get('allowLastCapital') === 'true';
+
+const PRIMERA_PAGINA: Filtro = {
+  provinceCode: '11',
+  page: '0',
+  size: '10',
+  sort: 'code',
+  order: 'asc',
+  search: null,
+};
 
 /** Deja pasar microtareas y macrotareas pendientes sin avanzar el reloj. */
 async function ciclos(veces = 2): Promise<void> {
@@ -43,396 +149,449 @@ async function ciclos(veces = 2): Promise<void> {
   }
 }
 
-/** Abre el diálogo de municipio, elige la provincia y guarda con los campos dados. */
-async function guardarMunicipio(
-  fixture: ComponentFixture<unknown>,
-  datos: { codigo: string; nombre: string; provincia: string },
-): Promise<void> {
-  const documentos = TestbedHarnessEnvironment.documentRootLoader(fixture);
-  const contenedor = document.querySelector('mat-dialog-container')!;
-  const codigo = contenedor.querySelector<HTMLInputElement>('input[formControlName="codigo"]')!;
-  codigo.value = datos.codigo;
-  codigo.dispatchEvent(new Event('input'));
-  const nombre = contenedor.querySelector<HTMLInputElement>('input[formControlName="nombre"]')!;
-  nombre.value = datos.nombre;
-  nombre.dispatchEvent(new Event('input'));
-
-  const dialogo = await documentos.getHarness(MatDialogHarness);
-  const provincia = await dialogo.getHarness(MatSelectHarness);
-  await provincia.open();
-  await provincia.clickOptions({ text: datos.provincia });
-
-  const guardar = await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }));
-  await guardar.click();
+function botonDe(elemento: Element, texto: string): HTMLButtonElement {
+  return [...elemento.querySelectorAll('button')].find(
+    (boton) => boton.textContent?.trim() === texto,
+  )!;
 }
 
-describe('Municipios del panel de trabajador', () => {
-  beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
-  });
+function filaPorCodigo(pagina: Element, codigo: string): HTMLTableRowElement {
+  return [...pagina.querySelectorAll<HTMLTableRowElement>('tbody tr')].find(
+    (fila) => fila.querySelector('.c-tabla__codigo')?.textContent?.trim() === codigo,
+  )!;
+}
 
-  it('muestra el panel del trabajador con su barra lateral y el listado de ejemplo', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
+function codigos(pagina: Element): (string | undefined)[] {
+  return [...pagina.querySelectorAll('tbody tr .c-tabla__codigo')].map((celda) =>
+    celda.textContent?.trim(),
+  );
+}
 
-    expect(pagina.querySelector('header.cabecera--portal')).toBeNull();
-    expect(pagina.querySelector('aside.panel-trabajador__lateral')).not.toBeNull();
-    expect(pagina.querySelector('h1')).toBeNull();
-    expect(pagina.querySelector('h2')?.textContent?.trim()).toBe('Municipios del catálogo');
+function escribirEnDialogo(campo: string, valor: string): void {
+  const entrada = document.querySelector<HTMLInputElement>(
+    `mat-dialog-container input[formControlName="${campo}"]`,
+  )!;
+  entrada.value = valor;
+  entrada.dispatchEvent(new Event('input'));
+}
 
-    const secciones = [
-      ...pagina.querySelectorAll('.panel-trabajador__nav a, .panel-trabajador__nav button'),
-    ].map((elemento) => elemento.textContent?.trim());
-    expect(secciones).toEqual([
-      'Pedidos',
-      'Expediciones',
-      'Clientes',
-      'Trabajadores',
-      'Tarifas',
-      'Tramos',
-      'Provincias',
-      'Facturas Recibidas',
-      'Cuentas',
-      'Mi usuario',
-    ]);
-    const activa = pagina.querySelector('.panel-trabajador__enlace--activo');
-    expect(activa?.textContent?.trim()).toBe('Provincias');
-    expect(activa?.getAttribute('aria-current')).toBe('page');
+// Las pantallas reales, sin la guarda de rutas: esta se prueba aparte y
+// bloquearía la navegación hasta responder a su consulta.
+const RUTAS: Routes = [
+  { path: '', component: InicioFalsa },
+  {
+    path: 'gestion-territorial',
+    loadComponent: () => import('../comunidades/comunidades').then((modulo) => modulo.Comunidades),
+  },
+  {
+    path: 'gestion-territorial/:codigoComunidad',
+    loadComponent: () => import('../provincias/provincias').then((modulo) => modulo.Provincias),
+  },
+  {
+    path: 'gestion-territorial/:codigoComunidad/:codigoProvincia',
+    loadComponent: () => import('./municipios').then((modulo) => modulo.Municipios),
+  },
+];
 
-    // Los rótulos agrupan las secciones sin alterar su orden ni su texto
-    expect(
-      [...pagina.querySelectorAll('.panel-trabajador__rotulo')].map((elemento) =>
-        elemento.textContent?.trim(),
-      ),
-    ).toEqual(['Operación', 'Catálogo', 'Administración', 'Mi cuenta']);
-    // Cada sección lleva un icono de trazo, oculto a los lectores de pantalla
-    const enlaces = [...pagina.querySelectorAll('.panel-trabajador__enlace')];
-    expect(enlaces).toHaveLength(secciones.length);
-    for (const seccion of enlaces) {
-      const trazo = seccion.querySelector(':scope > svg[aria-hidden="true"] path');
-      expect(trazo?.getAttribute('d')).toBeTruthy();
-    }
+describe('Municipios de una provincia', () => {
+  let harness: RouterTestingHarness;
+  let pagina_: Element;
+  let documentos: HarnessLoader;
+  let http: HttpTestingController;
 
-    expect(pagina.querySelector('.panel-trabajador__marca img')?.getAttribute('src')).toBe(
-      'identidad/isotipo-tl-blanco.png',
-    );
-    // El isotipo es decorativo: la marca la dice el nombre que lleva al lado
-    expect(pagina.querySelector('.panel-trabajador__marca img')?.getAttribute('alt')).toBe('');
-    expect(pagina.querySelector('.panel-trabajador__nombre')?.textContent?.trim()).toBe(
-      'Transportes Levante',
-    );
-    expect(pagina.querySelector('.panel-trabajador__area')?.textContent?.trim()).toBe(
-      'Panel del trabajador',
-    );
-    expect(pagina.querySelector('.panel-trabajador__usuario-nombre')?.textContent?.trim()).toBe(
-      'Carmen Sanchis Ferrer',
-    );
-    // El bloque de trabajador identifica con el nombre; no muestra el correo
-    const usuario = pagina.querySelector('.panel-trabajador__usuario')!;
-    expect(usuario.textContent).not.toContain('@');
-    // La salida es un botón de solo icono: su icono y su nombre accesible la identifican
-    const salir = pagina.querySelector<HTMLButtonElement>('.panel-trabajador__salir')!;
-    expect(salir.textContent?.trim()).toBe('');
-    expect(salir.querySelector(':scope > svg[aria-hidden="true"] path')).not.toBeNull();
-    expect(salir.getAttribute('aria-label')).toBe('Salir');
-
-    const filas = [...pagina.querySelectorAll('tbody tr')];
-    expect(filas.length).toBe(MUNICIPIOS_EJEMPLO.length);
-    const primera = filas[0]!;
-    expect(primera.querySelector('.c-tabla__codigo')?.textContent?.trim()).toBe('09001');
-    expect(primera.textContent).toContain('Abajas');
-    expect(pagina.textContent).toContain('Valencia/València');
-    expect(pagina.querySelector('.municipios__recuento')?.textContent?.trim()).toBe(
-      `${MUNICIPIOS_EJEMPLO.length} municipios`,
-    );
-  });
-
-  it('filtra por provincia, busca por nombre y muestra el listado vacío', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
-
-    const provincia = await documentos.getHarness(MatSelectHarness);
-    await provincia.open();
-    await provincia.clickOptions({ text: 'Valencia/València' });
-    await harness.fixture.whenStable();
-    expect(pagina.querySelectorAll('tbody tr').length).toBe(4);
-    expect(pagina.querySelector('.municipios__recuento')?.textContent?.trim()).toBe(
-      `4 de ${MUNICIPIOS_EJEMPLO.length} municipios`,
-    );
-
-    const busqueda = pagina.querySelector<HTMLInputElement>('input[type="search"]')!;
-    busqueda.value = 'gan';
-    busqueda.dispatchEvent(new Event('input'));
-    await harness.fixture.whenStable();
-    const filas = [...pagina.querySelectorAll('tbody tr')];
-    expect(filas.length).toBe(1);
-    expect(filas[0]?.querySelector('.c-tabla__codigo')?.textContent?.trim()).toBe('46131');
-
-    // La búsqueda ignora mayúsculas y tildes: «valencia» encuentra «València»
-    busqueda.value = 'valencia';
-    busqueda.dispatchEvent(new Event('input'));
-    await harness.fixture.whenStable();
-    expect(pagina.querySelectorAll('tbody tr').length).toBe(1);
-
-    busqueda.value = 'inexistente';
-    busqueda.dispatchEvent(new Event('input'));
-    await harness.fixture.whenStable();
-    expect(pagina.querySelectorAll('tbody tr').length).toBe(1);
-    expect(pagina.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe(
-      'No hay municipios que coincidan con el filtro.',
-    );
-  });
-
-  it('valida el diálogo de alta y crea un municipio en los datos de ejemplo', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
-
-    botonDe(pagina, 'Nuevo municipio').click();
-    await harness.fixture.whenStable();
-
-    // Los tres campos son hijos directos del formulario que los ordena en columna
-    const formulario = document.querySelector<HTMLFormElement>(
-      'mat-dialog-container form.dialogo-municipio__formulario',
-    )!;
-    expect([...formulario.children].map((hijo) => hijo.tagName)).toEqual([
-      'MAT-FORM-FIELD',
-      'MAT-FORM-FIELD',
-      'MAT-FORM-FIELD',
-      'DIV',
-    ]);
-
-    const guardar = await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }));
-    await guardar.click();
-    await harness.fixture.whenStable();
-    expect(
-      [...document.querySelectorAll('mat-error')].map((e) => e.textContent?.trim()),
-    ).toEqual([
-      'Indica el código INE del municipio.',
-      'Indica el nombre del municipio.',
-      'Elige la provincia del municipio.',
-    ]);
-
-    await guardarMunicipio(harness.fixture, {
-      codigo: '09001',
-      nombre: 'Pobla de Vallbona, la',
-      provincia: 'Valencia/València',
-    });
+  /** Responde a una petición ya pedida y deja que la pantalla se estabilice. */
+  async function responder(
+    match: string | RequestMatch | ((req: HttpRequest<unknown>) => boolean),
+    cuerpo: NonNullable<Parameters<TestRequest['flush']>[0]> | null,
+    estado = 200,
+  ): Promise<void> {
+    // Una petición tarda en pedirse mientras cierra un diálogo o se estabiliza la
+    // pantalla. expectOne ya la reclama: se responde esa misma.
+    let peticion: TestRequest | undefined;
     await expect
-      .poll(() => document.querySelector('mat-error')?.textContent?.trim())
-      .toBe('Ya hay un municipio con ese código INE en los datos de ejemplo.');
-
-    await guardarMunicipio(harness.fixture, {
-      codigo: '46999',
-      nombre: 'Pobla de Vallbona, la',
-      provincia: 'Valencia/València',
-    });
-
-    await expect
-      .poll(() => filaPorCodigo(pagina, '46999')?.textContent ?? '')
-      .toContain('Pobla de Vallbona, la');
-    await expect
-      .poll(() => document.querySelector('[role="status"]')?.textContent)
-      .toContain('nada se ha guardado en el servidor');
-  });
-
-  it('edita el nombre manteniendo el código de solo lectura y la provincia fija', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
-
-    botonDe(filaPorCodigo(pagina, '09001'), 'Editar').click();
+      .poll(() => {
+        try {
+          peticion = http.expectOne(match as RequestMatch);
+          return true;
+        } catch {
+          return false;
+        }
+      })
+      .toBe(true);
+    peticion!.flush(cuerpo, { status: estado, statusText: '' });
     await harness.fixture.whenStable();
-
-    const codigo = document.querySelector<HTMLInputElement>(
-      'mat-dialog-container input[formControlName="codigo"]',
-    )!;
-    expect(codigo.value).toBe('09001');
-    expect(codigo.readOnly).toBe(true);
-    const provincia = document.querySelector('mat-dialog-container mat-select');
-    expect(provincia?.getAttribute('aria-disabled')).toBe('true');
-
-    const nombre = document.querySelector<HTMLInputElement>(
-      'mat-dialog-container input[formControlName="nombre"]',
-    )!;
-    nombre.value = 'Abajas del ejemplo';
-    nombre.dispatchEvent(new Event('input'));
-    const guardar = await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }));
-    await guardar.click();
-
-    await expect
-      .poll(() => filaPorCodigo(pagina, '09001')?.textContent ?? '')
-      .toContain('Abajas del ejemplo');
-    await expect
-      .poll(() => document.querySelector('[role="status"]')?.textContent)
-      .toContain('nada se ha guardado en el servidor');
-  });
-
-  it('conserva todo sin cambios al cancelar el diálogo', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
-
-    botonDe(filaPorCodigo(pagina, '09001'), 'Editar').click();
-    await harness.fixture.whenStable();
-
-    const nombre = document.querySelector<HTMLInputElement>(
-      'mat-dialog-container input[formControlName="nombre"]',
-    )!;
-    nombre.value = 'Otro nombre';
-    nombre.dispatchEvent(new Event('input'));
-    const cancelar = await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }));
-    await cancelar.click();
-
-    await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
-    expect(pagina.querySelector('tbody')?.textContent).toContain('Abajas');
-    expect(pagina.querySelector('tbody')?.textContent).not.toContain('Otro nombre');
-    expect(pagina.querySelector('[role="status"]')).toBeNull();
-  });
-
-  it('no borra una capital ni un centro de zona y avisa del motivo', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
-
-    botonDe(filaPorCodigo(pagina, '09059'), 'Eliminar').click();
-    await harness.fixture.whenStable();
-    await expect
-      .poll(() => document.querySelector('[role="status"]')?.textContent)
-      .toContain('no se puede borrar: es la capital de su provincia');
-    expect(pagina.querySelector('tbody')?.textContent).toContain('Burgos');
-
-    botonDe(filaPorCodigo(pagina, '28079'), 'Eliminar').click();
-    await harness.fixture.whenStable();
-    await expect
-      .poll(() => document.querySelector('[role="status"]')?.textContent)
-      .toContain('es la capital de su provincia y el centro de su zona logística');
-    expect(pagina.querySelector('tbody')?.textContent).toContain('Madrid');
-  });
-
-  it('borra un municipio ordinario solo al confirmar', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
-
-    botonDe(filaPorCodigo(pagina, '09001'), 'Eliminar').click();
-    await harness.fixture.whenStable();
-    await expect
-      .poll(() => document.querySelector('mat-dialog-container')?.textContent)
-      .toContain('¿Seguro que quieres borrar «Abajas»?');
-
-    const cancelar = await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }));
-    await cancelar.click();
-    await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
-    expect(pagina.querySelector('tbody')?.textContent).toContain('Abajas');
-    expect(pagina.querySelector('[role="status"]')).toBeNull();
-
-    botonDe(filaPorCodigo(pagina, '09001'), 'Eliminar').click();
-    await harness.fixture.whenStable();
-    const borrar = await documentos.getHarness(MatButtonHarness.with({ text: 'Borrar' }));
-    await borrar.click();
-    await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
     await ciclos();
+  }
 
-    expect(pagina.querySelector('tbody')?.textContent).not.toContain('Abajas');
-    expect(pagina.querySelector('.municipios__recuento')?.textContent?.trim()).toBe(
-      `${MUNICIPIOS_EJEMPLO.length - 1} municipios`,
+  function responderPagina(filtro: Filtro, cuerpo: PaginaMunicipios): Promise<void> {
+    return responder(paginaPedida(filtro), cuerpo);
+  }
+
+  /** Responde a lo que pide la pantalla al abrirse: la provincia, su comunidad y la consulta vigente. */
+  async function servirPantalla(
+    comunidad: Comunidad,
+    provincia: Provincia,
+    filtro: Filtro,
+    primera: PaginaMunicipios,
+  ): Promise<void> {
+    // La pantalla lee primero la provincia y, con ella, su comunidad
+    await responder({ method: 'GET', url: `/api/provinces/${provincia.code}` }, provincia);
+    await responder({ method: 'GET', url: `/api/communities/${comunidad.code}` }, comunidad);
+    await responderPagina({ ...filtro, provinceCode: provincia.code }, primera);
+  }
+
+  async function abrir(
+    url = '/gestion-territorial/01/11',
+    comunidad: Comunidad = ANDALUCIA,
+    provincia: Provincia = CADIZ,
+    primera: PaginaMunicipios = pagina(municipios(1, 10), 0, 10),
+  ): Promise<void> {
+    harness = await RouterTestingHarness.create(url);
+    documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    await servirPantalla(comunidad, provincia, PRIMERA_PAGINA, primera);
+    pagina_ = harness.routeNativeElement!;
+  }
+
+  async function textoDelUltimoAviso(): Promise<string> {
+    const avisos = await documentos.getAllHarnesses(MatSnackBarHarness);
+    return (await avisos[avisos.length - 1]!.host()).text();
+  }
+
+  function buscar(valor: string): void {
+    const entrada = pagina_.querySelector<HTMLInputElement>('input[type="search"]')!;
+    entrada.value = valor;
+    entrada.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({
+      providers: [provideRouter(RUTAS), provideHttpClient(), provideHttpClientTesting()],
+    });
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  afterEach(() => {
+    TestBed.inject(MatSnackBar).dismiss();
+    http.verify();
+  });
+
+  it('pide al servidor la primera página de 10 ordenada por código y la presenta', async () => {
+    await abrir();
+
+    expect(pagina_.querySelector('h2')?.textContent?.trim()).toBe('Municipios de Cádiz');
+    expect(pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe(
+      '45 municipios',
     );
-    await expect
-      .poll(() => document.querySelector('[role="status"]')?.textContent)
-      .toContain('nada se ha borrado en el servidor');
-  });
+    expect([...pagina_.querySelectorAll('th')].map((th) => th.textContent?.trim())).toEqual([
+      'Código INE',
+      'Municipio',
+      'Acciones',
+    ]);
+    expect(codigos(pagina_)).toEqual(municipios(1, 10).map((municipio) => municipio.code));
+    // Los municipios no son enlaces: solo el texto
+    expect(pagina_.querySelector('tbody a')).toBeNull();
+    expect(pagina_.textContent).toContain('Municipio 1');
 
-  it('abre el diálogo de en construcción con cada sección sin pantalla', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    // Migas: los dos niveles anteriores enlazan y la provincia es la actual
+    const migas = pagina_.querySelector('tl-migas-pan nav')!;
+    expect([...migas.querySelectorAll('a')].map((enlace) => enlace.getAttribute('href'))).toEqual([
+      '/gestion-territorial',
+      '/gestion-territorial/01',
+    ]);
+    expect(migas.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Cádiz');
 
-    for (const seccion of SECCIONES_SIN_PANTALLA) {
-      const boton = botonDe(pagina, seccion);
-      boton.focus();
-      boton.click();
+    // Solo los municipios paginan en el servidor
+    const paginador = await documentos.getHarness(MatPaginatorHarness);
+    expect(await paginador.getRangeLabel()).toBe('1–10 de 45');
+    const tamanos = await (
+      await documentos.getChildLoader('mat-paginator')
+    ).getHarness(MatSelectHarness);
+    await tamanos.open();
+    expect(
+      await Promise.all((await tamanos.getOptions()).map((opcion) => opcion.getText())),
+    ).toEqual(['5', '10', '25', '50', '100']);
 
-      const dialogo = await documentos.getHarness(MatDialogHarness);
-      // El título es el nombre accesible del diálogo, se ve y nombra la sección
-      expect(await dialogo.getAriaLabel()).toBe(`«${seccion}» está en construcción`);
-      expect(await dialogo.getText()).toContain(`«${seccion}» está en construcción`);
-      expect(await dialogo.getText()).toContain(
-        'Esta sección todavía no está disponible en el panel del trabajador.',
-      );
-      // Abierto el diálogo, no queda ningún aviso en línea en el documento
-      expect(document.querySelector('[role="status"]')).toBeNull();
-      // El diálogo toma el foco y, al cerrarse, lo devuelve a la sección pulsada
-      const contenedor = document.querySelector('mat-dialog-container');
-      await expect.poll(() => document.activeElement).toBe(contenedor);
-
-      await dialogo.close();
-      await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
-      await expect.poll(() => document.activeElement).toBe(boton);
-    }
-
-    // Cerrado, tampoco queda aviso en línea y la pantalla no cambia
-    expect(document.querySelector('[role="status"]')).toBeNull();
-    expect(TestBed.inject(Router).url).toBe('/geografia/municipios');
-  });
-
-  it('cierra el diálogo de en construcción con su botón, la cruz, Escape y un clic fuera', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
-    const abrir = async () => {
-      botonDe(pagina, 'Pedidos').click();
-      await documentos.getHarness(MatDialogHarness);
-      expect(document.querySelector('[role="status"]')).toBeNull();
-    };
-    const cerrado = () => expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
-
-    await abrir();
-    const entender = await documentos.getHarness(MatButtonHarness.with({ text: 'Entendido' }));
-    await entender.click();
-    await cerrado();
-
-    await abrir();
-    // La cruz del marco común cierra el diálogo igual que su botón
-    const cruz = document.querySelector<HTMLButtonElement>(
-      'mat-dialog-container button[aria-label="Cerrar"]',
-    )!;
-    cruz.click();
-    await cerrado();
-
-    await abrir();
-    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27 }));
-    await cerrado();
-
-    await abrir();
-    document.querySelector<HTMLElement>('.cdk-overlay-backdrop')!.click();
-    await cerrado();
-
-    expect(TestBed.inject(Router).url).toBe('/geografia/municipios');
-    expect(document.querySelector('[role="status"]')).toBeNull();
-  });
-
-  it('explica en el mismo diálogo que «Salir» no tiene sesión que cerrar', async () => {
-    const harness = await RouterTestingHarness.create('/geografia/municipios');
-    const pagina = harness.routeNativeElement!;
-    const documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
-
-    const salir = pagina.querySelector<HTMLButtonElement>('.panel-trabajador__salir')!;
-    salir.focus();
-    salir.click();
-
-    const dialogo = await documentos.getHarness(MatDialogHarness);
-    expect(await dialogo.getAriaLabel()).toBe('Salir no está disponible');
-    expect(await dialogo.getText()).toContain(
-      'No hay ninguna sesión iniciada; todavía no es posible cerrar sesión.',
+    // La ayuda explica el código INE municipal
+    pagina_.querySelector<HTMLButtonElement>('th button.c-tabla__ayuda')!.click();
+    await harness.fixture.whenStable();
+    expect(pagina_.querySelector('.c-tabla__explicacion')?.textContent).toContain(
+      'Código de cinco dígitos formado por los dos de la provincia y tres propios del municipio.',
     );
-    // Abierto el diálogo, no queda ningún aviso en línea en el documento
-    expect(document.querySelector('[role="status"]')).toBeNull();
-    await dialogo.close();
+  });
+
+  it('pide otra página y otro tamaño de página al servidor', async () => {
+    await abrir();
+    const paginador = await documentos.getHarness(MatPaginatorHarness);
+
+    const siguiente = paginador.goToNextPage();
+    await responderPagina({ ...PRIMERA_PAGINA, page: '1' }, pagina(municipios(11, 20), 1, 10));
+    await siguiente;
+    await harness.fixture.whenStable();
+    expect(codigos(pagina_).slice(0, 2)).toEqual(['11011', '11012']);
+    expect(await paginador.getRangeLabel()).toBe('11–20 de 45');
+
+    // Un tamaño nuevo reinicia la página
+    const tamanio = paginador.setPageSize(25);
+    await responderPagina({ ...PRIMERA_PAGINA, size: '25' }, pagina(municipios(1, 25), 0, 25));
+    await tamanio;
+    await harness.fixture.whenStable();
+    expect(codigos(pagina_).length).toBe(25);
+  });
+
+  it('ordena por nombre en el servidor, en ambos sentidos, reiniciando la página', async () => {
+    await abrir();
+    const paginador = await documentos.getHarness(MatPaginatorHarness);
+    const siguiente = paginador.goToNextPage();
+    await responderPagina({ ...PRIMERA_PAGINA, page: '1' }, pagina(municipios(11, 20), 1, 10));
+    await siguiente;
+
+    // Ordenar vuelve a la primera página y marca el encabezado
+    botonDe(pagina_.querySelector('thead')!, 'Municipio').click();
+    await responderPagina({ ...PRIMERA_PAGINA, sort: 'name' }, pagina(municipios(1, 10), 0, 10));
+    expect(pagina_.querySelectorAll('th')[1]!.getAttribute('aria-sort')).toBe('ascending');
+
+    botonDe(pagina_.querySelector('thead')!, 'Municipio').click();
+    await responderPagina(
+      { ...PRIMERA_PAGINA, sort: 'name', order: 'desc' },
+      pagina(municipios(36, 45), 0, 10),
+    );
+    expect(pagina_.querySelectorAll('th')[1]!.getAttribute('aria-sort')).toBe('descending');
+    expect(pagina_.querySelectorAll('th')[0]!.getAttribute('aria-sort')).toBe('none');
+  });
+
+  it('busca en el servidor tras una espera, reinicia la página y descarta respuestas anteriores', async () => {
+    await abrir();
+    const paginador = await documentos.getHarness(MatPaginatorHarness);
+    const siguiente = paginador.goToNextPage();
+    await responderPagina({ ...PRIMERA_PAGINA, page: '1' }, pagina(municipios(11, 20), 1, 10));
+    await siguiente;
+
+    // Mientras se escribe no consulta: espera 300 ms desde la última tecla
+    buscar('a');
+    await ciclos(3);
+    expect(http.match(paginaPedida({ search: 'a' })).length).toBe(0);
+    await new Promise((resolver) => setTimeout(resolver, 380));
+    await responderPagina({ ...PRIMERA_PAGINA, search: 'a' }, pagina(municipios(1, 10), 0, 10));
+    // La búsqueda reinicia la página aunque se estuviera en la segunda
+    expect(await paginador.getRangeLabel()).toBe('1–10 de 45');
+
+    // Dos consultas en vuelo: la ordenación y una búsqueda posterior. Si la
+    // búsqueda tarda más, su respuesta se descarta y no pisa la ordenada.
+    buscar('al');
+    await new Promise((resolver) => setTimeout(resolver, 380));
+    const consultaAnterior = http.expectOne(paginaPedida({ search: 'al', sort: 'code' }));
+    botonDe(pagina_.querySelector('thead')!, 'Municipio').click();
+    await responderPagina(
+      { ...PRIMERA_PAGINA, search: 'al', sort: 'name' },
+      pagina(municipios(21, 30), 0, 10),
+    );
+    // Llega tarde la de la consulta anterior: no cambia lo que se ve
+    consultaAnterior.flush(pagina(municipios(1, 10), 0, 10));
+    await harness.fixture.whenStable();
+    await ciclos();
+    expect(codigos(pagina_).slice(0, 2)).toEqual(['11021', '11022']);
+    expect(pagina_.querySelector('.c-tabla__carga')).toBeNull();
+  });
+
+  it('conserva la búsqueda, la página, el tamaño y la ordenación al salir y volver', async () => {
+    await abrir();
+    const paginador = await documentos.getHarness(MatPaginatorHarness);
+    buscar('al');
+    await new Promise((resolver) => setTimeout(resolver, 380));
+    await responderPagina({ ...PRIMERA_PAGINA, search: 'al' }, pagina(municipios(1, 10), 0, 10));
+    botonDe(pagina_.querySelector('thead')!, 'Municipio').click();
+    await responderPagina(
+      { ...PRIMERA_PAGINA, search: 'al', sort: 'name' },
+      pagina(municipios(1, 10), 0, 10),
+    );
+    const siguiente = paginador.goToNextPage();
+    await responderPagina(
+      { ...PRIMERA_PAGINA, search: 'al', sort: 'name', page: '1' },
+      pagina(municipios(11, 20), 1, 10),
+    );
+    await siguiente;
+
+    // Recargar equivale a salir y volver: todo se pide como se dejó
+    await harness.navigateByUrl('/');
+    await harness.navigateByUrl('/gestion-territorial/01/11');
+    await servirPantalla(
+      ANDALUCIA,
+      CADIZ,
+      { ...PRIMERA_PAGINA, search: 'al', sort: 'name', page: '1' },
+      pagina(municipios(11, 20), 1, 10),
+    );
+    pagina_ = harness.routeNativeElement!;
+
+    expect(pagina_.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('al');
+    expect(pagina_.querySelectorAll('th')[1]!.getAttribute('aria-sort')).toBe('ascending');
+    expect(codigos(pagina_).slice(0, 2)).toEqual(['11011', '11012']);
+    expect(JSON.parse(sessionStorage.getItem('gestion-territorial:municipios:11')!)).toEqual({
+      busqueda: 'al',
+      pagina: 2,
+      tamanoPagina: 10,
+      orden: 'name',
+      direccion: 'asc',
+    });
+  });
+
+  it('no elimina un municipio que es capital y explica el motivo', async () => {
+    // La capital va en la primera página para poder actuar sobre su fila
+    await abrir(
+      '/gestion-territorial/01/11',
+      ANDALUCIA,
+      CADIZ,
+      pagina([municipio(1), CADIZ_CAPITAL, ...municipios(2, 10)], 0, 10),
+    );
+    botonDe(filaPorCodigo(pagina_, '11012'), 'Eliminar').click();
+    await harness.fixture.whenStable();
+
+    expect(await documentos.hasHarness(MatDialogHarness)).toBe(false);
+    expect(await textoDelUltimoAviso()).toContain(
+      '«Cádiz» no se puede eliminar: es la capital de su provincia.',
+    );
+    http.expectNone({ method: 'DELETE', url: '/api/municipalities/11012' });
+  });
+
+  it('elimina un municipio ordinario solo al confirmar y vuelve a leer la página', async () => {
+    await abrir();
+    botonDe(filaPorCodigo(pagina_, '11001'), 'Eliminar').click();
+    await harness.fixture.whenStable();
+    const confirmacion = await documentos.getHarness(MatDialogHarness);
+    expect(await confirmacion.getAriaLabel()).toBe('Eliminar municipio');
+    expect(await confirmacion.getText()).toContain('¿Seguro que quieres eliminar «Municipio 1»?');
+    await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
     await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
-    await expect.poll(() => document.activeElement).toBe(salir);
+    http.expectNone({ method: 'DELETE', url: '/api/municipalities/11001' });
 
-    expect(TestBed.inject(Router).url).toBe('/geografia/municipios');
-    expect(document.querySelector('[role="status"]')).toBeNull();
+    botonDe(filaPorCodigo(pagina_, '11001'), 'Eliminar').click();
+    await harness.fixture.whenStable();
+    // La baja ordinaria no expresa la confirmación de la última capital
+    await (
+      await (
+        await documentos.getHarness(MatDialogHarness)
+      ).getHarness(MatButtonHarness.with({ text: 'Eliminar' }))
+    ).click();
+    await responder(bajaOrdinaria('11001'), null, 204);
+    await responderPagina(PRIMERA_PAGINA, pagina(municipios(2, 11), 0, 10, TOTAL - 1));
+    expect(codigos(pagina_)).not.toContain('11001');
+    expect(await textoDelUltimoAviso()).toContain('«Municipio 1» se ha eliminado.');
+  });
+
+  it('elimina la última capital solo con la confirmación expresa', async () => {
+    const unica = {
+      ...municipio(1),
+      code: '98001',
+      name: 'Última capital',
+      provinceCode: '98',
+      canDelete: false,
+      deleteBlockedReason: 'es la capital y el último municipio de su provincia',
+      lastCapital: true,
+    };
+    await abrir(
+      '/gestion-territorial/97/98',
+      PRUEBA,
+      PROVINCIA_DE_PRUEBA,
+      pagina([unica], 0, 10, 1),
+    );
+    botonDe(filaPorCodigo(pagina_, '98001'), 'Eliminar').click();
+    await harness.fixture.whenStable();
+
+    const confirmacion = await documentos.getHarness(MatDialogHarness);
+    expect(await confirmacion.getAriaLabel()).toBe('Eliminar la última capital');
+    expect(await confirmacion.getText()).toContain(
+      '«Última capital» es la capital y el último municipio de «Provincia de prueba»',
+    );
+    await (
+      await (
+        await documentos.getHarness(MatDialogHarness)
+      ).getHarness(MatButtonHarness.with({ text: 'Eliminar' }))
+    ).click();
+    await responder(bajaExcepcional('98001'), null, 204);
+    await responderPagina(
+      { provinceCode: '98', page: '0', size: '10', sort: 'code', order: 'asc', search: null },
+      pagina([], 0, 10, 0),
+    );
+    expect(pagina_.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe(
+      'Esta provincia no tiene municipios.',
+    );
+    expect(await textoDelUltimoAviso()).toContain('«Última capital» se ha eliminado.');
+  });
+
+  it('si desaparece la última fila de una página, recupera la anterior disponible', async () => {
+    await abrir(
+      '/gestion-territorial/01/11',
+      ANDALUCIA,
+      CADIZ,
+      pagina(municipios(1, 10), 0, 10, 11),
+    );
+    const paginador = await documentos.getHarness(MatPaginatorHarness);
+    const siguiente = paginador.goToNextPage();
+    await responderPagina({ ...PRIMERA_PAGINA, page: '1' }, pagina([municipio(11)], 1, 10, 11));
+    await siguiente;
+
+    botonDe(filaPorCodigo(pagina_, '11011'), 'Eliminar').click();
+    await harness.fixture.whenStable();
+    await (
+      await (
+        await documentos.getHarness(MatDialogHarness)
+      ).getHarness(MatButtonHarness.with({ text: 'Eliminar' }))
+    ).click();
+    await responder(bajaOrdinaria('11011'), null, 204);
+    // La página 2 se ha quedado vacía: se vuelve a pedir la anterior
+    await responderPagina({ ...PRIMERA_PAGINA, page: '0' }, pagina(municipios(1, 10), 0, 10, 10));
+    expect(codigos(pagina_).slice(0, 2)).toEqual(['11001', '11002']);
+  });
+
+  it('crea un municipio desde el diálogo, con el prefijo de la provincia, y lo refleja', async () => {
+    await abrir();
+    botonDe(pagina_, 'Nuevo municipio').click();
+    await harness.fixture.whenStable();
+    expect(await (await documentos.getHarness(MatDialogHarness)).getText()).toContain(
+      'Provincia: Cádiz · Andalucía',
+    );
+    escribirEnDialogo('codigo', '099');
+    escribirEnDialogo('nombre', 'Nuevo');
+    await (await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }))).click();
+    http
+      .expectOne({ method: 'POST', url: '/api/municipalities' })
+      .flush({ ...municipio(99), name: 'Nuevo' }, { status: 201, statusText: '' });
+    await responderPagina(PRIMERA_PAGINA, pagina(municipios(1, 10), 0, 10, TOTAL + 1));
+    expect(await textoDelUltimoAviso()).toContain('«Nuevo» se ha creado.');
+  });
+
+  it('edita el nombre de un municipio desde el diálogo', async () => {
+    await abrir();
+    botonDe(filaPorCodigo(pagina_, '11001'), 'Editar').click();
+    await harness.fixture.whenStable();
+    escribirEnDialogo('nombre', 'Renombrado');
+    await (await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }))).click();
+    http
+      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001' })
+      .flush({ ...municipio(1), name: 'Renombrado' }, { status: 200, statusText: '' });
+    await responderPagina(
+      PRIMERA_PAGINA,
+      pagina([{ ...municipio(1), name: 'Renombrado' }, ...municipios(2, 10)], 0, 10),
+    );
+    expect(filaPorCodigo(pagina_, '11001').textContent).toContain('Renombrado');
+    expect(await textoDelUltimoAviso()).toContain('«Renombrado» se ha actualizado.');
+  });
+
+  it('avisa cuando la página no se puede cargar y permite reintentar', async () => {
+    harness = await RouterTestingHarness.create('/gestion-territorial/01/11');
+    documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    await responder({ method: 'GET', url: '/api/provinces/11' }, CADIZ);
+    await responder({ method: 'GET', url: '/api/communities/01' }, ANDALUCIA);
+    await responder(paginaPedida(PRIMERA_PAGINA), null, 500);
+    pagina_ = harness.routeNativeElement!;
+
+    const aviso = pagina_.querySelector('[role="alert"]')!;
+    expect(aviso.textContent).toContain(
+      'No se ha podido completar la consulta. Inténtalo de nuevo.',
+    );
+    botonDe(aviso, 'Reintentar').click();
+    await responderPagina(PRIMERA_PAGINA, pagina(municipios(1, 10), 0, 10));
+    expect(pagina_.querySelector('[role="alert"]')).toBeNull();
+    expect(codigos(pagina_).slice(0, 2)).toEqual(['11001', '11002']);
   });
 });

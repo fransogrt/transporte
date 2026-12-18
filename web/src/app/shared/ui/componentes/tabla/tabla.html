@@ -1,9 +1,68 @@
-<div class="c-tabla" tabindex="0" role="region" [attr.aria-label]="etiqueta()">
+<div
+  class="c-tabla"
+  tabindex="0"
+  role="region"
+  [attr.aria-label]="etiqueta()"
+  [attr.aria-busy]="cargando()"
+>
+  @if (cargando()) {
+    <div class="c-tabla__carga" aria-hidden="true"></div>
+  }
+  <!-- La explicación va sobre la tabla, pegada al encabezado que la abre: bajo un -->
+  <!-- listado largo quedaría fuera de la vista -->
+  @if (ayudaVisible(); as texto) {
+    <p class="c-tabla__explicacion" [id]="idAyuda"><strong>Ayuda.</strong> {{ texto }}</p>
+  }
   <table>
     <thead>
       <tr>
         @for (columna of columnas(); track $index) {
-          <th scope="col">{{ columna.titulo }}</th>
+          <th
+            scope="col"
+            [class.c-tabla__cabecera--derecha]="columna.alineacion === 'derecha'"
+            [attr.aria-sort]="ordenAria(columna)"
+          >
+            @if (columna.clave) {
+              <button
+                type="button"
+                class="c-tabla__orden"
+                [class.c-tabla__orden--activo]="orden()?.clave === columna.clave"
+                (click)="alOrdenar(columna)"
+              >
+                {{ columna.titulo }}
+                @if (orden()?.clave === columna.clave) {
+                  <svg
+                    class="c-tabla__icono"
+                    viewBox="0 0 24 24"
+                    aria-hidden="true"
+                    [class.c-tabla__icono--asc]="orden()?.direccion === 'asc'"
+                  >
+                    <path d="M12 5v14" />
+                    <path d="M19 12l-7 7-7-7" />
+                  </svg>
+                }
+              </button>
+            } @else {
+              {{ columna.titulo }}
+            }
+            @if (columna.ayuda) {
+              <button
+                type="button"
+                class="c-tabla__ayuda"
+                [attr.aria-label]="'Ayuda sobre ' + columna.titulo"
+                [attr.aria-expanded]="ayudaAbierta() === $index"
+                [attr.aria-controls]="idAyuda"
+                (click)="alternarAyuda($index)"
+              >
+                <!-- Lucide «circle-help»: el icono es decorativo, el botón lleva el nombre -->
+                <svg class="c-tabla__icono" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 22a10 10 0 1 0 0-20a10 10 0 1 0 0 20" />
+                  <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 2-3 4" />
+                  <path d="M12 17h.01" />
+                </svg>
+              </button>
+            }
+          </th>
         }
         @if (plantillaAcciones()) {
           <th scope="col" class="c-tabla__cabecera-acciones">{{ etiquetaAcciones() }}</th>
@@ -11,7 +70,11 @@
       </tr>
     </thead>
     <tbody>
-      @if (filas().length === 0) {
+      @if (cargando() && filas().length === 0) {
+        <tr>
+          <td class="c-tabla__vacio" role="status" [attr.colspan]="columnasTotales()">Cargando…</td>
+        </tr>
+      } @else if (filas().length === 0) {
         <tr>
           <td class="c-tabla__vacio" [attr.colspan]="columnasTotales()">{{ mensajeVacio() }}</td>
         </tr>
@@ -19,7 +82,10 @@
       @for (fila of filas(); track rastrear()(fila)) {
         <tr>
           @for (columna of columnas(); track $index) {
-            <td [class]="'c-tabla__celda ' + (columna.clase ?? '')">
+            <td
+              [class]="'c-tabla__celda ' + (columna.clase ?? '')"
+              [class.c-tabla__celda--derecha]="columna.alineacion === 'derecha'"
+            >
               @if (columna.plantilla) {
                 <ng-container
                   [ngTemplateOutlet]="columna.plantilla"
@@ -42,4 +108,13 @@
       }
     </tbody>
   </table>
+  @if (pagina() !== null) {
+    <mat-paginator
+      [length]="total()"
+      [pageIndex]="pagina()! - 1"
+      [pageSize]="tamanoPagina()"
+      [pageSizeOptions]="tamanosPagina()"
+      (page)="alPaginar($event)"
+    />
+  }
 </div>

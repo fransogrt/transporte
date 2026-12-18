@@ -1,42 +1,34 @@
-import { Component, inject } from '@angular/core';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-  ValidatorFn,
-} from '@angular/forms';
+import { Component, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogClose, MatDialogRef } from '@angular/material/dialog';
-import { MatError, MatFormField, MatLabel } from '@angular/material/form-field';
+import { MatError, MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
-import { MatOption, MatSelect } from '@angular/material/select';
 
-import { Municipio, Provincia } from '../../../../api/catalog/catalog.model';
+import { CatalogApi } from '../../../../api/catalog/catalog-api';
+import { Comunidad, Municipio, Provincia } from '../../../../api/catalog/catalog.model';
 import { Dialogo } from '../../../../shared/ui/componentes/dialogo/dialogo';
+import { DescarteProtegido, falloDeGuardado } from '../descarte-protegido';
 
-/** Datos de apertura del diálogo de municipios: alta vacía o edición de uno existente. */
+/** Datos de apertura del diálogo de municipio: alta vacía o edición de uno existente. */
 export interface DatosDialogoMunicipio {
   titulo: string;
   modo: 'alta' | 'edicion';
-  provincias: readonly Provincia[];
-  /** Municipio a editar; en alta no llega. Su código y provincia quedan fijos. */
+  /** Comunidad y provincia a las que pertenece; se muestran y no se eligen. */
+  comunidad: Comunidad;
+  provincia: Provincia;
+  /** Municipio a editar; en alta no llega. Su código INE y su provincia quedan fijos. */
   municipio?: Municipio;
-  /** Códigos INE ya usados para rechazar duplicados en el alta. */
-  codigosExistentes?: readonly string[];
 }
 
-/** El código INE de cinco dígitos no puede repetir uno ya usado; en edición se excluye el propio. */
-function codigoUnico(existentes: readonly string[], codigoPropio?: string): ValidatorFn {
-  return (control: AbstractControl): { unico: true } | null => {
-    const codigo = String(control.value ?? '');
-    if (!/^\d{5}$/.test(codigo)) {
-      return null;
-    }
-    return codigo !== codigoPropio && existentes.includes(codigo) ? { unico: true } : null;
-  };
-}
+/** Los tres dígitos propios del municipio: los dos de la provincia se anteponen solos. */
+const PATRON_SUFIJO = /^\d{3}$/;
+
+/** Feather «lock»: el prefijo de la provincia está fijo. */
+const ICONO_CANDADO: readonly string[] = [
+  'M5 11h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2z',
+  'M7 11V7a5 5 0 0 1 10 0v4',
+];
 
 @Component({
   imports: [
@@ -47,8 +39,7 @@ function codigoUnico(existentes: readonly string[], codigoPropio?: string): Vali
     MatFormField,
     MatInput,
     MatLabel,
-    MatOption,
-    MatSelect,
+    MatPrefix,
     ReactiveFormsModule,
   ],
   templateUrl: './dialogo-municipio.html',
@@ -56,44 +47,82 @@ function codigoUnico(existentes: readonly string[], codigoPropio?: string): Vali
 })
 export class DialogoMunicipio {
   protected readonly data = inject<DatosDialogoMunicipio>(MAT_DIALOG_DATA);
-  private readonly referencia =
-    inject<MatDialogRef<DialogoMunicipio, Municipio>>(MatDialogRef);
+  private readonly referencia = inject<MatDialogRef<DialogoMunicipio, Municipio>>(MatDialogRef);
+  private readonly catalogo = inject(CatalogApi);
+  protected readonly descarte = new DescarteProtegido();
 
+  protected readonly iconoCandado = ICONO_CANDADO;
+  protected readonly idPrefijo = 'dialogo-municipio-prefijo';
   protected readonly editando = this.data.modo === 'edicion';
+  protected readonly guardando = signal(false);
+  protected readonly errorServidor = signal('');
+  private guardado = false;
 
   protected readonly formulario = new FormGroup({
-    codigo: new FormControl(this.data.municipio?.code ?? '', {
+    // En el alta son los tres dígitos propios, tras el prefijo fijo de la provincia.
+    // Los códigos INE existentes no se modifican: al editar es de solo lectura y completo.
+    codigo: new FormControl(this.editando ? this.data.municipio!.code : '', {
       nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.pattern(/^\d{5}$/),
-        codigoUnico(this.data.codigosExistentes ?? [], this.data.municipio?.code),
-      ],
+      validators: this.editando ? [] : [Validators.required, Validators.pattern(PATRON_SUFIJO)],
     }),
     nombre: new FormControl(this.data.municipio?.name ?? '', {
       nonNullable: true,
-      validators: [Validators.required],
-    }),
-    provincia: new FormControl(this.data.municipio?.provinceCode ?? '', {
-      nonNullable: true,
-      validators: [Validators.required],
+      validators: [Validators.required, Validators.maxLength(200)],
     }),
   });
 
-  constructor() {
-    if (this.editando) {
-      // La edición no cambia el código ni mueve el municipio de provincia
-      this.formulario.controls.provincia.disable();
+  private readonly inicial = this.valor();
+
+  /** Protege los cambios sin guardar al cerrar por cualquiera de las vías. */
+  puedeCerrarse(): boolean {
+    if (this.guardado) {
+      return true;
     }
+    return this.descarte.permitirCierre(
+      () => this.valor() !== this.inicial,
+      () => this.guardando(),
+      () => this.referencia.close(),
+    );
   }
 
-  protected guardar(): void {
+  /** Guarda solo al pulsar Guardar; el formulario se conserva si el servidor lo rechaza. */
+  protected async guardar(): Promise<void> {
+    if (this.guardando()) {
+      return;
+    }
     if (this.formulario.invalid) {
       this.formulario.markAllAsTouched();
       return;
     }
+    this.guardando.set(true);
+    this.errorServidor.set('');
+    const { codigo, nombre } = this.formulario.getRawValue();
+    try {
+      // El código municipal incorpora automáticamente el prefijo provincial
+      const codigoCompleto = this.editando ? codigo : `${this.data.provincia.code}${codigo}`;
+      const municipio = this.editando
+        ? await this.catalogo.renombrarMunicipio(codigoCompleto, nombre)
+        : await this.catalogo.crearMunicipio({
+            code: codigoCompleto,
+            name: nombre,
+            provinceCode: this.data.provincia.code,
+          });
+      this.guardado = true;
+      this.referencia.close(municipio);
+    } catch (error) {
+      const fallo = falloDeGuardado(error);
+      this.errorServidor.set(fallo.mensaje);
+      // El código no se edita: en la edición, un 409 es otro conflicto (por ejemplo, un
+      // cambio concurrente) y se explica como error del servidor
+      if (fallo.codigoDuplicado && !this.editando) {
+        this.formulario.controls.codigo.setErrors({ duplicado: true });
+      }
+    } finally {
+      this.guardando.set(false);
+    }
+  }
 
-    const { codigo, nombre, provincia } = this.formulario.getRawValue();
-    this.referencia.close({ code: codigo, name: nombre, provinceCode: provincia });
+  private valor(): string {
+    return JSON.stringify(this.formulario.getRawValue());
   }
 }
