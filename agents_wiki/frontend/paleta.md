@@ -4,7 +4,7 @@ description: Colores de referencia de las variantes Ruta clásica y Logística p
 
 # Paleta de color
 
-La identidad visual tiene dos variantes, **Ruta clásica** y **Logística premium**. Cada una combina azul oscuro, verde, gris azulado y gris claro. Ambas comparten el ámbar cálido como color alternativo de acento (ADR-06 de [Decisiones de frontend](ADR.md)). Los valores hexadecimales de la columna «Base» proceden de la paleta visual aportada para el proyecto y son la referencia; HSL expresa esos mismos colores con cifras redondeadas a una décima.
+La identidad visual tiene dos variantes, **Ruta clásica** y **Logística premium**. Cada una combina azul oscuro, verde, gris azulado y gris claro. Ambas comparten el ámbar cálido como color de advertencia (ADR-06 de [Decisiones de frontend](ADR.md)). Los valores hexadecimales de la columna «Base» proceden de la paleta visual aportada para el proyecto y son la referencia; HSL expresa esos mismos colores con cifras redondeadas a una décima.
 
 | Variante | Color | Base HEX | HSL aproximado |
 | --- | --- | --- | --- |
@@ -16,7 +16,7 @@ La identidad visual tiene dos variantes, **Ruta clásica** y **Logística premiu
 | Logística premium | Verde esmeralda | `#008A70` | `hsl(168.7 100.0% 27.1%)` |
 | Logística premium | Gris azulado | `#88A1AF` | `hsl(201.5 19.6% 61.0%)` |
 | Logística premium | Gris claro | `#EAF0F2` | `hsl(195.0 23.5% 93.3%)` |
-| Ambas | Ámbar cálido, acento alternativo | `#E6A33A` | `hsl(36.6 77.5% 56.5%)` |
+| Ambas | Ámbar cálido, advertencia | `#E6A33A` | `hsl(36.6 77.5% 56.5%)` |
 
 ## Tonos derivados
 
@@ -34,4 +34,4 @@ La siguiente escala ofrece candidatos para los futuros tokens. Cada base ocupa e
 | Logística premium | Gris claro | `#FBFCFC` | `#F2F6F7` | `#EAF0F2` | `#BBC0C2` | `#8C9091` |
 | Ambas | Ámbar cálido | `#FAEDD8` | `#F0C889` | `#E6A33A` | `#B8822E` | `#8A6223` |
 
-La referencia de color todavía no está aplicada a los tokens: `web/src/styles/s01_utilities/_variables.scss`, `web/src/styles/s03_base/_system-tokens.scss` y `web/src/styles/s02_vendor/material/_sistema.scss` conservan la configuración visual anterior. La escala de esta página no describe los colores que muestra hoy la aplicación ejecutable.
+De la referencia solo está aplicado un tono: el ámbar 700 (`#B8822E`) es `--tl-sys-color-ambar-1` y lo usan el icono y la franja del aviso de advertencia, por ser el más claro de la escala que alcanza 3:1 sobre blanco (ADR-06 de [Decisiones de frontend](ADR.md)). El resto de los tokens de `web/src/styles/s03_base/_system-tokens.scss` y de `web/src/styles/s02_vendor/material/_sistema.scss`, y las variables de `web/src/styles/s01_utilities/_variables.scss`, conservan la configuración visual anterior: la escala de esta página no describe los colores que muestra hoy la aplicación ejecutable.

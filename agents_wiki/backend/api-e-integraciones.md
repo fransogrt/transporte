@@ -28,9 +28,19 @@ El contrato de mantenimiento está en `back/openapi/territorial-catalog.yaml`.
 Las comunidades y provincias se consultan completas, con filtro de comunidad
 para las provincias. Los municipios se consultan con filtro de provincia,
 búsqueda parcial por nombre o código y paginación desde cero: 25 elementos por
-defecto y un máximo de 100. Todas las consultas mantienen orden ascendente por
-código. Una búsqueda sin coincidencias o una página posterior al final devuelve
-una lista vacía con su total; los parámetros inválidos producen 400.
+defecto y un máximo de 100. Comunidades y provincias se devuelven ordenadas por
+código ascendente; el listado municipal admite `sort` (`code` o `name`) y
+`order` (`asc` o `desc`), con el código como desempate siempre ascendente. Una
+búsqueda sin coincidencias o una página posterior al final devuelve una lista
+vacía con su total; los parámetros inválidos producen 400.
+
+Todas las respuestas del catálogo llevan `canDelete` y `deleteBlockedReason`, el
+motivo por el que no se puede borrar el territorio o `null`; comunidades y
+provincias añaden `childCount`, las provincias `capitalName` y `zoneName`, y los
+municipios `lastCapital` (ADR-12 de [Decisiones del backend](ADR.md)). La edición acepta
+`capitalCode: null` solo mientras la provincia no tiene capital. La baja de un
+municipio admite el parámetro `allowLastCapital=true` para la
+[excepción de la última capital](../dominio/geografia-y-rutas.md) (ADR-10).
 
 Para el selector se utiliza una única consulta provincial completa, según
 ADR-05 de [Decisiones del backend](ADR.md). El contrato OpenAPI define
@@ -44,14 +54,15 @@ provincia. La carga versionada tiene como máximo 371 municipios por provincia
 
 Un código provincial mal formado produce 400; una provincia inexistente,
 incluidas las excluidas del catálogo, produce 404; una provincia existente sin
-municipios devuelve 200 y un array vacío. Se conserva la autenticación vigente.
-La lista se obtiene con una sola consulta de municipios dentro de la
+municipios devuelve 200 y un array vacío. La lista se obtiene dentro de la
 transacción de solo lectura que abre `CatalogServiceImpl`, sin concatenar
-páginas. No se garantiza que el catálogo permanezca igual tras la respuesta.
+páginas: una sentencia comprueba que la provincia existe y otra devuelve sus
+municipios. No se garantiza que el catálogo permanezca igual tras la respuesta.
 El consumidor debe descartar respuestas de una selección provincial anterior
 y mostrar un error si la carga falla, sin presentar datos antiguos como si
-fueran de la provincia elegida. La integración Angular queda fuera de este
-contrato.
+fueran de la provincia elegida. La aplicación Angular consume este contrato desde
+`web/src/app/api/catalog/` ([datos y estado del
+frontend](../frontend/datos-y-estado.md)).
 
 La implementación en `back/src/main/java/es/transporteslevante/modules/logistics/internal/`
 rechaza campos desconocidos, cuerpos vacíos y referencias inválidas. Los códigos
@@ -63,9 +74,10 @@ conserva los decimales recibidos en mapas antes de validarlos.
 
 Los errores del catálogo usan `application/problem+json`: 400 para entradas o
 referencias inválidas, 404 para recursos inexistentes y 409 para duplicados,
-bajas con referencias o conflictos concurrentes. La seguridad sigue siendo la
-predeterminada de Spring, con autenticación y CSRF en las escrituras; no supone
-que estén implementados los permisos de trabajador. La comprobación de contrato
+bajas con referencias o conflictos concurrentes. Sin el perfil de desarrollo, la
+seguridad es la predeterminada de Spring, con autenticación y CSRF en las
+escrituras ([seguridad](seguridad.md)); no supone que estén implementados los
+permisos de trabajador. La comprobación de contrato
 y sus límites se describen en [Calidad y pruebas](../comun/calidad.md).
 
 ## Comunicación e idempotencia

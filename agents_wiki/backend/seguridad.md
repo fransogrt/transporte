@@ -1,5 +1,5 @@
 ---
-description: Autenticación y autorización de clientes, trabajadores y aplicaciones integradas.
+description: Autenticación y autorización de clientes, trabajadores y aplicaciones integradas, y el perfil de desarrollo local.
 ---
 
 # Seguridad
@@ -12,7 +12,15 @@ La regeneración de una clave API invalida la anterior. El cambio de contraseña
 
 ## Enfoque y conceptos
 
-Según ADR-02 de [Decisiones del backend](ADR.md), el enfoque elegido es Spring Security. La dependencia `spring-boot-starter-security` está declarada en `back/pom.xml` y su configuración permanece con los valores predeterminados: no hay configuración propia todavía y no se adopta el contexto basado en `ThreadLocal` del ejemplo docente.
+Según ADR-02 de [Decisiones del backend](ADR.md), el enfoque elegido es Spring Security. La dependencia `spring-boot-starter-security` está declarada en `back/pom.xml`. En todos los perfiles menos en `dev`, la configuración permanece con los valores predeterminados: toda ruta exige autenticación con HTTP básico o formulario y las escrituras llevan token CSRF. No se adopta el contexto basado en `ThreadLocal` del ejemplo docente.
+
+El perfil de desarrollo `dev` es la única configuración propia, en `back/src/main/java/es/transporteslevante/infrastructure/security/DevCatalogSecurityConfig.java` (ADR-11 de [Decisiones del backend](ADR.md)). Se activa de forma explícita con `--spring.profiles.active=dev` y existe mientras no haya autenticación de trabajadores, para conectar la SPA con el catálogo en local:
+
+- Deja anónimas solo las rutas del catálogo territorial: `/api/communities`, `/api/provinces`, `/api/municipalities`, con sus subrutas, y `/api/logistic-zones`. Cualquier otra ruta sigue exigiendo autenticación (401 sin credenciales).
+- Mantiene la protección CSRF. El token se publica en la cookie `XSRF-TOKEN`, legible por la SPA, y se devuelve en la cabecera `X-CSRF-TOKEN` del contrato. Una escritura sin un token válido se rechaza con 403, el estado que dicta el contrato; para que así sea, el reenvío interno a la página de error no exige autenticación.
+- Hace que el servidor escuche solo en `127.0.0.1`, según `back/src/main/resources/application-dev.properties`.
+
+El cliente Angular copia la cookie a la cabecera al escribir ([datos y estado del frontend](../frontend/datos-y-estado.md)) y `npm start` reenvía `/api` al backend local.
 
 Autenticación identifica a quien hace la petición; autorización decide si puede realizar la operación sobre ese recurso concreto. Tener identidad válida o un rol no sustituye la comprobación de pertenencia del recurso a la empresa.
 

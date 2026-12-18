@@ -6,7 +6,9 @@ description: Cobertura territorial, catálogo logístico y reglas deterministas 
 
 La aplicación admite envíos dentro de la península. El catálogo de mantenimiento contiene únicamente las comunidades, provincias y municipios de ese ámbito, según el ADR-04 de [Decisiones del backend](../backend/ADR.md).
 
-Cada provincia pertenece a una comunidad y a una de las cuatro zonas logísticas fijas, Andalucía, Levante, Norte y Centro. Al darla de alta, la capital queda vacía y se puede seleccionar después entre los municipios de la propia provincia. Cada zona tiene un municipio como centro logístico. Una provincia con municipios o una comunidad con provincias no se pueden borrar. Tampoco se pueden borrar los municipios que sean capital o centro de zona.
+Cada provincia pertenece a una comunidad y a una de las cuatro zonas logísticas fijas, Andalucía, Levante, Norte y Centro. Al darla de alta, la capital queda vacía y se puede asignar después entre los municipios de la propia provincia. Una capital asignada se sustituye por otro municipio de esa misma provincia, pero no se retira. Una provincia puede pasar a otra comunidad; un municipio no puede cambiar de provincia. Cada zona tiene un municipio como centro logístico. Una provincia con municipios o una comunidad con provincias no se pueden borrar. Tampoco se pueden borrar los municipios que sean centro de zona ni los que sean capital, salvo en un caso: cuando la capital es el último municipio de su provincia, se puede borrar con una confirmación expresa y la provincia queda sin capital y sin municipios; si al ejecutarlo ya no se cumple esa condición, se aplican las reglas ordinarias.
+
+El código INE de cada territorio es único y no cambia. El código postal corresponde a las direcciones de recogida y entrega, puede repetirse y no identifica al municipio, así que no forma parte de este catálogo.
 
 Un tramo conecta bidireccionalmente dos municipios e indica medio de transporte, kilómetros y duración. Los medios son camión, tren y avión. Los códigos INE se conservan como texto para preservar los ceros iniciales.
 

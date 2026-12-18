@@ -1,5 +1,5 @@
 ---
-description: Acceso JPA del catálogo con entidades y proyecciones en subcarpetas de repository, detalles por nivel, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
+description: Acceso JPA del catálogo con entidades y proyecciones en subcarpetas de repository, listados con capacidad de eliminación y ordenación, detalles por nivel, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
 ---
 
 # Persistencia
@@ -16,8 +16,11 @@ La implementación está en
   (`AutonomousCommunityEntity`, `ProvinceEntity`, `MunicipalityEntity` y
   `LogisticZoneEntity`), separadas del dominio.
 - `repository/view/` contiene las proyecciones de lectura (`CommunityView`,
-  `ProvinceView`, `ProvinceRefView`, `MunicipalityView` y `ZoneView`), que el
-  repositorio construye por JPQL. Sus conversiones y las de las entidades son
+  `ProvinceView`, `ProvinceRefView`, `MunicipalityView` y `ZoneView`) y los
+  listados con recuento y capacidad de baja (`CommunityListingView`,
+  `ProvinceListingView` y `MunicipalityListingView`), que el repositorio
+  construye por JPQL, salvo el de municipios, que se construye desde tuplas de
+  SQL nativo (ADR-12 de [Decisiones del backend](ADR.md)). Sus conversiones y las de las entidades son
   públicas porque cruzan paquetes, y siguen siendo internas al módulo.
 - `dao/` contiene únicamente `.gitkeep`. Es un espacio reservado, sin clases
   ni llamadas desde el repositorio.
@@ -34,7 +37,8 @@ JPA: no llevan anotaciones de persistencia ni dependen de Hibernate. La raíz
 guarda los territorios y la zona logística; `ref/`, las referencias ligeras
 (`ProvinceRef`, `MunicipalityRef`); `detail/`, los detalles por nivel
 (`CommunityDetail`, `ProvinceDetail`); y `value/`, los tipos de valor
-(`IneCode`, `TerritorialName`). Las entidades solo se usan desde `persistence/`;
+(`IneCode`, `TerritorialName`, `MunicipalityOrder`). En la raíz de `model/`,
+`DeletionStatus` expresa si un territorio se puede borrar y con qué motivo. Las entidades solo se usan desde `persistence/`;
 dos reglas de
 `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`
 lo comprueban con ArchUnit. El catálogo no usa repositorios de Spring Data:
@@ -59,9 +63,14 @@ municipio de la propia provincia.
 ## Lecturas y detalles por nivel
 
 Los listados son proyecciones: el constructor expresado en JPQL crea el record
-de respuesta sin cargar entidades. Listar comunidades es una sentencia sobre
-`autonomous_communities` que no lee municipios; listar provincias mantiene su
-consulta con el `JOIN` a zonas.
+de respuesta sin cargar entidades. Listar comunidades es una sentencia con una
+subconsulta correlacionada que cuenta sus provincias sin cargarlas; listar
+provincias, otra, que cuenta los municipios y lee el nombre de la capital y de
+la zona con un `LEFT JOIN`, sin cargar los municipios. El listado de
+municipios es SQL nativo, en dos sentencias (página y recuento), y consulta de
+paso los hechos que deciden si cada municipio se puede borrar —hermanos,
+capital de y centro de zona— (ADR-12 de
+[Decisiones del backend](ADR.md)).
 
 Las lecturas de un territorio devuelven modelos del dominio con sus referencias
 ligeras resueltas:
@@ -73,14 +82,14 @@ ligeras resueltas:
   dos sentencias. Los nombres del centro y de la capital se leen por `JOIN`;
   ninguna sentencia lista los municipios de esas provincias.
 - `provinceDetail(code)` abre una provincia: la devuelve con todos sus
-  municipios, también en dos sentencias. Es la lectura del selector provincial
-  completo; la página del mantenimiento es parcial y no equivale al detalle.
+  municipios, también en dos sentencias. Ninguno de los dos detalles tiene
+  endpoint: el selector provincial lee la proyección de sus municipios y la
+  página del mantenimiento es parcial y no equivale al detalle.
 
 En ambos detalles una lista vacía significa que no hay hijos, nunca que se
 omitiera la consulta. El servicio mapea los modelos a los records de respuesta
-dentro de la transacción, también los del selector provincial, de modo que el
-controlador no trata con los detalles. El contrato HTTP no cambia y
-`communityDetail` no tiene endpoint.
+dentro de la transacción, de modo que el controlador no trata con los
+detalles, y ninguno de los dos tiene endpoint.
 
 ## Escrituras, bloqueos y errores
 
@@ -92,6 +101,13 @@ son sentencias `DELETE` de JPQL que devuelven las filas afectadas. Altas y
 ediciones se vuelcan con `flush()` antes de devolver, y las bajas se ejecutan de
 inmediato: la base de datos responde dentro de la operación y el error se
 traduce en el repositorio, no al confirmar.
+
+Las bajas ordinarias no toman bloqueos: las decide la integridad referencial de
+la base. La baja excepcional de la última capital sí los toma (ADR-10 de
+[Decisiones del backend](ADR.md)): bloquea primero la provincia, como la edición de una
+provincia, y después el municipio; lee los hechos en una sentencia, retira
+la capital volcándola antes de la baja —la clave ajena exige ese orden— y
+elimina el municipio, todo dentro de una misma transacción.
 
 Después de un error de restricción la petición termina y su transacción se
 deshace. No se sigue trabajando en esa transacción: Hibernate reintentaría un
@@ -121,8 +137,9 @@ con la tabla del enunciado (`fuentes/enunciado/enunciado-transporte.pdf`, págin
 La búsqueda convierte el código ASCII municipal a `utf8mb4` al compararlo con
 texto Unicode, sin cambiar el almacenamiento ni el orden de los códigos. Esa
 conversión no se puede expresar en JPQL, así que el listado paginado de
-municipios y su recuento son una consulta nativa de dos sentencias; `LOCATE`
-evita que la búsqueda admita comodines.
+municipios y su recuento son una consulta nativa de dos sentencias. La búsqueda
+usa `LIKE ... ESCAPE '!'` y escapa `!`, `%` y `_`, de modo que no admite
+comodines.
 
 La conexión se configura con `SPRING_DATASOURCE_URL`, `SPRING_DATASOURCE_USERNAME` y `SPRING_DATASOURCE_PASSWORD`. Los valores predeterminados de URL y usuario se declaran en `back/src/main/resources/application.properties`.
 
@@ -131,7 +148,9 @@ La sesión de persistencia no se mantiene abierta durante la respuesta
 [Decisiones del backend](ADR.md)): una lectura diferida fuera de la transacción
 falla en lugar de consultar la base al escribir la respuesta.
 
-Para ejecutar las pruebas de integración del catálogo con `mvn -f back/pom.xml test`, usa una base MariaDB desechable y configura `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`. Las dos clases de integración comparten configuración desde `back/src/test/java/es/transporteslevante/modules/logistics/CatalogTestDatabase.java`: `CatalogIntegrationTest` ejecuta cada prueba dentro de una transacción que se deshace, y `CatalogCommitIntegrationTest`, sin transacción de prueba, deja que cada petición confirme la suya. Ambas acortan la espera de bloqueo del servidor y, como cada clase declara su propio método de propiedades dinámicas, Spring arranca un contexto por clase. Véase [Calidad y pruebas](../comun/calidad.md).
+Para ejecutar las pruebas de integración del catálogo con `mvn -f back/pom.xml test`, usa una base MariaDB desechable y configura `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`. Las tres clases de integración comparten configuración desde `back/src/test/java/es/transporteslevante/modules/logistics/CatalogTestDatabase.java`: `CatalogIntegrationTest` ejecuta cada prueba dentro de una transacción que se deshace, y `CatalogCommitIntegrationTest`, sin transacción de prueba, deja que cada petición confirme la suya; y `CatalogDevProfileIntegrationTest`,
+  con el perfil de desarrollo, dentro de una transacción que se deshace. Las
+  tres acortan la espera de bloqueo del servidor y, como cada clase declara su propio método de propiedades dinámicas, Spring arranca un contexto por clase. Véase [Calidad y pruebas](../comun/calidad.md).
 
 Flyway migra la base al arrancar las pruebas. Se puede repetir el comando sobre
 la misma base para verificar los checksums sin recargar datos. Sin la URL de
