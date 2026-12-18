@@ -19,7 +19,7 @@ Eres el coordinador del flujo Git de Transporte. Interpretas la intención y pre
 | `scripts/evidence.py` | Registros de comprobaciones, reutilización, capturas y publicación del informe |
 | `scripts/report.py` | Formato Markdown del informe y ocultación de secretos |
 | `scripts/counts.py` | Recuentos reales a partir de los informes de las pruebas |
-| `scripts/ci_report.py` | Informe de CI que publica el workflow |
+| `scripts/ci_report.py` | Generador del informe de CI; lo publica un job aparte del workflow |
 | `templates/issue.md` | Preparar el cuerpo de un issue |
 | `templates/pull-request.md` | Preparar `--pr-body` |
 | `templates/release.md` | Preparar la descripción de una promoción |
@@ -129,7 +129,7 @@ Quien revisa encuentra en la pestaña Artifacts qué se comprobó y sobre qué c
 
 Si el cambio afecta a la interfaz, intenta obtener capturas de antes y después con el navegador de Orca. Guárdalas siempre fuera del repositorio y pásalas con `--captura-antes <ruta>` y `--captura-despues <ruta>` (repetibles; PNG, JPG, GIF o WebP de como máximo 10 MB y 50 en total; se emparejan por orden: la captura N de antes con la N de después). Si no puedes capturar, explica el motivo con `--sin-capturas "<motivo>"` o en tu informe: publicar no exige capturas.
 
-Adjuntar imágenes exige la extensión `github/gh-pr-artifact`. Compruébala con `gh extension list` y que `gh-pr-artifact` esté en el PATH (`command -v gh-pr-artifact`), porque es el ejecutable que lanza el script. Si hay capturas y no está instalada, pide permiso antes de ejecutar `gh extension install github/gh-pr-artifact`: es una autorización distinta de la de publicar y la skill nunca instala nada por su cuenta. Sin ella, `issue-finish` publica por REST, donde no hay adjuntos, y avisa de que las capturas no van adjuntas.
+Adjuntar imágenes exige la extensión oficial `github/gh-pr-artifact`. Compruébala con `gh extension list`: el script la invoca como `gh pr-artifact`, sin depender de que su binario esté en el PATH. Si hay capturas y no está instalada, pide permiso antes de ejecutar `gh extension install github/gh-pr-artifact`: es una autorización distinta de la de publicar y la skill nunca instala nada por su cuenta. Sin ella, `issue-finish` publica por REST, donde no hay adjuntos, y avisa de que las capturas no van adjuntas.
 
 ## Fase 3: planificar y aprobar
 
