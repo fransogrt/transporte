@@ -35,8 +35,8 @@ Al planificar y verificar, identifica qué diferencia verá la persona usuaria.
 Solo prepara capturas si se espera un cambio visible (por ejemplo, un diálogo
 nuevo o un cambio de espaciado) o si la persona usuaria las pide expresamente.
 Tocar el frontend, las plantillas o los estilos no basta. Si solo se renombran
-selectores o variables CSS conservando su efecto, verifica el diff y ejecuta
-las pruebas pertinentes sin abrir el navegador para comparar imágenes.
+selectores o variables CSS conservando su efecto, basta con revisar el diff
+y ejecutar las pruebas pertinentes, salvo petición expresa de capturas.
 
 ## Terminar y publicar
 
