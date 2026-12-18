@@ -1,4 +1,4 @@
-<mlt-panel-trabajador
+<tl-panel-trabajador
   activo="Provincias"
   [nombreUsuario]="nombreTrabajador"
   (noDisponible)="mostrarNoDisponible($event)"
@@ -64,7 +64,7 @@
             </div>
           </ng-template>
 
-          <mlt-tabla
+          <tl-tabla
             [columnas]="columnas"
             [filas]="filtrados()"
             etiqueta="Listado de municipios"
@@ -80,4 +80,4 @@
       </section>
     </div>
   </main>
-</mlt-panel-trabajador>
+</tl-panel-trabajador>

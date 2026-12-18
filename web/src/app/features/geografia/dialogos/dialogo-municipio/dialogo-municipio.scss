@@ -4,7 +4,7 @@
 // existe en el DOM y un selector que lo espere nunca se aplica
 .dialogo-municipio__formulario {
   display: grid;
-  gap: var(--mlt-sys-margin-4);
+  gap: var(--tl-sys-margin-4);
 }
 
 .dialogo-municipio__formulario mat-form-field {
@@ -14,8 +14,8 @@
 .dialogo-municipio__acciones {
   display: flex;
   justify-content: flex-end;
-  gap: var(--mlt-sys-margin-3);
-  margin-top: var(--mlt-sys-margin-3);
+  gap: var(--tl-sys-margin-3);
+  margin-top: var(--tl-sys-margin-3);
 }
 
 .dialogo-municipio__acciones button {

@@ -15,7 +15,7 @@ interface FilaPrueba {
       <button type="button" (click)="elegida.set(fila.id)">Elegir {{ fila.nombre }}</button>
     </ng-template>
 
-    <mlt-tabla
+    <tl-tabla
       [columnas]="columnas"
       [filas]="filas()"
       etiqueta="Filas de prueba"
@@ -48,7 +48,7 @@ describe('Tabla del sistema', () => {
   });
 
   it('representa los encabezados y el valor de cada celda', () => {
-    const tabla = anfitrion.nativeElement.querySelector('mlt-tabla')!;
+    const tabla = anfitrion.nativeElement.querySelector('tl-tabla')!;
 
     const titulos = [...tabla.querySelectorAll('th')].map((th) => th.textContent?.trim());
     expect(titulos).toEqual(['Identificador', 'Nombre', 'Acciones']);
@@ -66,7 +66,7 @@ describe('Tabla del sistema', () => {
   });
 
   it('añade la columna de acciones con la fila como contexto', () => {
-    const tabla = anfitrion.nativeElement.querySelector('mlt-tabla')!;
+    const tabla = anfitrion.nativeElement.querySelector('tl-tabla')!;
     const boton = [...tabla.querySelectorAll('tbody button')][0] as HTMLButtonElement;
     boton.click();
 
@@ -76,7 +76,7 @@ describe('Tabla del sistema', () => {
   it('muestra el mensaje de vacío cuando no hay filas', () => {
     anfitrion.componentInstance.filas.set([]);
     anfitrion.detectChanges();
-    const tabla = anfitrion.nativeElement.querySelector('mlt-tabla')!;
+    const tabla = anfitrion.nativeElement.querySelector('tl-tabla')!;
 
     expect(tabla.querySelector('tbody tr')).not.toBeNull();
     expect(tabla.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe('Sin filas.');

@@ -1,14 +1,14 @@
 .c-dialogo {
   // Tokens de diseño
-  --dialogo-padding: var(--mlt-sys-padding-5);
-  --dialogo-gap: var(--mlt-sys-margin-4);
-  --dialogo-cabecera-gap: var(--mlt-sys-margin-3);
+  --dialogo-padding: var(--tl-sys-padding-5);
+  --dialogo-gap: var(--tl-sys-margin-4);
+  --dialogo-cabecera-gap: var(--tl-sys-margin-3);
   --dialogo-titulo-margin: 0;
-  --dialogo-titulo-font-family: var(--mlt-sys-font-default);
-  --dialogo-titulo-font-size: var(--mlt-sys-font-size-6);
-  --dialogo-titulo-font-weight: var(--mlt-sys-font-weight-bold);
-  --dialogo-titulo-line-height: var(--mlt-sys-line-height-tight);
-  --dialogo-titulo-color: var(--mlt-sys-color-gris-1);
+  --dialogo-titulo-font-family: var(--tl-sys-font-default);
+  --dialogo-titulo-font-size: var(--tl-sys-font-size-6);
+  --dialogo-titulo-font-weight: var(--tl-sys-font-weight-bold);
+  --dialogo-titulo-line-height: var(--tl-sys-line-height-tight);
+  --dialogo-titulo-color: var(--tl-sys-color-gris-1);
   --dialogo-contenido-min-height: 0;
 
   // Propiedades
