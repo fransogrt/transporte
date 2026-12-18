@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Escribe y publica el informe de verificación de CI como artefacto de la PR."""
+"""Genera el informe de verificación de CI. La publicación en la PR va en un job aparte del workflow."""
 from __future__ import annotations
 
 import argparse
@@ -27,7 +27,7 @@ SKIPPED_STEP = "paso omitido por su condición de ejecución"
 
 
 class GitHub:
-    """Lecturas de la ejecución y publicación del artefacto; las pruebas inyectan un doble."""
+    """Lecturas de la ejecución; las pruebas inyectan un doble."""
 
     def __init__(self, cwd: Path, repository: str):
         self.cwd, self.repository = cwd, repository
@@ -40,12 +40,6 @@ class GitHub:
         # registros llevan secuencias de terminal y gh exige permitirlos para volcarlos.
         return command(["gh", "api", "--allow-escape-sequences",
                         f"repos/{self.repository}/actions/jobs/{job_id}/logs"], self.cwd, 180)
-
-    def pull_request(self, number: int) -> dict:
-        return gh_json(self.cwd, "api", f"repos/{self.repository}/pulls/{number}")
-
-    def publish(self, number: int, name: str, commit: str, path: Path) -> dict:
-        return evidence.publish(self.cwd, number, name, commit, path, repository=self.repository)
 
 
 def status_of(conclusion: str | None) -> str:
@@ -65,15 +59,16 @@ def seconds(start: str | None, end: str | None) -> int | None:
         return None
 
 
-def job_results(api: GitHub, run_id: str, current: str | None = None) -> tuple[list[dict], list[dict]]:
+def job_results(api: GitHub, run_id: str, skip: tuple[str, ...] = ()) -> tuple[list[dict], list[dict]]:
     """Filas de jobs y pasos con su conclusión y duración reales, y lo relativo a integración.
 
-    `current` es el job que genera el informe: aún en ejecución, no puede describirse a sí mismo."""
+    `skip` son los jobs de evidencia: aún en ejecución cuando se genera el informe, no pueden
+    describirse a sí mismos ni dejar el veredicto en «incompleta»."""
     results, integration = [], []
     for job in api.jobs(run_id):
         conclusion = job.get("conclusion")
         name = str(job.get("name") or job.get("id"))
-        if name == current:
+        if name in skip:
             continue
         logs = ""
         if conclusion in ("success", "failure") and job.get("id"):
@@ -122,7 +117,7 @@ def build(env: dict[str, str], api: GitHub) -> dict:
     run_sha = str(env.get("GITHUB_SHA") or "")
     head = (pull.get("head") or {}).get("sha") if number else None
     base = (pull.get("base") or {}).get("sha") if number else None
-    results, integration = job_results(api, run_id, env.get("CI_REPORT_JOB"))
+    results, integration = job_results(api, run_id, tuple(env.get("CI_EVIDENCE_JOBS", "").split()))
     if number:
         tested = (f"merge sintético `{run_sha}` de la cabecera `{head}` sobre `{(pull.get('base') or {}).get('ref')}` "
                   f"en `{base}`. Actions prueba esa fusión, no la cabecera por sí sola.")
@@ -139,44 +134,65 @@ def build(env: dict[str, str], api: GitHub) -> dict:
             "links": {"ejecución de Actions": f"{env.get('GITHUB_SERVER_URL', 'https://github.com')}/{repository}/actions/runs/{run_id}"}}
 
 
-def publish_if_current(data: dict, api: GitHub, output: Path) -> bool:
-    """Publica solo si la PR sigue abierta con la misma cabecera y base que se probaron."""
-    output.write_text(report.markdown(data), encoding="utf-8")
-    number = data.get("pullRequest")
-    if not number:
-        return False
-    current = api.pull_request(number)
-    if (current.get("state") != "open" or (current.get("head") or {}).get("sha") != data["sha"]
-            or (current.get("base") or {}).get("sha") != data["base"]["sha"]):
-        raise Blocked("la PR se cerró o cambió su base o cabecera mientras se generaba el informe; "
-                      "no se publica: la ejecución de la nueva cabecera publicará el suyo")
-    api.publish(number, CI_ARTIFACT, data["sha"], output)
-    return True
-
-
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", required=True, help="Ruta del informe Markdown")
-    options = parser.parse_args(argv)
-    env = dict(os.environ)
-    output = Path(options.output)
-    api = GitHub(Path.cwd(), env.get("GITHUB_REPOSITORY", ""))
-    warnings, published = [], False
+def write_report(output: Path, data: dict, warnings: list[str]) -> None:
+    """Escribe el Markdown ya ocultado: es a la vez el respaldo descargable y lo que se publica."""
     try:
-        published = publish_if_current(build(env, api), api, output)
+        text = report.redact(report.markdown(data))
+        if report.leaked(text):
+            raise Blocked("el informe contiene posibles credenciales que no se pudieron ocultar")
     except Blocked as exc:
-        warnings.append(f"No se pudo publicar {CI_ARTIFACT} en la PR: {exc}")
-    except Exception as exc:  # La evidencia de CI nunca altera el resultado de las pruebas.
-        warnings.append(f"No se pudo generar o publicar {CI_ARTIFACT}: error inesperado ({type(exc).__name__})")
-    if not output.exists():
+        warnings.append(f"No se generó {CI_ARTIFACT}: {exc}")
+        text = f"# Informe de verificación de CI\n\nNo se pudo generar.\n\n- {'\n- '.join(warnings)}\n"
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(text, encoding="utf-8")
+
+
+def write_notice(output: Path, warnings: list[str]) -> None:
+    """Deja un Markdown descargable que explica por qué no hay informe; si no puede, solo avisa."""
+    try:
         output.parent.mkdir(parents=True, exist_ok=True)
         output.write_text(f"# Informe de verificación de CI\n\nNo se pudo generar.\n\n- {'\n- '.join(warnings)}\n",
                           encoding="utf-8")
+    except OSError:
+        notice = f"No se generó {CI_ARTIFACT}: no se pudo escribir el Markdown"
+        if notice not in warnings:
+            warnings.append(notice)
+
+
+def generate(output: Path, warnings: list[str]) -> None:
+    env = dict(os.environ)
+    api = GitHub(Path.cwd(), env.get("GITHUB_REPOSITORY", ""))
+    try:
+        data = build(env, api)
+    except Blocked as exc:  # Un fallo esperado de lectura conserva su causa.
+        warnings.append(f"No se generó {CI_ARTIFACT}: {exc}")
+        write_notice(output, warnings)
+    except Exception as exc:  # La evidencia de CI nunca altera el resultado de las pruebas.
+        warnings.append(f"No se generó {CI_ARTIFACT}: error inesperado ({type(exc).__name__})")
+        write_notice(output, warnings)
+    else:
+        try:
+            write_report(output, data, warnings)
+        except Exception as exc:  # Sea un disco lleno o un defecto, nunca se pierde el aviso.
+            warnings.append(f"No se generó {CI_ARTIFACT}: fallo al escribir el informe ({type(exc).__name__})")
+            write_notice(output, warnings)
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Genera el informe y termina siempre con 0 y con aviso. La publicación la hace un job aparte, sin código de la PR."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output", required=True, help="Ruta del informe Markdown")
+    options = parser.parse_args(argv)
+    warnings: list[str] = []
+    try:
+        generate(Path(options.output), warnings)
+    except Exception as exc:  # Última barrera: nada de la evidencia termina en error ni sin aviso.
+        warnings.append(f"No se generó {CI_ARTIFACT}: error inesperado ({type(exc).__name__})")
     for warning in warnings:
-        print(f"::warning::{annotation(warning)}")
-    if env.get("GITHUB_OUTPUT"):
-        with open(env["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
-            handle.write(f"published={'true' if published else 'false'}\n")
+        try:
+            print(f"::warning::{annotation(warning)}")
+        except Exception:  # Una salida cerrada tampoco deja terminar el paso con error.
+            pass
     return 0
 
 
