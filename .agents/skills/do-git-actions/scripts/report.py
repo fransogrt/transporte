@@ -31,10 +31,10 @@ QUOTED_OR_HIDDEN = r"""(\[oculto\]|\$\{[^}]*\}|"[^"\n]{1,4000}"|'[^'\n]{1,4000}'
 ASSIGNMENT = re.compile(
     r"""(?i)((?<!\w)(?:-D|--)?""" + KEYS + r"""["']?\s*[:=]\s*)"""
     + QUOTED_OR_HIDDEN + r"""[^\s"',;)]+)""")
-# `--password valor`, `-db-password valor`: opción y valor separados por un espacio.
+# `--password valor`, `-db-password valor`: opción y valor separados por un espacio, sea corto o numérico.
 OPTION = re.compile(
     r"""(?i)((?<!\w)--?""" + KEYS + r"""\s+)"""
-    + QUOTED_OR_HIDDEN + r"""[^\s"']{4,})""")
+    + QUOTED_OR_HIDDEN + r"""[^\s"']+)""")
 # `Authorization: Bearer ...`: el valor entre comillas, o hasta coma, llave o fin de línea.
 AUTHORIZATION = re.compile(r"""(?i)((?<!\w)(?:[a-z0-9]+[_-])*authorization["']?\s*[:=]\s*)("[^"\n]*"|'[^'\n]*'|[^\n,}]+)""")
 # `esquema://usuario:contraseña@servidor` (el usuario puede ir vacío), con o sin subprotocolo.
@@ -108,11 +108,12 @@ def is_placeholder(value: str) -> bool:
 
 
 def mask(match: re.Match, index: int | None = None) -> str:
-    """La coincidencia con el grupo `index` oculto, salvo variable, marcador, valor ya oculto o recuento («pass=85»)."""
+    """La coincidencia con el grupo `index` oculto, salvo variable, marcador o valor ya oculto.
+
+    Sin excepciones por el aspecto del valor: un campo de credencial se oculta aunque sea
+    corto o numérico. Los recuentos de pruebas van en campos que no nombran una credencial."""
     index = match.lastindex if index is None else index
-    value = match.group(index)
-    count = index == 3 and match.group(2).lower() in {"pass", "pwd"} and re.fullmatch(r"\d{1,6}", value)
-    if count or is_placeholder(value):
+    if is_placeholder(match.group(index)):
         return match.group(0)
     start, end = match.span(index)
     return match.group(0)[:start - match.start()] + HIDDEN + match.group(0)[end - match.start():]

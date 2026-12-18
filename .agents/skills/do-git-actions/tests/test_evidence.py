@@ -6,6 +6,7 @@ import sys
 import tempfile
 import time
 import unittest
+from shutil import rmtree
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -619,9 +620,11 @@ class PublicationTests(RepoCase):
 
     def test_local_report_is_redacted_before_it_is_written(self):
         self.commit("README.md", "cambio\n", "docs: readme")
-        outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}],
-                                         sin_capturas="sin capturas: DB_PASSWORD=no-deberia-salir",
-                                         publish=common.Blocked("no se publicó (HTTP 403)"))
+        # `publish` vuelve a ocultar el fichero antes de enviarlo: aquí falla nada más entrar,
+        # para que lo que hay en disco sea solo lo que escribió la generación del informe.
+        with patch.object(evidence, "publish", side_effect=common.Blocked("no se publicó (HTTP 403)")):
+            outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}],
+                                             sin_capturas="sin capturas: DB_PASSWORD=no-deberia-salir")
         self.assertEqual(outcome["status"], "PASS")
         self.assertNotIn("no-deberia-salir", evidence.report_path(self.repo, "feature/ejemplo").read_text(encoding="utf-8"))
         self.assertIn("DB_PASSWORD=[oculto]", evidence.report_path(self.repo, "feature/ejemplo").read_text(encoding="utf-8"))
@@ -635,6 +638,30 @@ class PublicationTests(RepoCase):
         entry = self.artifact(outcome["validations"])[0]
         self.assertEqual(entry["status"], "BLOCKED")
         self.assertIn("no se ejecutaron comprobaciones", entry["reason"])
+
+    def test_local_report_and_its_temporary_backup_hide_numeric_credentials(self):
+        self.commit("README.md", "cambio\n", "docs: readme")
+        reason = "sin capturas: pass=123456 y pwd=654321"
+        outcome, _, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}], sin_capturas=reason)
+        self.assertEqual(outcome["status"], "PASS")
+        text = evidence.report_path(self.repo, "feature/ejemplo").read_text(encoding="utf-8")
+        self.assertNotIn("123456", text)
+        self.assertNotIn("654321", text)
+        self.assertIn("pass=[oculto] y pwd=[oculto]", text)
+        # Respaldo temporal: el informe se oculta antes de escribirse también fuera del almacén.
+        link = evidence.report_path(self.repo, "feature/ejemplo").parent
+        rmtree(link)
+        link.symlink_to(Path(self.tmp.name) / "ajena", target_is_directory=True)
+        sandbox = Path(self.tmp.name) / "temporal"
+        sandbox.mkdir()
+        original = tempfile.mkdtemp
+        with patch.object(evidence.tempfile, "mkdtemp", side_effect=lambda **options: original(dir=sandbox, **options)):
+            outcome, api, _, _ = self.finish([{"name": "skill-tests", "status": "PASS"}], sin_capturas=reason)
+        self.assertEqual(len(api), 1)
+        backup = next(sandbox.rglob(f"{ARTIFACT}.md")).read_text(encoding="utf-8")
+        self.assertNotIn("123456", backup)
+        self.assertNotIn("654321", backup)
+        self.assertIn("pass=[oculto] y pwd=[oculto]", backup)
 
     def test_old_reports_of_other_branches_expire(self):
         self.commit("README.md", "cambio\n", "docs: readme")
@@ -810,6 +837,10 @@ class ReportTests(unittest.TestCase):
                                ("clave-secreta", "sshpass -p clave-secreta ssh usuario@host"),
                                ("clave-secreta", "sshpass -pclave-secreta ssh usuario@host"),
                                ("abc12345", "nextToken=abc12345"),
+                               # Un campo de credencial se oculta sea corto o numérico: también puede ser una contraseña.
+                               ("85", "pass=85"), ("67", "Pass: 67"), ("123456", "pass=123456"), ("123456", "pwd=123456"),
+                               ("1", "pwd=1"), ("123456", "--pass 123456"), ("123456", "PWD=123456"),
+                               ("85", "--pass 85"), ("123", "--password 123"), ("12", "--token 12"), ("1", "-db-password 1"),
                                # Un valor entre comillas muy largo.
                                ("A1b2" * 75, '"password": "' + "A1b2" * 75 + '"')):
             with self.subTest(text=hidden):
@@ -817,9 +848,13 @@ class ReportTests(unittest.TestCase):
                 self.assertFalse(report.leaked(hidden, env))
         for harmless in ("password_hash=abc", "tokenizer=abc", "Tests run: 85, Failures: 0",
                          "Basic authentication is required", "client_secret=${VAULT}", 'api_key: "${KEY}"',
-                         "pass=85", "Pass: 67", "https://host:8080/ruta", "mailto:usuario@example.com",
+                         "https://host:8080/ruta", "mailto:usuario@example.com",
                          "- password debe tener 8 caracteres", "mysql -u root -p -h host transporte",
-                         "ssh -p 22 host", "curl https://host/ruta", "Test Files  11 passed (11)",
+                         "ssh -p 22 host", "curl https://host/ruta",
+                         # Los recuentos van en campos que no nombran una credencial y se conservan.
+                         "Test Files  11 passed (11)", "Tests  67 passed (67)",
+                         "Tests run: 85, Failures: 0, Errors: 0, Skipped: 0",
+                         "67 pruebas, 67 superadas, 0 fallidas, 0 omitidas, 11 archivos de prueba",
                          "jdbc://usuario:${DB_PASSWORD}@host/db",
                          # `-P` es el puerto de MySQL y el aviso de sshpass; un prefijo pegado en minúscula no es una clave.
                          "mysql -h host -P3306 transporte", "mysqldump -P3306 -u root transporte",
