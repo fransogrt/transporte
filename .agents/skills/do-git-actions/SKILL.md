@@ -127,7 +127,11 @@ Quien revisa encuentra en la pestaña Artifacts qué se comprobó y sobre qué c
 
 ### Capturas de un cambio visual
 
-Si el cambio afecta a la interfaz, intenta obtener capturas de antes y después con el navegador de Orca. Guárdalas siempre fuera del repositorio y pásalas con `--captura-antes <ruta>` y `--captura-despues <ruta>` (repetibles; PNG, JPG, GIF o WebP de como máximo 10 MB y 50 en total; se emparejan por orden: la captura N de antes con la N de después). Si no puedes capturar, explica el motivo con `--sin-capturas "<motivo>"` o en tu informe: publicar no exige capturas.
+Aplica «Cuándo hacer capturas» de `AGENTS.md`. Si no se espera una diferencia visible ni se han pedido capturas, omite todo este paso, incluido `--sin-capturas`.
+
+Cuando corresponda, captura con el navegador de Orca solo los estados afectados, antes y después. Si falla, reintenta como máximo una vez en total. Si se demora o vuelve a fallar, detente y explica el motivo con `--sin-capturas "<motivo>"` o en tu informe. Publicar no exige capturas.
+
+Guarda las imágenes fuera del repositorio y pásalas con `--captura-antes <ruta>` y `--captura-despues <ruta>` (repetibles; PNG, JPG, GIF o WebP de como máximo 10 MB y 50 en total; se emparejan por orden: la captura N de antes con la N de después).
 
 Adjuntar imágenes exige la extensión oficial `github/gh-pr-artifact`. Compruébala con `gh extension list`: el script la invoca como `gh pr-artifact`, sin depender de que su binario esté en el PATH. Si hay capturas y no está instalada, pide permiso antes de ejecutar `gh extension install github/gh-pr-artifact`: es una autorización distinta de la de publicar y la skill nunca instala nada por su cuenta. Sin ella, `issue-finish` publica por REST, donde no hay adjuntos, y avisa de que las capturas no van adjuntas.
 

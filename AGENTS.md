@@ -29,6 +29,15 @@ Esta operación consulta `origin/develop` e incorpora los commits que
 falten en la rama de trabajo. Si hay conflictos, resuélvelos en esa rama
 antes de continuar.
 
+## Cuándo hacer capturas
+
+Al planificar y verificar, identifica qué diferencia verá la persona usuaria.
+Solo prepara capturas si se espera un cambio visible (por ejemplo, un diálogo
+nuevo o un cambio de espaciado) o si la persona usuaria las pide expresamente.
+Tocar el frontend, las plantillas o los estilos no basta. Si solo se renombran
+selectores o variables CSS conservando su efecto, basta con revisar el diff
+y ejecutar las pruebas pertinentes, salvo petición expresa de capturas.
+
 ## Terminar y publicar
 
 1. Revisa el diff frente a los criterios de la issue y ejecuta las
@@ -50,7 +59,7 @@ antes de continuar.
    ejecuta las comprobaciones que falten sobre toda la PR. CI publica el
    suyo como `informe-verificacion-ci`. Esa comprobación se ejecuta una vez
    publicada la rama y es informativa: ni un fallo ni un informe sin
-   publicar detienen la PR. Si el cambio afecta a la interfaz,
+   publicar detienen la PR. Cuando corresponda según «Cuándo hacer capturas»,
    intenta capturar antes y después con el navegador de Orca, guarda las
    capturas fuera del repositorio y pásalas a `issue-finish`; si no puedes,
    explica el motivo. Instalar la extensión `gh-pr-artifact` para adjuntarlas
