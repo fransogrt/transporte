@@ -48,7 +48,7 @@ web/src/
 | `shared/common/` | Piezas propias de Transporte, como la cabecera, el marco de navegación y el acceso. | `shared/ui/`, `core/` y `api/` |
 | `features/` | Páginas, diálogos y componentes de cada funcionalidad. | `shared/`, `api/` y los componentes y diálogos de otras funcionalidades. A sus páginas se llega mediante el router. |
 
-Cada funcionalidad del menú tiene un nombre en singular y en kebab-case. Una subfuncionalidad con opción propia de menú repite la organización. Las subcarpetas se crean cuando contienen alguna pieza. Las páginas y los diálogos se instancian mediante el router y `MatDialog`, respectivamente, y van sin selector. Los componentes reutilizables tienen selector `mlt-*`.
+Cada funcionalidad del menú tiene un nombre en singular y en kebab-case. Una subfuncionalidad con opción propia de menú repite la organización. Las subcarpetas se crean cuando contienen alguna pieza. Las páginas y los diálogos se instancian mediante el router y `MatDialog`, respectivamente, y van sin selector. Los componentes reutilizables y la raíz usan `tl-` como selector, y los tokens CSS propios `--tl-sys-`, para compartir las siglas de Transportes Levante y evitar prefijos incompatibles en componentes nuevos (ADR-15 de [Decisiones de frontend](ADR.md)).
 
 ## Navegación y estilos
 

@@ -1,7 +1,7 @@
 import { Component } from '@angular/core';
 
 @Component({
-  selector: 'mlt-footer',
+  selector: 'tl-footer',
   templateUrl: './footer.html',
   styleUrl: './footer.scss',
 })

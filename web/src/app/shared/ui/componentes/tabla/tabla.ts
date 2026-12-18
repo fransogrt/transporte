@@ -30,7 +30,7 @@ export interface PlantillaColumna<T> {
  * interfaz en `shared/ui/componentes/`.
  */
 @Component({
-  selector: 'mlt-tabla',
+  selector: 'tl-tabla',
   imports: [NgTemplateOutlet],
   templateUrl: './tabla.html',
   styleUrl: './tabla.scss',

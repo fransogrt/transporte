@@ -1,4 +1,4 @@
-<mlt-dialogo [titulo]="data.titulo">
+<tl-dialogo [titulo]="data.titulo">
   <form class="selector-territorial__formulario" [formGroup]="formulario" (ngSubmit)="confirmar()">
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Comunidad autónoma</mat-label>
@@ -74,4 +74,4 @@
       <button matButton="filled" type="submit" [disabled]="!confirmable()">Seleccionar</button>
     </div>
   </form>
-</mlt-dialogo>
+</tl-dialogo>

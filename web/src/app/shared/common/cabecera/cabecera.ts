@@ -6,7 +6,7 @@ import { MatToolbar } from '@angular/material/toolbar';
 import { RouterLink } from '@angular/router';
 
 @Component({
-  selector: 'mlt-cabecera',
+  selector: 'tl-cabecera',
   imports: [
     MatButton,
     MatIconButton,
