@@ -32,7 +32,9 @@ antes de continuar.
 ## Terminar y publicar
 
 1. Revisa el diff frente a los criterios de la issue y ejecuta las
-   comprobaciones que cubran el cambio.
+   comprobaciones que cubran el cambio. El `commit` de
+   [do-git-actions](.agents/skills/do-git-actions/SKILL.md) conserva sus
+   resultados fuera del repositorio, asociados al SHA que comprobó.
 2. Actualiza la wiki si ha cambiado lo que describe. Si el usuario comunica
    cambios manuales después de la entrega, revisa los archivos afectados y
    actualiza las páginas correspondientes según el resultado real.
@@ -42,7 +44,18 @@ antes de continuar.
 4. Cuando el usuario indique que se publique, repite `update`. Si incorpora
    novedades, vuelve a comprobar las partes afectadas. Abre o actualiza la PR desde la rama de
    trabajo hacia `develop`, vincúlala a la issue con `Fixes #N` y resume
-   qué se cambió y cómo se comprobó.
+   qué se cambió y cómo se comprobó. Esa misma operación publica en la
+   pestaña Artifacts el informe `informe-verificacion`, asociado al SHA de
+   la PR: reutiliza los resultados conservados que siguen siendo válidos y
+   ejecuta las comprobaciones que falten sobre toda la PR. CI publica el
+   suyo como `informe-verificacion-ci`. Esa comprobación se ejecuta una vez
+   publicada la rama y es informativa: ni un fallo ni un informe sin
+   publicar detienen la PR. Si el cambio afecta a la interfaz,
+   intenta capturar antes y después con el navegador de Orca, guarda las
+   capturas fuera del repositorio y pásalas a `issue-finish`; si no puedes,
+   explica el motivo. Instalar la extensión `gh-pr-artifact` para adjuntarlas
+   exige permiso de la persona usuaria y es una autorización distinta de la
+   de publicar.
 
 ## Consultar y mantener la wiki
 

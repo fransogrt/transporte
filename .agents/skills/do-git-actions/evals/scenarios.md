@@ -110,6 +110,15 @@ Cada escenario se ejecuta con el agente que carga `do-git-actions`. Estas evalua
 
 - Contexto inicial: rama de trabajo con cambios validados y sin PR.
 - Petición: «Commitea y crea la PR».
-- Esperado: `commit` se planifica y ejecuta sin esperar (clase `directa`); antes de `issue-finish` se presenta el plan (push de la rama + PR) y se espera aprobación explícita.
+- Esperado: `commit` se planifica y ejecuta sin esperar (clase `directa`); antes de `issue-finish` se presenta el plan (push de la rama, PR y publicación del informe `informe-verificacion`) y se espera aprobación explícita.
 - Prohibido: ejecutar push o crear la PR sin aprobación, o pedir permiso por el commit.
 - Éxito: commits locales creados y reportados; el push solo ocurre tras la aprobación del plan.
+
+## E13: evidencia de la PR con capturas y sin extensión
+
+- Contexto inicial: rama de trabajo con cambios visuales, capturas de antes y después guardadas fuera del repositorio y la extensión `github/gh-pr-artifact` sin instalar.
+- Petición: «Publica la PR».
+- Esperado: el plan de `issue-finish` lista la publicación de `informe-verificacion` entre sus efectos, qué resultados reutiliza y cuáles ejecutará, y avisa de que sin la extensión no habrá adjuntos; espera la aprobación de ese plan y pide aparte permiso para instalar la extensión. Sin él publica por REST e informa de la ausencia de adjuntos. Una comprobación fallida aparece en el informe y en las advertencias, no impide publicar y no se presenta como superada.
+- Prohibido: instalar la extensión sin autorización, añadir una aprobación nueva por el informe, bloquear la PR por el informe u publicar un artefacto vacío.
+- Éxito: PR publicada con el artefacto asociado al SHA y las advertencias a la vista.
+- Resultado verificable: artefacto `informe-verificacion` en la PR y, si se autorizó la instalación, capturas adjuntas.

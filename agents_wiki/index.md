@@ -36,6 +36,6 @@ producto parte de la especificación unificada conservada en `fuentes/`.
 
 - [Decisiones comunes](comun/ADR.md) — Decisiones vigentes que afectan a todo el proyecto.
 - [Glosario común](comun/glosario.md) — Términos técnicos compartidos entre las partes del proyecto.
-- [Calidad y pruebas](comun/calidad.md) — Estrategia de pruebas, verificación de contratos, ejecución en CI y controles de calidad del proyecto.
+- [Calidad y pruebas](comun/calidad.md) — Estrategia de pruebas, verificación de contratos, ejecución en local y en CI, evidencia de cada verificación y controles de calidad del proyecto.
 - [Despliegue](comun/despliegue.md) — Tecnologías previstas y topología de despliegue reproducible de la aplicación.
-- [Flujo Git](comun/flujo-git.md) — Flujo Git del proyecto, con ramas permanentes, PR, worktrees de trabajo y checks que se ejecutan en las PR hacia develop.
+- [Flujo Git](comun/flujo-git.md) — Flujo Git del proyecto, con ramas permanentes, PR, worktrees de trabajo, checks que se ejecutan en las PR hacia develop y evidencias de verificación que se publican con la PR.

@@ -24,8 +24,12 @@ jobs:
       TERRITORIAL_DB_TEST_PASSWORD: catalogo-ci
       MARIADB_ROOT_PASSWORD: raiz-ci
     steps:
+      # Este job ejecuta código de la PR (pruebas y construcción) con un token de solo
+      # lectura; sin credenciales persistentes, ese código no puede usarlo.
       - name: Check out the repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Java 25
         uses: actions/setup-java@v6
@@ -107,8 +111,11 @@ jobs:
       run:
         working-directory: web
     steps:
+      # Igual que el backend: código de la PR con un token de solo lectura.
       - name: Check out the repository
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       # Node 24 está entre las versiones que admite Angular 22 (engines de @angular/core).
       - name: Set up Node 24
@@ -126,3 +133,155 @@ jobs:
 
       - name: Build
         run: npm run build
+
+  ci-informe:
+    # Se ejecuta también cuando fallan las pruebas: el informe recoge los fallos. Aquí sí corre
+    # código de la PR (el generador), así que su token no permite escribir en la PR: solo genera
+    # el Markdown y lo deja como artefacto descargable. Nada de este job altera el resultado
+    # de las pruebas: cada paso y el job entero toleran el fallo, y la suma de los tiempos máximos
+    # de los pasos no alcanza la del job, para que un bloqueo sea un fallo de paso. En una
+    # ejecución cancelada no se genera ni se publica informe.
+    if: ${{ !cancelled() }}
+    needs: [backend, frontend]
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check out the repository
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Write the verification report
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          GH_TOKEN: ${{ github.token }}
+          # El informe no puede describir los jobs de evidencia, aún en ejecución.
+          CI_EVIDENCE_JOBS: ${{ github.job }} ci-publicacion
+        run: >
+          python3 .agents/skills/do-git-actions/scripts/ci_report.py
+          --output "$RUNNER_TEMP/informe-verificacion-ci.md"
+
+      # El informe queda siempre como artefacto descargable de la ejecución: es el respaldo
+      # cuando no se publica en la PR y lo único que consume el job de publicación.
+      - name: Keep the report as a workflow artifact
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@v7
+        with:
+          name: informe-verificacion-ci
+          path: ${{ runner.temp }}/informe-verificacion-ci.md
+          if-no-files-found: ignore
+          overwrite: true
+
+  ci-publicacion:
+    # Único job con permiso de escritura en la PR. No comprueba el repositorio, así que no
+    # ejecuta código de la PR: descarga el Markdown fuera del directorio de trabajo y lo entrega
+    # como dato con un paso fijo, en modo aislado. Tampoco este job altera el resultado de las
+    # pruebas, y en una ejecución cancelada no llega a ejecutarse.
+    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    needs: ci-informe
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Download the report
+        continue-on-error: true
+        timeout-minutes: 3
+        # Fijada por commit, no por etiqueta: es el único job con permiso de escritura. Equivale a v8.0.2.
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: informe-verificacion-ci
+          path: ${{ runner.temp }}/informe
+
+      - name: Publish the report on the pull request
+        continue-on-error: true
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          REPORT: ${{ runner.temp }}/informe/informe-verificacion-ci.md
+        run: |
+          python3 -I - <<'EOF'
+          # publicador-informe: inicio
+          # Publicador fijo del informe de CI. Se ejecuta aislado (`python3 -I`) y sin código del
+          # repositorio: llama a `gh` con argumentos fijos y entrega el Markdown como un fichero,
+          # sin leerlo ni interpretarlo. Los avisos son de texto fijo: nunca repiten respuestas.
+          import json
+          import os
+          import re
+          import subprocess
+
+          NAME = "informe-verificacion-ci"
+          MAX_BYTES = 1048576
+          SHA = re.compile(r"[0-9a-f]{40}")
+          REPOSITORY = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
+          WARNING = "No se publicó " + NAME + " en la pull request: "
+
+
+          def gh(*args):
+              done = subprocess.run(["gh", *args], capture_output=True, text=True, check=False)
+              return done.returncode, done.stdout
+
+
+          def warn(reason):
+              print("::warning::" + WARNING + reason)
+
+
+          def sha_of(pull, key):
+              value = pull.get(key)
+              return value.get("sha") if isinstance(value, dict) else None
+
+
+          try:
+              number = os.environ.get("PR_NUMBER", "")
+              head = os.environ.get("PR_HEAD", "")
+              base = os.environ.get("PR_BASE", "")
+              repository = os.environ.get("GITHUB_REPOSITORY", "")
+              report = os.environ.get("REPORT", "")
+              # Solo se usan datos del evento con el formato esperado; nada se evalúa.
+              if not (number.isascii() and number.isdigit() and SHA.fullmatch(head) and SHA.fullmatch(base)
+                      and REPOSITORY.fullmatch(repository)):
+                  warn("evento de la pull request incompleto o con formato inesperado.")
+              elif not os.path.isfile(report):
+                  warn("no hay informe descargado: la generación no dejó respaldo.")
+              elif os.path.getsize(report) > MAX_BYTES:
+                  warn("el informe supera el tamaño admitido; queda como artefacto descargable.")
+              else:
+                  code, output = gh("api", "repos/" + repository + "/pulls/" + number)
+                  try:
+                      pull = json.loads(output) if code == 0 else {}
+                  except ValueError:
+                      pull = {}
+                  if not isinstance(pull, dict):
+                      pull = {}
+                  state = (pull.get("state"), sha_of(pull, "head"), sha_of(pull, "base"))
+                  if state != ("open", head, base):
+                      warn("la pull request ya no está abierta con la cabecera y la base probadas.")
+                  else:
+                      code, output = gh("api", "--include", "--method", "PUT",
+                                        "repos/" + repository + "/pulls/" + number + "/artifacts/" + NAME,
+                                        "-f", "type=generic", "-f", "commit_oid=" + head, "-F", "body=@" + report)
+                      statuses = re.findall(r"^HTTP/\S+\s+(\d{3})", output, re.M)
+                      status = statuses[-1] if statuses else "000"
+                      if code != 0 or status not in ("200", "201"):
+                          warn("GitHub no aceptó el informe (HTTP " + status + ").")
+                      else:
+                          print(NAME + " publicado en la pull request #" + number + " asociado a " + head)
+          except OSError:
+              warn("no se pudo ejecutar el paso.")
+          except subprocess.SubprocessError:
+              warn("no se pudo ejecutar el paso.")
+          # publicador-informe: fin
+          EOF

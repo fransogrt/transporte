@@ -1,5 +1,5 @@
 ---
-description: Flujo Git del proyecto, con ramas permanentes, PR, worktrees de trabajo y checks que se ejecutan en las PR hacia develop.
+description: Flujo Git del proyecto, con ramas permanentes, PR, worktrees de trabajo, checks que se ejecutan en las PR hacia develop y evidencias de verificación que se publican con la PR.
 ---
 
 # Flujo Git
@@ -24,7 +24,7 @@ La skill presenta primero un plan de la operación, que trae su clase de aprobac
 
 El ruleset activo de `develop` permite squash y merge commit, requiere `validate-branch` y no exige aprobaciones numéricas. Los rulesets de `release` y `main` permiten solo merge commit y exigen una aprobación; además requieren aprobación del último push. Las promociones conservan así la ascendencia. Si esas reglas cambian y resultan incompatibles, la skill detiene la promoción sin modificar protecciones. Un issue solo pasa a `Done` después de comprobar que su PR se integró en `develop`; crear la PR no basta.
 
-Cada PR hacia `develop` y cada push a `develop` ejecutan además el workflow CI (`.github/workflows/ci.yml`), con un check por parte: `ci-backend` y `ci-frontend`. Qué prueba cada uno se cuenta en [Calidad y pruebas](calidad.md). El ruleset no los exige todavía: informan del resultado en la PR y no bloquean la integración; exigirlos queda pendiente de la persona usuaria (ADR-12 de `comun/ADR.md`). La skill solo comprueba los checks que GitHub exige, así que `issue-finish --merge` puede integrar una PR antes de que CI termine o con CI en rojo: quien revisa comprueba los dos checks en la PR antes de pedir la integración.
+Cada PR hacia `develop` y cada push a `develop` ejecutan además el workflow CI (`.github/workflows/ci.yml`), con un check por parte: `ci-backend` y `ci-frontend`. Qué prueba cada uno se cuenta en [Calidad y pruebas](calidad.md). Dos checks informativos, `ci-informe` y `ci-publicacion`, publican el resultado de esa ejecución como artefacto de la PR sin alterar la conclusión de las pruebas. El ruleset no los exige todavía: informan del resultado en la PR y no bloquean la integración; exigir los dos checks de pruebas queda pendiente de la persona usuaria (ADR-12 de `comun/ADR.md`). La skill solo comprueba los checks que GitHub exige, así que `issue-finish --merge` puede integrar una PR antes de que CI termine o con CI en rojo: quien revisa comprueba los dos checks en la PR antes de pedir la integración.
 
 Al empezar o retomar una tarea y antes de abrir o actualizar su PR, se
 ejecuta `update` desde el worktree limpio de la issue. La operación trae
@@ -45,5 +45,7 @@ lo indique la persona usuaria y lo permita el plan de publicación. Si
 después aporta información o edita archivos manualmente, se revisan esos
 cambios en la rama, se conservan y se actualizan las páginas de wiki
 afectadas antes del siguiente commit o PR (ADR-10 de `comun/ADR.md`).
+
+Al abrir o actualizar una PR, la skill `do-git-actions` publica en su pestaña Artifacts el informe `informe-verificacion`, asociado al SHA de la cabecera. Reutiliza los resultados que conservó `commit` o una publicación anterior mientras las rutas de cada comprobación no hayan cambiado, repite los que fallaron y ejecuta los que falten sobre todos los archivos de la PR; en cada nueva publicación se publica de nuevo. Son comprobaciones informativas: se ejecutan una vez publicada la rama y no condicionan la PR ni su fusión. Esa publicación forma parte de la misma aprobación que el push y no añade otra: quien aprueba el plan de `issue-finish` aprueba también el informe. Un fallo al comprobar o al publicar el informe se informa como advertencia y no impide publicar (ADR-13 de `comun/ADR.md`). El workflow CI publica por separado `informe-verificacion-ci` con el resultado real de sus jobs. Quien revisa comprueba el commit que describe cada informe antes de apoyarse en él. Las capturas de un cambio visual se adjuntan al informe del agente solo cuando la extensión `gh-pr-artifact` está instalada; instalarla exige un permiso propio de la persona usuaria, distinto del que autoriza publicar.
 
 La selección de etiquetas se analiza para issues y PR según su objetivo y cambios reales. El flujo de publicación permite añadir etiquetas existentes al crear una PR o actualizarla, sin retirar las anteriores. El plan incluye la identidad de la PR y sus etiquetas actuales; los cambios invalidan la aprobación. Tras publicar comprueba que las etiquetas solicitadas y las previas siguen presentes antes de permitir el merge. Este comportamiento se implementa en `.agents/skills/do-git-actions/scripts/git_flow.py`.

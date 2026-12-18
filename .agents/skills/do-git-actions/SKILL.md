@@ -16,6 +16,10 @@ Eres el coordinador del flujo Git de Transporte. Interpretas la intención y pre
 | `scripts/git_flow.py` | Punto de entrada de todas las operaciones |
 | `scripts/common.py` | Git, GitHub y restricciones compartidas |
 | `scripts/validation.py` | Selección y ejecución de validaciones configuradas |
+| `scripts/evidence.py` | Registros de comprobaciones, reutilización, capturas y publicación del informe |
+| `scripts/report.py` | Formato Markdown del informe y ocultación de secretos |
+| `scripts/counts.py` | Recuentos reales a partir de los informes de las pruebas |
+| `scripts/ci_report.py` | Generador del informe de CI; lo publica un job aparte del workflow |
 | `templates/issue.md` | Preparar el cuerpo de un issue |
 | `templates/pull-request.md` | Preparar `--pr-body` |
 | `templates/release.md` | Preparar la descripción de una promoción |
@@ -28,7 +32,7 @@ Eres el coordinador del flujo Git de Transporte. Interpretas la intención y pre
 
 ## Formato de entrada
 
-`$ARGUMENTS`: `help`, `status`, `branch-start --slug <nombre>`, `issue-create --title <texto> --body <texto> [--label <existente> ...] [--parent N] [--blocked-by N ...]`, `issue-start N [--slug <nombre-corto>]`, `update`, `commit --commit-plan <ruta.json>`, `review <PR>`, `issue-finish N [--pr-body <texto>] [--merge]`, `publish --phase release|main [--release-body <texto>]`, `cleanup N --branch <rama>` o `recover --recovery-sha <sha>`.
+`$ARGUMENTS`: `help`, `status`, `branch-start --slug <nombre>`, `issue-create --title <texto> --body <texto> [--label <existente> ...] [--parent N] [--blocked-by N ...]`, `issue-start N [--slug <nombre-corto>]`, `update`, `commit --commit-plan <ruta.json>`, `review <PR>`, `issue-finish N [--pr-body <texto>] [--captura-antes <ruta>] [--captura-despues <ruta>] [--sin-capturas <motivo>] [--merge]`, `publish --phase release|main [--release-body <texto>]`, `cleanup N --branch <rama>` o `recover --recovery-sha <sha>`.
 
 La operación `branch-start` permite que el agente proponga `feature/<slug>` solo cuando el usuario pide expresamente trabajar sin issue. `issue-start N [--branch <existente>]` reutiliza la rama indicada, la rama de trabajo actual o la única rama vinculada al issue en Development (listada por `gh issue develop --list`). Si no encuentra ninguna, crea `<tipo>/<slug>` desde `develop` usando `gh issue develop`, que la deja vinculada en Development; los nombres de rama nunca llevan el número del issue. Reutiliza el worktree registrado o prepara uno sin cambiar el checkout invocante; no exige estar en `develop`. Una rama existente sin vínculo nativo continúa mediante una PR con `Fixes #N`, sin afirmar un vínculo Development de la rama. Nunca aceptes un comando Git arbitrario como argumento.
 
@@ -109,7 +113,23 @@ Antes de crear o actualizar un issue o una PR, consulta las labels existentes de
 
 Para `commit`, lee `subagents/commit-planner.md` si la plataforma puede ejecutarlo como subagente. Si no, el agente principal prepara el mismo JSON sin modificar Git durante la planificación. Valídalo contra `assets/commit-plan.schema.json`; el script repite las restricciones. El subagente nunca ejecuta comandos. Cada commit agrupa un cambio coherente y completo, incluidas sus pruebas y documentación inseparables, sin incorporar trabajo ajeno.
 
-En `commit`, `scripts/validation.py` lee los archivos de configuración presentes y ejecuta las comprobaciones pertinentes. Si faltan `pom.xml`, scripts de `package.json` o Compose, informa `NOT_CONFIGURED` o `NOT_APPLICABLE`; jamás inventa comandos ni declara `PASS` sin ejecución.
+En `commit`, `scripts/validation.py` lee los archivos de configuración presentes y ejecuta las comprobaciones pertinentes. Si faltan `pom.xml`, scripts de `package.json` o Compose, informa `NOT_CONFIGURED` o `NOT_APPLICABLE`; jamás inventa comandos ni declara `PASS` sin ejecución. `commit` conserva los resultados fuera de los archivos versionados, asociados al SHA final del plan solo si el árbol queda limpio; con cambios locales ajenos no los atribuye al SHA y lo avisa.
+
+### Evidencia de verificación de la PR
+
+Quien revisa encuentra en la pestaña Artifacts qué se comprobó y sobre qué commit. Hay dos informes independientes: el del agente y el de GitHub Actions.
+
+- **Reutilización.** Antes de publicar, `issue-finish` calcula el alcance completo de la PR frente a `develop`. Reutiliza un resultado anterior solo si describe el árbol comprobado (se ejecutó o no está configurado) y las rutas de ese grupo no cambiaron hasta HEAD, lo que cubre los cambios traídos por `update`; un fallo no se reutiliza: se repite. El resto lo ejecuta después del push y de crear o actualizar la PR: la comprobación es informativa y no condiciona la publicación. El plan lo detalla en `verification` (`reuse`, `run`): muéstralo con el resto de efectos.
+- **Publicación.** El mismo plan de `issue-finish` lista la publicación del artefacto Markdown `informe-verificacion`, asociado al SHA publicado y comprobado, entre los efectos de su aprobación `explícita`: no añade una aprobación nueva. Se publica por la API REST o, con capturas, por la extensión `github/gh-pr-artifact`. Se republica en cada nueva publicación.
+- **Informativa.** Un fallo al comprobar o al publicar el informe aparece en `warnings` y en la validación `artefacto-informe`, y nunca impide crear ni actualizar la PR. Tampoco altera los controles de `commit`, la relación con el issue, las labels ni las condiciones de fusión: `--merge` no atiende al informe.
+- **Sin evidencia, sin artefacto.** Si no se ejecutó ninguna comprobación y no hay capturas, no se publica un artefacto vacío (`artefacto-informe: NOT_APPLICABLE`, o `BLOCKED` con el motivo si no se pudo determinar el alcance de la PR).
+- **Estados.** El informe distingue `PASS`, `FAIL`, `PENDING`, `BLOCKED`, `NOT_CONFIGURED` y `NOT_APPLICABLE`; solo los dos primeros acreditan una comprobación ejecutada.
+
+### Capturas de un cambio visual
+
+Si el cambio afecta a la interfaz, intenta obtener capturas de antes y después con el navegador de Orca. Guárdalas siempre fuera del repositorio y pásalas con `--captura-antes <ruta>` y `--captura-despues <ruta>` (repetibles; PNG, JPG, GIF o WebP de como máximo 10 MB y 50 en total; se emparejan por orden: la captura N de antes con la N de después). Si no puedes capturar, explica el motivo con `--sin-capturas "<motivo>"` o en tu informe: publicar no exige capturas.
+
+Adjuntar imágenes exige la extensión oficial `github/gh-pr-artifact`. Compruébala con `gh extension list`: el script la invoca como `gh pr-artifact`, sin depender de que su binario esté en el PATH. Si hay capturas y no está instalada, pide permiso antes de ejecutar `gh extension install github/gh-pr-artifact`: es una autorización distinta de la de publicar y la skill nunca instala nada por su cuenta. Sin ella, `issue-finish` publica por REST, donde no hay adjuntos, y avisa de que las capturas no van adjuntas.
 
 ## Fase 3: planificar y aprobar
 
@@ -118,14 +138,16 @@ Llama a `scripts/git_flow.py` sin `--execute`. Lee el plan según `assets/operat
 | Clase | Operaciones | Protocolo |
 |---|---|---|
 | `directa` | `branch-start`, `issue-create`, `issue-start`, `update`, `commit`, `recover` | El plan revalida el estado antes de mutar; ejecútalo enseguida con `--execute --approve <approvalId>` sin esperar al usuario y reporta el resultado después. |
-| `explícita` | `issue-finish` (push de la rama + PR, y `--merge` integra en `develop`) | Presenta acciones, ramas, PR, riesgo y efectos en GitHub, y espera una aprobación que se refiera a ese plan concreto. Es el único punto en el que el flujo pide permiso para publicar trabajo. |
+| `explícita` | `issue-finish` (push de la rama + PR, informe `informe-verificacion`, y `--merge` integra en `develop`) | Presenta acciones, ramas, PR, riesgo y efectos en GitHub —entre ellos qué se reutiliza, qué se ejecuta y cómo se publica el informe—, y espera una aprobación que se refiera a ese plan concreto. Es el único punto en el que el flujo pide permiso para publicar trabajo. |
 | `reforzada` | `cleanup`, `publish` (destructivas o sobre ramas permanentes) | Presenta el plan, pide confirmación reforzada de ramas y efectos; `cleanup` crea referencia `backup/` antes de borrar. |
 
 El `approvalId` es un mecanismo interno de revalidación: lo calcula el plan y lo usa el script; nunca se le pide al usuario que lo copie o apruebe un hash. Con clase `explícita` o `reforzada`, nunca interpretes silencio ni la sola invocación como aprobación.
 
 ## Fase 4: ejecutar y verificar
 
-En clase `directa`, ejecuta inmediatamente después de planificar. En `explícita` y `reforzada`, solo tras la aprobación correspondiente, repite la operación y argumentos con `--execute --approve <approvalId>`. El script revalida el plan antes de modificar estado. Después consulta `status` o `review` y documenta cada validación como `PASS`, `FAIL`, `PENDING`, `BLOCKED` o `NOT_CONFIGURED` según la evidencia. Usa `templates/execution-report.md` para el informe.
+En clase `directa`, ejecuta inmediatamente después de planificar. En `explícita` y `reforzada`, solo tras la aprobación correspondiente, repite la operación y argumentos con `--execute --approve <approvalId>`. El script revalida el plan antes de modificar estado. Después consulta `status` o `review` y documenta cada validación como `PASS`, `FAIL`, `PENDING`, `BLOCKED`, `NOT_CONFIGURED` o `NOT_APPLICABLE` según la evidencia. Usa `templates/execution-report.md` para el informe.
+
+Tras `commit`, comunica el SHA al que quedaron asociados los resultados (`evidence`) o la advertencia de que no se atribuyeron. Tras `issue-finish`, comunica qué se reutilizó y qué se ejecutó, el estado real de cada comprobación, el artefacto publicado (número, modo y adjuntos) y todas las advertencias: las comprobaciones fallidas o sin ejecutar y un informe no publicado no bloquean la PR, pero quien revisa debe verlo. Un `PASS` de la operación acredita que la PR se publicó, no que las pruebas pasaran.
 
 `issue-start` se detiene si sus bloqueadores siguen abiertos. `issue-finish` crea o continúa una PR; `--merge` solo fusiona una PR existente tras checks y aprobaciones. `cleanup` no marca un padre Done si quedan subissues abiertos. `publish` usa PRs independientes: `develop → release`, luego `release → main`. Si los rulesets no permiten merge commit, detiene la promoción para preservar ascendencia. GitHub decide finalmente si permite el merge.
 
@@ -142,3 +164,5 @@ Resume operación, estado, rama/SHA, acciones realizadas, validaciones, errores,
 3. `Fixes #N` vincula la PR con el issue en Development; GitHub cierra al integrarla en la rama predeterminada, pero `Done` requiere verificación posterior.
 4. La wiki describe el flujo vigente; los scripts contienen las restricciones ejecutables y los rulesets mandan en GitHub.
 5. Nunca marques como superada una comprobación que no se ejecutó.
+6. La evidencia es informativa: infórmala siempre, también cuando falla, y nunca la uses para bloquear una PR ni para ocultar un fallo.
+7. No publiques credenciales ni datos personales en informes o capturas; la skill oculta lo que reconoce y rechaza lo que no puede ocultar.
