@@ -3,9 +3,9 @@
 html {
   @include mat.dialog-overrides(
     (
-      container-shape: var(--mlt-sys-border-radius-4),
-      container-color: var(--mlt-sys-color-blanco-9),
-      container-elevation-shadow: var(--mlt-sys-box-shadow-5),
+      container-shape: var(--tl-sys-border-radius-4),
+      container-color: var(--tl-sys-color-blanco-9),
+      container-elevation-shadow: var(--tl-sys-box-shadow-5),
     )
   );
 }

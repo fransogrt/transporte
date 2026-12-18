@@ -1,9 +1,9 @@
 .footer {
   // Azul medio de marca: claramente más claro que la barra del portal (azul-2)
-  --footer-tinta: var(--mlt-sys-color-blanco-9);
+  --footer-tinta: var(--tl-sys-color-blanco-9);
   --footer-linea: color-mix(in srgb, var(--footer-tinta) 20%, transparent);
 
-  background: color-mix(in srgb, var(--mlt-sys-color-azul-1) 80%, var(--mlt-sys-color-blanco-9));
+  background: color-mix(in srgb, var(--tl-sys-color-azul-1) 80%, var(--tl-sys-color-blanco-9));
   border-top: 1px solid var(--footer-linea);
 }
 
@@ -12,8 +12,8 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--mlt-sys-margin-4);
-  padding-block: var(--mlt-sys-padding-5);
+  gap: var(--tl-sys-margin-4);
+  padding-block: var(--tl-sys-padding-5);
 }
 
 // El logo llega en silueta blanca, a juego con la tinta del footer, sin fondo propio

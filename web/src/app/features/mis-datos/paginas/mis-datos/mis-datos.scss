@@ -9,30 +9,30 @@
 .mis-datos {
   flex: 1;
   padding-block: clamp(2.5rem, 5vw, 4rem) clamp(3.5rem, 7vw, 5.5rem);
-  background: color-mix(in srgb, var(--mlt-sys-color-azul-1) 5%, var(--mlt-sys-color-blanco-9));
+  background: color-mix(in srgb, var(--tl-sys-color-azul-1) 5%, var(--tl-sys-color-blanco-9));
 }
 
 // El bloque de la vista se centra en la pantalla
 .mis-datos__contenido {
   box-sizing: border-box;
-  width: min(calc(100% - 2 * var(--mlt-sys-margin-4)), 44rem);
+  width: min(calc(100% - 2 * var(--tl-sys-margin-4)), 44rem);
   margin-inline: auto;
 }
 
 .mis-datos h1 {
-  margin: var(--mlt-sys-margin-4) 0 0;
-  color: var(--mlt-sys-color-azul-1);
+  margin: var(--tl-sys-margin-4) 0 0;
+  color: var(--tl-sys-color-azul-1);
   font-size: clamp(2rem, 3.5vw, 2.5rem);
-  font-weight: var(--mlt-sys-font-weight-bold);
+  font-weight: var(--tl-sys-font-weight-bold);
   line-height: 1.08;
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
 
 .mis-datos__entrada {
-  margin: var(--mlt-sys-margin-4) 0 0;
+  margin: var(--tl-sys-margin-4) 0 0;
   max-width: 52ch;
-  color: var(--mlt-sys-color-gris-2);
+  color: var(--tl-sys-color-gris-2);
   line-height: 1.6;
 }
 
@@ -41,10 +41,10 @@
   position: relative;
   box-sizing: border-box;
   width: 100%;
-  margin-top: var(--mlt-sys-margin-6);
-  border-radius: var(--mlt-sys-border-radius-3);
-  background: var(--mlt-sys-color-blanco-9);
-  box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--mlt-sys-color-azul-1) 7%, transparent);
+  margin-top: var(--tl-sys-margin-6);
+  border-radius: var(--tl-sys-border-radius-3);
+  background: var(--tl-sys-color-blanco-9);
+  box-shadow: 0 0.75rem 2rem color-mix(in srgb, var(--tl-sys-color-azul-1) 7%, transparent);
 }
 
 .mis-datos__cuerpo {
@@ -52,16 +52,16 @@
 }
 
 .mis-datos__cuerpo h2 {
-  margin: 0 0 var(--mlt-sys-margin-4);
-  color: var(--mlt-sys-color-azul-1);
+  margin: 0 0 var(--tl-sys-margin-4);
+  color: var(--tl-sys-color-azul-1);
   font-size: 1rem;
-  font-weight: var(--mlt-sys-font-weight-bold);
+  font-weight: var(--tl-sys-font-weight-bold);
   letter-spacing: 0.01em;
 }
 
 .mis-datos form {
   display: grid;
-  gap: var(--mlt-sys-margin-4);
+  gap: var(--tl-sys-margin-4);
 }
 
 .mis-datos__acciones {
@@ -69,22 +69,22 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: var(--mlt-sys-margin-3);
-  margin-top: var(--mlt-sys-margin-5);
-  padding-top: var(--mlt-sys-margin-4);
-  border-top: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
+  gap: var(--tl-sys-margin-3);
+  margin-top: var(--tl-sys-margin-5);
+  padding-top: var(--tl-sys-margin-4);
+  border-top: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 12%, transparent);
 }
 
 // La contraseña es una acción secundaria: texto discreto frente al par principal
 .mis-datos__contrasena {
-  --mat-button-text-label-text-color: var(--mlt-sys-color-gris-2);
-  --mat-button-text-state-layer-color: var(--mlt-sys-color-gris-2);
+  --mat-button-text-label-text-color: var(--tl-sys-color-gris-2);
+  --mat-button-text-state-layer-color: var(--tl-sys-color-gris-2);
 }
 
 .mis-datos__acciones-principales {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--mlt-sys-margin-3);
+  gap: var(--tl-sys-margin-3);
 }
 
 .mis-datos__acciones button {
@@ -92,14 +92,14 @@
 }
 
 .mis-datos__aviso {
-  margin: var(--mlt-sys-margin-4) 0 0;
-  padding: var(--mlt-sys-margin-4);
-  border-left: 4px solid var(--mlt-sys-color-azul-1);
-  border-radius: 0 var(--mlt-sys-border-radius-2) var(--mlt-sys-border-radius-2) 0;
-  background: color-mix(in srgb, var(--mlt-sys-color-azul-1) 5%, var(--mlt-sys-color-blanco-9));
-  font-size: var(--mlt-sys-font-size-2);
+  margin: var(--tl-sys-margin-4) 0 0;
+  padding: var(--tl-sys-margin-4);
+  border-left: 4px solid var(--tl-sys-color-azul-1);
+  border-radius: 0 var(--tl-sys-border-radius-2) var(--tl-sys-border-radius-2) 0;
+  background: color-mix(in srgb, var(--tl-sys-color-azul-1) 5%, var(--tl-sys-color-blanco-9));
+  font-size: var(--tl-sys-font-size-2);
   line-height: 1.55;
-  color: var(--mlt-sys-color-gris-2);
+  color: var(--tl-sys-color-gris-2);
 }
 
 @media (max-width: 35rem) {

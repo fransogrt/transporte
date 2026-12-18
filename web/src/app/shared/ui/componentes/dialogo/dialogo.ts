@@ -10,7 +10,7 @@ export interface ConfiguracionDialogo {
 }
 
 @Component({
-  selector: 'mlt-dialogo',
+  selector: 'tl-dialogo',
   imports: [MatDialogClose, MatIcon, MatIconButton],
   templateUrl: './dialogo.html',
   styleUrl: './dialogo.scss',

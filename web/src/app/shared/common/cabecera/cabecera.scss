@@ -1,12 +1,12 @@
 .cabecera {
   // Tokens de diseño
-  --cabecera-tinta: var(--mlt-sys-color-azul-1);
+  --cabecera-tinta: var(--tl-sys-color-azul-1);
   --cabecera-linea: color-mix(in srgb, var(--cabecera-tinta) 12%, transparent);
 
   position: sticky;
   top: 0;
   z-index: 10;
-  background: var(--mlt-sys-color-blanco-9);
+  background: var(--tl-sys-color-blanco-9);
   border-bottom: 1px solid var(--cabecera-linea);
   box-shadow: 0 0.25rem 1rem color-mix(in srgb, var(--cabecera-tinta) 8%, transparent);
 
@@ -26,10 +26,10 @@
 // cliente: el panel del trabajador navega en barra lateral propia (ADR-11)
 // La tinta blanca hereda a toolbar, botones, hamburguesa y líneas sin tocar la pública
 .cabecera--portal {
-  --cabecera-tinta: var(--mlt-sys-color-blanco-9);
-  --cabecera-linea: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 22%, transparent);
+  --cabecera-tinta: var(--tl-sys-color-blanco-9);
+  --cabecera-linea: color-mix(in srgb, var(--tl-sys-color-blanco-9) 22%, transparent);
 
-  background: var(--mlt-sys-color-azul-2);
+  background: var(--tl-sys-color-azul-2);
   box-shadow: 0 0.25rem 1rem rgb(0 0 0 / 30%);
 }
 
@@ -37,7 +37,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--mlt-sys-margin-4);
+  gap: var(--tl-sys-margin-4);
 }
 
 .cabecera--portal .cabecera__fila {
@@ -49,7 +49,7 @@
 .cabecera__lateral {
   display: flex;
   align-items: center;
-  gap: var(--mlt-sys-margin-3);
+  gap: var(--tl-sys-margin-3);
   margin-left: auto;
 }
 
@@ -80,7 +80,7 @@
 .cabecera__acciones {
   display: none;
   align-items: center;
-  gap: var(--mlt-sys-margin-3);
+  gap: var(--tl-sys-margin-3);
 
   // Botones con la tinta de la marca sobre su fondo
   --mat-button-text-label-text-color: var(--cabecera-tinta);
@@ -89,8 +89,8 @@
   --mat-button-outlined-outline-color: color-mix(in srgb, var(--cabecera-tinta) 35%, transparent);
   --mat-button-outlined-state-layer-color: var(--cabecera-tinta);
   --mat-button-filled-container-color: var(--cabecera-tinta);
-  --mat-button-filled-label-text-color: var(--mlt-sys-color-blanco-9);
-  --mat-button-filled-state-layer-color: var(--mlt-sys-color-blanco-9);
+  --mat-button-filled-label-text-color: var(--tl-sys-color-blanco-9);
+  --mat-button-filled-state-layer-color: var(--tl-sys-color-blanco-9);
 }
 
 .cabecera__acciones--portal {
@@ -102,15 +102,15 @@
 .cabecera__marca {
   display: flex;
   align-items: center;
-  gap: var(--mlt-sys-margin-3);
+  gap: var(--tl-sys-margin-3);
   min-width: 0;
 }
 
 .cabecera__area {
   display: none;
-  padding-left: var(--mlt-sys-margin-3);
+  padding-left: var(--tl-sys-margin-3);
   border-left: 1px solid var(--cabecera-linea);
-  color: var(--mlt-sys-color-gris-2);
+  color: var(--tl-sys-color-gris-2);
   font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
@@ -119,7 +119,7 @@
 }
 
 .cabecera--portal .cabecera__area {
-  color: color-mix(in srgb, var(--mlt-sys-color-blanco-9) 70%, transparent);
+  color: color-mix(in srgb, var(--tl-sys-color-blanco-9) 70%, transparent);
 }
 
 // Zona de usuario: el icono clásico de persona abre el desplegable de cuenta
@@ -152,26 +152,26 @@
 .cabecera__nombre-menu {
   display: block;
   padding: 0.75rem 1rem;
-  color: var(--mlt-sys-color-gris-2);
-  border-top: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
+  color: var(--tl-sys-color-gris-2);
+  border-top: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 12%, transparent);
 }
 
 .cabecera__usuario-datos {
   display: block;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--mlt-sys-color-azul-1) 12%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 12%, transparent);
 }
 
 .cabecera__usuario-nombre {
   display: block;
-  color: var(--mlt-sys-color-azul-1);
+  color: var(--tl-sys-color-azul-1);
   font-weight: 600;
 }
 
 .cabecera__usuario-correo {
   display: block;
   margin-top: 0.125rem;
-  color: var(--mlt-sys-color-gris-2);
+  color: var(--tl-sys-color-gris-2);
   font-size: 0.875rem;
 }
 

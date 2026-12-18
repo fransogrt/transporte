@@ -146,7 +146,7 @@ const GRUPOS: readonly GrupoPanel[] = [
  * persona trabajadora. El contenido de cada pantalla se proyecta en el cuerpo.
  */
 @Component({
-  selector: 'mlt-panel-trabajador',
+  selector: 'tl-panel-trabajador',
   imports: [RouterLink],
   templateUrl: './panel-trabajador.html',
   styleUrl: './panel-trabajador.scss',
