@@ -1,0 +1,14 @@
+.dialogo-no-disponible__mensaje {
+  margin: 0;
+  line-height: 1.55;
+}
+
+.dialogo-no-disponible__acciones {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--mlt-sys-margin-4);
+}
+
+.dialogo-no-disponible__acciones button {
+  min-height: 3rem;
+}
