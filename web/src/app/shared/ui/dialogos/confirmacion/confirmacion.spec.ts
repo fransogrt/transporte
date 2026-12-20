@@ -43,6 +43,23 @@ describe('Confirmación genérica', () => {
     await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
   });
 
+  it('abre con el foco en «Cancelar»: aceptar exige un paso deliberado', async () => {
+    // Este DOM de pruebas no da geometría a los controles y, sin ella, CDK los
+    // considera invisibles y no los enfoca
+    const geometria = vi
+      .spyOn(Element.prototype, 'getClientRects')
+      .mockReturnValue([{ width: 10, height: 10 } as DOMRect] as unknown as DOMRectList);
+
+    try {
+      const { documentos } = abrir();
+      await documentos.getHarness(MatDialogHarness);
+
+      await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Cancelar');
+    } finally {
+      geometria.mockRestore();
+    }
+  });
+
   it('admite textos propios en sus botones', async () => {
     const { documentos } = abrir({ textoAceptar: 'Continuar', textoCancelar: 'Volver' });
     await documentos.getHarness(MatDialogHarness);

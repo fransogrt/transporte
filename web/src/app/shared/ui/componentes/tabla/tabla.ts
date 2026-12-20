@@ -1,4 +1,4 @@
-import { Component, TemplateRef, input, output, signal } from '@angular/core';
+import { Component, TemplateRef, computed, effect, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/paginator';
 
@@ -110,7 +110,41 @@ export class Tabla<T> {
   protected readonly ayudaAbierta = signal<number | null>(null);
   /** Última ordenación pedida, para invertirla aunque la pantalla aún no la haya aplicado. */
   private readonly ordenPedida = signal<OrdenTabla | null>(null);
+  /** Ha terminado al menos una lectura. */
+  private readonly leido = signal(false);
   protected readonly idAyuda = `tl-tabla-ayuda-${proximoId++}`;
+
+  /**
+   * Ordenación que se marca en el encabezado. Mientras carga una pantalla que
+   * aún no tiene filas no hay nada ordenado; una vez leída, el orden vigente se
+   * marca aunque la búsqueda no de resultados.
+   */
+  protected readonly ordenVigente = computed<OrdenTabla | null>(() =>
+    this.cargando() && this.filas().length === 0 ? null : this.orden(),
+  );
+
+  /**
+   * El paginador no aparece hasta la primera lectura; después se mantiene
+   * aunque no haya filas, para que una recarga no destruya el control del
+   * paginador que tiene el foco.
+   */
+  protected readonly hayPaginador = computed(
+    () => this.pagina() !== null && !(this.cargando() && !this.leido()),
+  );
+
+  constructor() {
+    // Dejar de cargar después de haber cargado termina una lectura. Si vuelve
+    // a cargar antes de que este efecto lo vea, la anterior se canceló y no
+    // cuenta como leída.
+    let cargaba = false;
+    effect(() => {
+      const carga = this.cargando();
+      if (cargaba && !carga) {
+        this.leido.set(true);
+      }
+      cargaba = carga;
+    });
+  }
 
   protected columnasTotales(): number {
     return this.columnas().length + (this.plantillaAcciones() ? 1 : 0);
@@ -121,7 +155,7 @@ export class Tabla<T> {
     if (!columna.clave) {
       return null;
     }
-    const orden = this.orden();
+    const orden = this.ordenVigente();
     if (orden?.clave !== columna.clave) {
       return 'none';
     }

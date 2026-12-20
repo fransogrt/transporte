@@ -26,16 +26,16 @@
               <button
                 type="button"
                 class="c-tabla__orden"
-                [class.c-tabla__orden--activo]="orden()?.clave === columna.clave"
+                [class.c-tabla__orden--activo]="ordenVigente()?.clave === columna.clave"
                 (click)="alOrdenar(columna)"
               >
                 {{ columna.titulo }}
-                @if (orden()?.clave === columna.clave) {
+                @if (ordenVigente()?.clave === columna.clave) {
                   <svg
                     class="c-tabla__icono"
                     viewBox="0 0 24 24"
                     aria-hidden="true"
-                    [class.c-tabla__icono--asc]="orden()?.direccion === 'asc'"
+                    [class.c-tabla__icono--asc]="ordenVigente()?.direccion === 'asc'"
                   >
                     <path d="M12 5v14" />
                     <path d="M19 12l-7 7-7-7" />
@@ -108,7 +108,7 @@
       }
     </tbody>
   </table>
-  @if (pagina() !== null) {
+  @if (hayPaginador()) {
     <mat-paginator
       [length]="total()"
       [pageIndex]="pagina()! - 1"

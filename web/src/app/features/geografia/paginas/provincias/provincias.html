@@ -3,14 +3,14 @@
   [nombreUsuario]="nombreTrabajador"
   (noDisponible)="noDisponible($event)"
 >
-  <main class="l-gestion">
+  <div class="l-gestion">
     <tl-migas-pan class="l-gestion__migas" [migas]="migas()" [etiqueta]="etiquetaMigas" />
     <div class="l-gestion__contenido">
       <section class="l-gestion__panel" aria-labelledby="provincias-titulo">
         <div class="l-gestion__cuerpo">
           <div class="l-gestion__cabecera">
             <div>
-              <h2 class="l-gestion__titulo" id="provincias-titulo">{{ titulo() }}</h2>
+              <h1 class="l-gestion__titulo" id="provincias-titulo">{{ titulo() }}</h1>
               <p class="l-gestion__recuento">{{ recuento() }}</p>
             </div>
             <button matButton="filled" type="button" (click)="nueva()">Nueva provincia</button>
@@ -35,25 +35,27 @@
           @if (error()) {
             <p class="l-gestion__aviso" role="alert">
               {{ error() }}
-              <button matButton type="button" (click)="cargar()">Reintentar</button>
+              <button matButton type="button" (click)="reintentar()">Reintentar</button>
             </p>
           }
 
-          <tl-tabla
-            [columnas]="columnas()"
-            [filas]="visibles()"
-            etiqueta="Provincias de la comunidad"
-            [mensajeVacio]="mensajeVacio()"
-            [rastrear]="porCodigo"
-            [plantillaAcciones]="acciones()"
-            [orden]="orden()"
-            (cambioOrden)="alOrdenar($event)"
-            [cargando]="cargando()"
-          />
+          @if (listadoVisible()) {
+            <tl-tabla
+              [columnas]="columnas()"
+              [filas]="visibles()"
+              etiqueta="Provincias de la comunidad"
+              [mensajeVacio]="mensajeVacio()"
+              [rastrear]="porCodigo"
+              [plantillaAcciones]="acciones()"
+              [orden]="orden()"
+              (cambioOrden)="alOrdenar($event)"
+              [cargando]="cargando()"
+            />
+          }
         </div>
       </section>
     </div>
-  </main>
+  </div>
 </tl-panel-trabajador>
 
 <ng-template #enlaceNombre let-provincia>

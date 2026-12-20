@@ -130,6 +130,30 @@ describe('Diálogo de comunidad', () => {
     await cerrado();
   });
 
+  it('abre con el foco en su primer campo, no en la cruz ni en el contenedor', async () => {
+    // Este DOM de pruebas no da geometría a los controles y, sin ella, CDK los
+    // considera invisibles y no los enfoca
+    const geometria = vi
+      .spyOn(Element.prototype, 'getClientRects')
+      .mockReturnValue([{ width: 10, height: 10 } as DOMRect] as unknown as DOMRectList);
+
+    try {
+      const resultado = abrir({ modo: 'alta' });
+      await documentos.getHarness(MatDialogHarness);
+
+      await expect
+        .poll(() => document.activeElement?.getAttribute('formcontrolname'))
+        .toBe('codigo');
+
+      // Sin cambios, Cancelar cierra directamente
+      await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
+      await expect(resultado).resolves.toBeNull();
+      await cerrado();
+    } finally {
+      geometria.mockRestore();
+    }
+  });
+
   it('rechaza un código que no son dos dígitos', async () => {
     const resultado = abrir({ modo: 'alta' });
     await documentos.getHarness(MatDialogHarness);

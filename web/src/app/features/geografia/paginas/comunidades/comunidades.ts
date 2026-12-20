@@ -24,6 +24,7 @@ import { DialogoComunidadService } from '../../dialogos/dialogo-comunidad/dialog
 import {
   AYUDA_INE,
   ETIQUETA_MIGAS,
+  FocoDelListado,
   NOMBRE_TRABAJADOR_EJEMPLO,
   RUTA_GESTION,
   explicarNoDisponible,
@@ -79,6 +80,7 @@ export class Comunidades {
   private readonly comunidades = signal<readonly Comunidad[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal('');
+  private readonly foco = new FocoDelListado();
 
   private readonly enlaceNombre =
     viewChild.required<TemplateRef<PlantillaColumna<Comunidad>>>('enlaceNombre');
@@ -119,7 +121,14 @@ export class Comunidades {
 
   protected readonly acciones = computed(() => this.accionesFila());
 
+  /**
+   * Recuento discreto bajo el título. Hasta leer el catálogo no hay nada que
+   * contar: ni mientras carga ni si la lectura falló.
+   */
   protected readonly recuento = computed(() => {
+    if (this.comunidades().length === 0 && (this.cargando() || this.error())) {
+      return '';
+    }
     const total = this.comunidades().length;
     const visibles = this.visibles().length;
     if (visibles !== total) {
@@ -127,6 +136,16 @@ export class Comunidades {
     }
     return total === 1 ? '1 comunidad' : `${total} comunidades`;
   });
+
+  /**
+   * El listado se oculta cuando la lectura falla sin filas que mostrar: solo
+   * queda el aviso con «Reintentar», sin un mensaje de vacío que diga lo
+   * contrario. Mientras reintenta vuelve, para anunciar la carga, y las filas
+   * ya leídas se conservan junto al aviso.
+   */
+  protected readonly listadoVisible = computed(
+    () => this.cargando() || !this.error() || this.comunidades().length > 0,
+  );
 
   /** Sin búsqueda, el vacío describe al catálogo; con ella, lo que no coincide. */
   protected readonly mensajeVacio = computed(() =>
@@ -160,6 +179,14 @@ export class Comunidades {
 
   protected alOrdenar(orden: OrdenTabla): void {
     this.estado.actualizar({ orden: orden.clave, direccion: orden.direccion });
+  }
+
+  /** Reintenta la lectura y, si vuelve el listado, lleva el foco hasta él: el aviso que lo tenía desaparece. */
+  protected async reintentar(): Promise<void> {
+    await this.cargar();
+    if (!this.error()) {
+      this.foco.alListado();
+    }
   }
 
   protected noDisponible(accion: string): void {
@@ -206,7 +233,10 @@ export class Comunidades {
     }
     try {
       await this.catalogo.eliminarComunidad(comunidad.code);
+      // La posición se toma antes de recargar: la fila aún está en el listado
+      const posicion = this.visibles().findIndex((visible) => visible.code === comunidad.code);
       await this.hecho(`«${comunidad.name}» se ha eliminado.`);
+      this.foco.trasEliminar(posicion, this.visibles().length);
     } catch (error) {
       this.notificaciones.error(mensajeErrorApi(error));
       await this.cargar();

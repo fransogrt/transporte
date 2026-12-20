@@ -44,7 +44,8 @@ export class SelectorTerritorialService {
       width: configuracion.width ?? '480px',
       maxWidth: configuracion.maxWidth ?? '90vw',
       ariaLabel: configuracion.titulo,
-      autoFocus: 'dialog',
+      // El foco abre en el primer desplegable, marcado con `cdkFocusInitial`, y no en la cruz
+      autoFocus: 'first-tabbable',
     });
     const resultado = await firstValueFrom(referencia.afterClosed());
     return esSeleccion(resultado) ? resultado : null;

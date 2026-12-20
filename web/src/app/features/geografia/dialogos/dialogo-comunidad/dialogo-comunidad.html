@@ -12,6 +12,7 @@
         inputmode="numeric"
         autocomplete="off"
         [readonly]="editando"
+        cdkFocusInitial
       />
       @if (formulario.controls.codigo.hasError('required')) {
         <mat-error>Indica el código INE de la comunidad.</mat-error>

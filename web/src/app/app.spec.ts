@@ -1,10 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { App } from './app';
+import { appConfig } from './app.config';
 import { routes } from './app.routes';
 
 describe('Web pública', () => {
@@ -68,5 +70,33 @@ describe('Web pública', () => {
     expect(portada.querySelector('footer p')?.textContent).toContain(
       `© ${new Date().getFullYear()} Transportes Levante`,
     );
+  });
+});
+
+describe('Título de la pestaña de la aplicación', () => {
+  // La configuración real de la aplicación: sus rutas, con su título, y la
+  // estrategia que compone la pestaña
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [...appConfig.providers, provideHttpClientTesting()],
+    });
+  });
+
+  it('nombra la pestaña con la pantalla del panel y deja solo la aplicación en la portada', async () => {
+    const http = TestBed.inject(HttpTestingController);
+
+    const harness = await RouterTestingHarness.create('/gestion-territorial');
+    http.expectOne({ method: 'GET', url: '/api/communities' }).flush([]);
+    await harness.fixture.whenStable();
+
+    expect(harness.routeNativeElement!.querySelector('h1')?.textContent?.trim()).toBe(
+      'Comunidades autónomas',
+    );
+    expect(document.title).toBe('Comunidades autónomas · Transportes Levante');
+
+    await harness.navigateByUrl('/');
+
+    expect(document.title).toBe('Transportes Levante');
+    http.verify();
   });
 });

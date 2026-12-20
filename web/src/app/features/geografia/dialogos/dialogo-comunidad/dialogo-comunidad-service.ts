@@ -26,7 +26,8 @@ export class DialogoComunidadService {
         width: configuracion.width ?? '480px',
         maxWidth: configuracion.maxWidth ?? '90vw',
         ariaLabel: configuracion.titulo,
-        autoFocus: 'dialog',
+        // El foco abre en el primer campo, marcado con `cdkFocusInitial`, y no en la cruz
+        autoFocus: 'first-tabbable',
         // Toda vía de cierre pasa por aquí: también la cruz, Escape y el fondo
         closePredicate: (_resultado, _config, componente) =>
           !(componente instanceof DialogoComunidad) || componente.puedeCerrarse(),

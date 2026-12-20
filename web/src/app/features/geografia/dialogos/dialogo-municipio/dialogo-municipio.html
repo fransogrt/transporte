@@ -29,6 +29,7 @@
         [maxlength]="editando ? null : 3"
         [placeholder]="editando ? '' : '000'"
         [attr.aria-describedby]="editando ? null : idPrefijo"
+        cdkFocusInitial
       />
       @if (formulario.controls.codigo.hasError('required')) {
         <mat-error>Indica los tres dígitos propios del municipio.</mat-error>
