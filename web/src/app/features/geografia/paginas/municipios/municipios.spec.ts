@@ -15,7 +15,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
 import { Component } from '@angular/core';
-import { provideRouter, Router, Routes } from '@angular/router';
+import { provideRouter, Router, Routes, TitleStrategy } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import {
@@ -24,6 +24,7 @@ import {
   PaginaMunicipios,
   Provincia,
 } from '../../../../api/catalog/catalog.model';
+import { TituloDocumento } from '../../../../core/titulo-documento/titulo-documento';
 
 @Component({ template: '<p>inicio</p>' })
 class InicioFalsa {}
@@ -181,17 +182,35 @@ const RUTAS: Routes = [
   { path: '', component: InicioFalsa },
   {
     path: 'gestion-territorial',
+    title: 'Comunidades autónomas',
     loadComponent: () => import('../comunidades/comunidades').then((modulo) => modulo.Comunidades),
   },
   {
     path: 'gestion-territorial/:codigoComunidad',
+    title: 'Provincias',
     loadComponent: () => import('../provincias/provincias').then((modulo) => modulo.Provincias),
   },
   {
     path: 'gestion-territorial/:codigoComunidad/:codigoProvincia',
+    title: 'Municipios',
     loadComponent: () => import('./municipios').then((modulo) => modulo.Municipios),
   },
 ];
+
+/** Foco de la región del listado: el que recoge el aviso de error al desaparecer. */
+function focoDelListado(pagina: Element): Element | null {
+  return pagina.querySelector('tl-tabla [role="region"]');
+}
+
+/**
+ * Este DOM de pruebas no da geometría a los controles y, sin ella, CDK los
+ * considera invisibles y no los enfoca al abrir un diálogo.
+ */
+function darGeometria() {
+  return vi
+    .spyOn(Element.prototype, 'getClientRects')
+    .mockReturnValue([{ width: 10, height: 10 } as DOMRect] as unknown as DOMRectList);
+}
 
 describe('Municipios de una provincia', () => {
   let harness: RouterTestingHarness;
@@ -266,7 +285,12 @@ describe('Municipios de una provincia', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(RUTAS), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(RUTAS),
+        { provide: TitleStrategy, useExisting: TituloDocumento },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -279,7 +303,10 @@ describe('Municipios de una provincia', () => {
   it('pide al servidor la primera página de 10 ordenada por código y la presenta', async () => {
     await abrir();
 
-    expect(pagina_.querySelector('h2')?.textContent?.trim()).toBe('Municipios de Cádiz');
+    // La pantalla tiene un único título principal; la pestaña nombra su provincia
+    expect(pagina_.querySelectorAll('h1').length).toBe(1);
+    expect(pagina_.querySelector('h1')?.textContent?.trim()).toBe('Municipios de Cádiz');
+    expect(document.title).toBe('Municipios de Cádiz · Transportes Levante');
     expect(pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe(
       '45 municipios',
     );
@@ -464,7 +491,10 @@ describe('Municipios de una provincia', () => {
     await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
     http.expectNone({ method: 'DELETE', url: '/api/municipalities/11001' });
 
-    botonDe(filaPorCodigo(pagina_, '11001'), 'Eliminar').click();
+    // Como ocurre con teclado: «Eliminar» tiene el foco al abrirse la confirmación
+    const eliminar = botonDe(filaPorCodigo(pagina_, '11001'), 'Eliminar');
+    eliminar.focus();
+    eliminar.click();
     await harness.fixture.whenStable();
     // La baja ordinaria no expresa la confirmación de la última capital
     await (
@@ -476,6 +506,30 @@ describe('Municipios de una provincia', () => {
     await responderPagina(PRIMERA_PAGINA, pagina(municipios(2, 11), 0, 10, TOTAL - 1));
     expect(codigos(pagina_)).not.toContain('11001');
     expect(await textoDelUltimoAviso()).toContain('«Municipio 1» se ha eliminado.');
+    // La fila eliminada deja el foco en la acción de la que pasa a ocupar su lugar y allí se queda
+    await expect
+      .poll(() => document.activeElement)
+      .toBe(botonDe(filaPorCodigo(pagina_, '11002'), 'Editar'));
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(botonDe(filaPorCodigo(pagina_, '11002'), 'Editar'));
+  });
+
+  it('el diálogo de alta abre con el foco en el código INE, no en la cruz', async () => {
+    const geometria = darGeometria();
+    try {
+      await abrir();
+      botonDe(pagina_, 'Nuevo municipio').click();
+      await documentos.getHarness(MatDialogHarness);
+
+      await expect
+        .poll(() => document.activeElement?.getAttribute('formcontrolname'))
+        .toBe('codigo');
+
+      await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
+      await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
+    } finally {
+      geometria.mockRestore();
+    }
   });
 
   it('elimina la última capital solo con la confirmación expresa', async () => {
@@ -516,6 +570,8 @@ describe('Municipios de una provincia', () => {
       'Esta provincia no tiene municipios.',
     );
     expect(await textoDelUltimoAviso()).toContain('«Última capital» se ha eliminado.');
+    // Era la única fila: el foco pasa al botón de alta
+    await expect.poll(() => document.activeElement).toBe(botonDe(pagina_, 'Nuevo municipio'));
   });
 
   it('si desaparece la última fila de una página, recupera la anterior disponible', async () => {
@@ -541,6 +597,10 @@ describe('Municipios de una provincia', () => {
     // La página 2 se ha quedado vacía: se vuelve a pedir la anterior
     await responderPagina({ ...PRIMERA_PAGINA, page: '0' }, pagina(municipios(1, 10), 0, 10, 10));
     expect(codigos(pagina_).slice(0, 2)).toEqual(['11001', '11002']);
+    // La fila eliminada era la primera de su página: el foco pasa a la última de la anterior
+    await expect
+      .poll(() => document.activeElement)
+      .toBe(botonDe(filaPorCodigo(pagina_, '11010'), 'Editar'));
   });
 
   it('crea un municipio desde el diálogo, con el prefijo de la provincia, y lo refleja', async () => {
@@ -585,13 +645,55 @@ describe('Municipios de una provincia', () => {
     await responder(paginaPedida(PRIMERA_PAGINA), null, 500);
     pagina_ = harness.routeNativeElement!;
 
+    // Solo queda el aviso con el reintento: nada que diga que la provincia está vacía
     const aviso = pagina_.querySelector('[role="alert"]')!;
     expect(aviso.textContent).toContain(
       'No se ha podido completar la consulta. Inténtalo de nuevo.',
     );
+    expect(pagina_.querySelector('tl-tabla')).toBeNull();
+    expect(pagina_.textContent).not.toContain('Esta provincia no tiene municipios.');
+    expect(pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('');
+
+    botonDe(aviso, 'Reintentar').focus();
     botonDe(aviso, 'Reintentar').click();
     await responderPagina(PRIMERA_PAGINA, pagina(municipios(1, 10), 0, 10));
     expect(pagina_.querySelector('[role="alert"]')).toBeNull();
     expect(codigos(pagina_).slice(0, 2)).toEqual(['11001', '11002']);
+    expect(pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe(
+      `${TOTAL} municipios`,
+    );
+    // El aviso que tenía el foco desapareció: lo recoge el listado
+    await expect.poll(() => document.activeElement).toBe(focoDelListado(pagina_));
+  });
+
+  it('mientras carga no afirma cuántos municipios hay, no ordena y no pagina', async () => {
+    harness = await RouterTestingHarness.create('/gestion-territorial/01/11');
+    documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    pagina_ = harness.routeNativeElement!;
+
+    // La lectura se responde antes de comprobar nada: una petición abierta arrastraría su fallo a las pruebas siguientes
+    const duranteLaCarga = {
+      recuento: pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim(),
+      vacio: pagina_.querySelector('.c-tabla__vacio')?.textContent?.trim(),
+      rolDelVacio: pagina_.querySelector('.c-tabla__vacio')?.getAttribute('role'),
+      flechaDeOrden: pagina_.querySelector('th .c-tabla__orden svg') !== null,
+      paginador: pagina_.querySelector('mat-paginator') !== null,
+      ordenAria: [...pagina_.querySelectorAll('th[aria-sort]')].map((th) =>
+        th.getAttribute('aria-sort'),
+      ),
+    };
+    await servirPantalla(ANDALUCIA, CADIZ, PRIMERA_PAGINA, pagina(municipios(1, 10), 0, 10));
+
+    expect(duranteLaCarga.recuento).toBe('');
+    expect(duranteLaCarga.vacio).toBe('Cargando…');
+    expect(duranteLaCarga.rolDelVacio).toBe('status');
+    expect(duranteLaCarga.flechaDeOrden).toBe(false);
+    expect(duranteLaCarga.paginador).toBe(false);
+    expect(duranteLaCarga.ordenAria).toEqual(['none', 'none']);
+    expect(pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe(
+      `${TOTAL} municipios`,
+    );
+    expect(pagina_.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(pagina_.querySelector('mat-paginator')).not.toBeNull();
   });
 });

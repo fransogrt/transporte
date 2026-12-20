@@ -3,14 +3,14 @@
   [nombreUsuario]="nombreTrabajador"
   (noDisponible)="noDisponible($event)"
 >
-  <main class="l-gestion">
+  <div class="l-gestion">
     <tl-migas-pan class="l-gestion__migas" [migas]="migas()" [etiqueta]="etiquetaMigas" />
     <div class="l-gestion__contenido">
       <section class="l-gestion__panel" aria-labelledby="municipios-titulo">
         <div class="l-gestion__cuerpo">
           <div class="l-gestion__cabecera">
             <div>
-              <h2 class="l-gestion__titulo" id="municipios-titulo">{{ titulo() }}</h2>
+              <h1 class="l-gestion__titulo" id="municipios-titulo">{{ titulo() }}</h1>
               <p class="l-gestion__recuento">{{ recuento() }}</p>
             </div>
             <button matButton="filled" type="button" [disabled]="!listo()" (click)="nueva()">
@@ -41,26 +41,28 @@
             </p>
           }
 
-          <tl-tabla
-            [columnas]="columnas"
-            [filas]="filas()"
-            etiqueta="Municipios de la provincia"
-            [mensajeVacio]="mensajeVacio()"
-            [rastrear]="porCodigo"
-            [plantillaAcciones]="acciones()"
-            [orden]="orden()"
-            (cambioOrden)="alOrdenar($event)"
-            [cargando]="cargando()"
-            [pagina]="estado().valor().pagina"
-            [tamanoPagina]="estado().valor().tamanoPagina"
-            [total]="total()"
-            [tamanosPagina]="tamanosPagina"
-            (cambioPagina)="alPaginar($event)"
-          />
+          @if (listadoVisible()) {
+            <tl-tabla
+              [columnas]="columnas"
+              [filas]="filas()"
+              etiqueta="Municipios de la provincia"
+              [mensajeVacio]="mensajeVacio()"
+              [rastrear]="porCodigo"
+              [plantillaAcciones]="acciones()"
+              [orden]="orden()"
+              (cambioOrden)="alOrdenar($event)"
+              [cargando]="cargando()"
+              [pagina]="estado().valor().pagina"
+              [tamanoPagina]="estado().valor().tamanoPagina"
+              [total]="total()"
+              [tamanosPagina]="tamanosPagina"
+              (cambioPagina)="alPaginar($event)"
+            />
+          }
         </div>
       </section>
     </div>
-  </main>
+  </div>
 </tl-panel-trabajador>
 
 <ng-template #accionesFila let-municipio>

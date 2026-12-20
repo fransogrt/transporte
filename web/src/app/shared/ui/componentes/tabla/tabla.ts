@@ -1,4 +1,4 @@
-import { Component, TemplateRef, input, output, signal } from '@angular/core';
+import { Component, TemplateRef, computed, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/paginator';
 
@@ -112,6 +112,22 @@ export class Tabla<T> {
   private readonly ordenPedida = signal<OrdenTabla | null>(null);
   protected readonly idAyuda = `tl-tabla-ayuda-${proximoId++}`;
 
+  /**
+   * Ordenación que se marca en el encabezado. Mientras carga una pantalla que
+   * aún no tiene filas no hay nada ordenado; una vez leída, el orden vigente se
+   * marca aunque la búsqueda no de resultados.
+   */
+  protected readonly ordenVigente = computed<OrdenTabla | null>(() =>
+    this.cargando() && this.filas().length === 0 ? null : this.orden(),
+  );
+
+  /** El paginador no aparece hasta la primera lectura; después se mantiene aunque no haya filas. */
+  protected readonly hayPaginador = computed(
+    () =>
+      this.pagina() !== null &&
+      !(this.cargando() && this.filas().length === 0 && this.total() === 0),
+  );
+
   protected columnasTotales(): number {
     return this.columnas().length + (this.plantillaAcciones() ? 1 : 0);
   }
@@ -121,7 +137,7 @@ export class Tabla<T> {
     if (!columna.clave) {
       return null;
     }
-    const orden = this.orden();
+    const orden = this.ordenVigente();
     if (orden?.clave !== columna.clave) {
       return 'none';
     }

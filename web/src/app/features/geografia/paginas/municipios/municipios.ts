@@ -1,9 +1,10 @@
-import { Component, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, TemplateRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { Title } from '@angular/platform-browser';
 import { from, of, timer } from 'rxjs';
 
 import {
@@ -15,6 +16,7 @@ import {
   pairwise,
   startWith,
   switchMap,
+  tap,
 } from 'rxjs/operators';
 
 import { mensajeErrorApi } from '../../../../api/api';
@@ -28,6 +30,7 @@ import {
   SentidoOrden,
 } from '../../../../api/catalog/catalog.model';
 import { EstadoListado, EstadoTablaService } from '../../../../core/estado-tablas/estado-tablas';
+import { tituloDeLaPestana } from '../../../../core/titulo-documento/titulo-documento';
 import { PanelTrabajador } from '../../../../shared/common/panel-trabajador/panel-trabajador';
 import { MigaPan, MigasPan } from '../../../../shared/ui/componentes/migas-pan/migas-pan';
 import {
@@ -44,6 +47,7 @@ import { DialogoMunicipioService } from '../../dialogos/dialogo-municipio/dialog
 import {
   AYUDA_INE,
   ETIQUETA_MIGAS,
+  FocoDelListado,
   NOMBRE_TRABAJADOR_EJEMPLO,
   RUTA_GESTION,
   explicarNoDisponible,
@@ -63,6 +67,16 @@ const TAMANOS_PAGINA: readonly number[] = [5, 10, 25, 50, 100];
 
 /** Espera antes de consultar mientras se escribe la búsqueda. */
 const ESPERA_BUSQUEDA = 300;
+
+/**
+ * Posición de la fila eliminada cuando, por ser la única de su página, el
+ * listado retrocede a la anterior: la fila que pasa a ocupar su lugar es la
+ * última de esa página.
+ */
+const POSICION_TRAS_RETROCEDER = Number.POSITIVE_INFINITY;
+
+/** Foco que espera la lectura que sigue: el listado recuperado o la fila que sustituye a la eliminada. */
+type FocoPendiente = 'listado' | { posicion: number } | null;
 
 interface Consulta {
   provincia: string;
@@ -146,6 +160,10 @@ export class Municipios {
 
   protected readonly cargando = signal(false);
 
+  private readonly foco = new FocoDelListado();
+  private readonly documento = inject(Title);
+  private focoPendiente: FocoPendiente = null;
+
   /** Página vigente del servidor, o el motivo por el que no llegó. */
   protected readonly resultado = toSignal(
     toObservable(this.consulta).pipe(
@@ -167,6 +185,10 @@ export class Municipios {
       filter((consulta): consulta is Consulta => consulta !== undefined),
       // Cada consulta nueva abandona la anterior: su respuesta, si llega, se descarta
       switchMap((consulta) => {
+        // El foco pendiente pertenece a esta lectura: se recoge al empezarla, así
+        // no lo borra una lectura anterior cancelada ni sobrevive a esta
+        const foco = this.focoPendiente;
+        this.focoPendiente = null;
         this.cargando.set(true);
         return from(
           this.catalogo.paginaMunicipios({
@@ -182,6 +204,7 @@ export class Municipios {
           catchError((error: unknown): Resultado[] => [
             { pagina: null, error: mensajeErrorApi(error) },
           ]),
+          tap((resultado) => this.recogerFoco(foco, resultado)),
           finalize(() => this.cargando.set(false)),
         );
       }),
@@ -192,6 +215,28 @@ export class Municipios {
   protected readonly filas = computed(() => this.resultado()?.pagina?.items ?? []);
   protected readonly total = computed(() => this.resultado()?.pagina?.totalElements ?? 0);
   protected readonly error = computed(() => this.resultado()?.error ?? '');
+
+  /**
+   * Recuento discreto bajo el título. Hasta leer una página no hay nada que
+   * contar: ni mientras carga ni si la lectura falló.
+   */
+  protected readonly recuento = computed(() => {
+    if (!this.resultado()?.pagina && (this.cargando() || this.error())) {
+      return '';
+    }
+    const total = this.total();
+    return total === 1 ? '1 municipio' : `${total} municipios`;
+  });
+
+  /**
+   * El listado se oculta cuando la lectura falla sin filas que mostrar: solo
+   * queda el aviso con «Reintentar», sin un mensaje de vacío que diga lo
+   * contrario. Mientras reintenta vuelve, para anunciar la carga, y las filas
+   * ya leídas se conservan junto al aviso.
+   */
+  protected readonly listadoVisible = computed(
+    () => this.cargando() || !this.error() || this.filas().length > 0,
+  );
 
   protected readonly orden = computed<OrdenTabla>(() => {
     const estado = this.estado().valor();
@@ -230,11 +275,6 @@ export class Municipios {
     return provincia ? `Municipios de ${provincia.name}` : 'Municipios';
   });
 
-  protected readonly recuento = computed(() => {
-    const total = this.total();
-    return total === 1 ? '1 municipio' : `${total} municipios`;
-  });
-
   protected readonly listo = computed(() => this.comunidad() !== null && this.provincia() !== null);
 
   /** Sin búsqueda, el vacío describe a la provincia; con ella, lo que no coincide. */
@@ -250,6 +290,8 @@ export class Municipios {
     toObservable(this.codigoProvincia)
       .pipe(takeUntilDestroyed())
       .subscribe(() => void this.cargarCabecera());
+    // El nombre de la provincia llega después de abrir la pantalla: la pestaña lo incorpora
+    effect(() => this.documento.setTitle(tituloDeLaPestana(this.titulo())));
   }
 
   /** Nombres de la provincia y de su comunidad para las migas, el título y los diálogos. */
@@ -267,8 +309,26 @@ export class Municipios {
     }
   }
 
+  /** Reintenta la lectura y, si vuelve el listado, lleva el foco hasta él: el aviso que lo tenía desaparece. */
   protected reintentar(): void {
+    this.focoPendiente = 'listado';
     this.refresco.update((valor) => valor + 1);
+  }
+
+  /**
+   * El aviso de «Reintentar» y la fila eliminada desaparecen con la lectura
+   * que los sustituye, y con ellos el elemento que tenía el foco: lo devuelve
+   * al listado. Una lectura que vuelve a fallar deja el aviso, y el foco con él.
+   */
+  private recogerFoco(pendiente: FocoPendiente, resultado: Resultado): void {
+    if (!pendiente || resultado.error) {
+      return;
+    }
+    if (pendiente === 'listado') {
+      this.foco.alListado();
+    } else {
+      this.foco.trasEliminar(pendiente.posicion, resultado.pagina?.items.length ?? 0);
+    }
   }
 
   /** Cambiar la búsqueda reinicia la página. */
@@ -341,11 +401,16 @@ export class Municipios {
       // La última capital exige la confirmación expresa que retira la capital en el servidor
       await this.catalogo.eliminarMunicipio(municipio.code, municipio.lastCapital);
       this.notificaciones.exito(`«${municipio.name}» se ha eliminado.`);
-      // Si desaparece la última fila de una página, se recupera la anterior disponible
+      // La posición se toma antes de releer: la fila aún está en la página
       const estado = this.estado();
       if (this.filas().length === 1 && estado.valor().pagina > 1) {
+        // Si desaparece la última fila de una página, se recupera la anterior disponible
+        this.focoPendiente = { posicion: POSICION_TRAS_RETROCEDER };
         estado.actualizar({ pagina: estado.valor().pagina - 1 });
       } else {
+        this.focoPendiente = {
+          posicion: this.filas().findIndex((fila) => fila.code === municipio.code),
+        };
         this.refresco.update((valor) => valor + 1);
       }
     } catch (error) {

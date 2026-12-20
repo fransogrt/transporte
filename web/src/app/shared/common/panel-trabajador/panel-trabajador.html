@@ -1,4 +1,12 @@
 <div class="panel-trabajador">
+  <a
+    class="panel-trabajador__salto"
+    href="#contenido-principal"
+    (click)="saltarAlContenido($event)"
+  >
+    Saltar al contenido
+  </a>
+
   <aside class="panel-trabajador__lateral">
     <div class="panel-trabajador__marca">
       <img src="identidad/isotipo-tl-blanco.png" width="192" height="192" alt="" />
@@ -71,7 +79,7 @@
     </div>
   </aside>
 
-  <div class="panel-trabajador__cuerpo">
+  <main class="panel-trabajador__cuerpo" id="contenido-principal" tabindex="-1" #contenido>
     <ng-content />
-  </div>
+  </main>
 </div>

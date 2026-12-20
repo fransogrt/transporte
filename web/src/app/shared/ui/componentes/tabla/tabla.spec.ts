@@ -231,6 +231,42 @@ describe('Tabla del sistema', () => {
     expect(tabla.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe('Sin filas.');
   });
 
+  it('mientras carga sin filas no marca ordenación ni ofrece paginador, y después los muestra', async () => {
+    // Se piden orden y página, pero la lectura aún no ha llegado
+    anfitrion.componentInstance.filas.set([]);
+    anfitrion.componentInstance.cargando.set(true);
+    anfitrion.componentInstance.orden.set({ clave: 'nombre', direccion: 'desc' });
+    anfitrion.componentInstance.pagina.set(1);
+    await anfitrion.whenStable();
+    expect(tabla.querySelector('th .c-tabla__orden--activo')).toBeNull();
+    expect(tabla.querySelector('th .c-tabla__orden svg')).toBeNull();
+    // Las columnas se siguen declarando ordenables, pero sin orden vigente
+    expect(cabeceras().map((th) => th.getAttribute('aria-sort'))).toEqual([
+      'none',
+      'none',
+      'none',
+      null,
+      null,
+    ]);
+    expect(tabla.querySelector('mat-paginator')).toBeNull();
+
+    // Llega una página vacía: la ordenación pedida se marca y el paginador cuenta
+    anfitrion.componentInstance.cargando.set(false);
+    anfitrion.componentInstance.total.set(0);
+    await anfitrion.whenStable();
+    expect(cabeceras()[1]!.getAttribute('aria-sort')).toBe('descending');
+    expect(tabla.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(tabla.querySelector('mat-paginator')).not.toBeNull();
+
+    // Una recarga con filas en pantalla no oculta nada
+    anfitrion.componentInstance.filas.set([{ id: '001', nombre: 'Primera', total: 3 }]);
+    anfitrion.componentInstance.total.set(45);
+    anfitrion.componentInstance.cargando.set(true);
+    await anfitrion.whenStable();
+    expect(tabla.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(tabla.querySelector('mat-paginator')).not.toBeNull();
+  });
+
   it('solo lleva paginador cuando se le indica y pide la página y el tamaño elegidos', async () => {
     expect(tabla.querySelector('mat-paginator')).toBeNull();
 

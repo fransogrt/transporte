@@ -1,8 +1,9 @@
-import { Component, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, TemplateRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { Title } from '@angular/platform-browser';
 import { map } from 'rxjs';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { mensajeErrorApi } from '../../../../api/api';
@@ -10,6 +11,7 @@ import { CatalogApi } from '../../../../api/catalog/catalog-api';
 import { Comunidad, Provincia } from '../../../../api/catalog/catalog.model';
 import { EstadoListado, EstadoTablaService } from '../../../../core/estado-tablas/estado-tablas';
 import { buscarFilas, ordenarFilas } from '../../../../core/estado-tablas/consulta';
+import { tituloDeLaPestana } from '../../../../core/titulo-documento/titulo-documento';
 import { PanelTrabajador } from '../../../../shared/common/panel-trabajador/panel-trabajador';
 import { MigaPan, MigasPan } from '../../../../shared/ui/componentes/migas-pan/migas-pan';
 import {
@@ -25,6 +27,7 @@ import { DialogoProvinciaService } from '../../dialogos/dialogo-provincia/dialog
 import {
   AYUDA_INE,
   ETIQUETA_MIGAS,
+  FocoDelListado,
   NOMBRE_TRABAJADOR_EJEMPLO,
   RUTA_GESTION,
   explicarNoDisponible,
@@ -93,6 +96,8 @@ export class Provincias {
   private readonly provincias = signal<readonly Provincia[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal('');
+  private readonly foco = new FocoDelListado();
+  private readonly documento = inject(Title);
 
   private readonly enlaceNombre =
     viewChild.required<TemplateRef<PlantillaColumna<Provincia>>>('enlaceNombre');
@@ -148,7 +153,14 @@ export class Provincias {
     return comunidad ? `Provincias de ${comunidad.name}` : 'Provincias';
   });
 
+  /**
+   * Recuento discreto bajo el título. Hasta leer la comunidad no hay nada que
+   * contar: ni mientras carga ni si la lectura falló.
+   */
   protected readonly recuento = computed(() => {
+    if (this.provincias().length === 0 && (this.cargando() || this.error())) {
+      return '';
+    }
     const total = this.provincias().length;
     const visibles = this.visibles().length;
     if (visibles !== total) {
@@ -156,6 +168,16 @@ export class Provincias {
     }
     return total === 1 ? '1 provincia' : `${total} provincias`;
   });
+
+  /**
+   * El listado se oculta cuando la lectura falla sin filas que mostrar: solo
+   * queda el aviso con «Reintentar», sin un mensaje de vacío que diga lo
+   * contrario. Mientras reintenta vuelve, para anunciar la carga, y las filas
+   * ya leídas se conservan junto al aviso.
+   */
+  protected readonly listadoVisible = computed(
+    () => this.cargando() || !this.error() || this.provincias().length > 0,
+  );
 
   /** Sin búsqueda, el vacío describe a la comunidad; con ella, lo que no coincide. */
   protected readonly mensajeVacio = computed(() =>
@@ -170,6 +192,8 @@ export class Provincias {
     toObservable(this.codigoComunidad)
       .pipe(takeUntilDestroyed())
       .subscribe(() => void this.cargar());
+    // El nombre de la comunidad llega después de abrir la pantalla: la pestaña lo incorpora
+    effect(() => this.documento.setTitle(tituloDeLaPestana(this.titulo())));
   }
 
   /** Lee la comunidad y sus provincias; el estado del listado no cambia. */
@@ -205,6 +229,14 @@ export class Provincias {
 
   protected alOrdenar(orden: OrdenTabla): void {
     this.estado().actualizar({ orden: orden.clave, direccion: orden.direccion });
+  }
+
+  /** Reintenta la lectura y, si vuelve el listado, lleva el foco hasta él: el aviso que lo tenía desaparece. */
+  protected async reintentar(): Promise<void> {
+    await this.cargar();
+    if (!this.error()) {
+      this.foco.alListado();
+    }
   }
 
   protected noDisponible(accion: string): void {
@@ -260,7 +292,10 @@ export class Provincias {
     }
     try {
       await this.catalogo.eliminarProvincia(provincia.code);
+      // La posición se toma antes de recargar: la fila aún está en el listado
+      const posicion = this.visibles().findIndex((visible) => visible.code === provincia.code);
       await this.hecho(`«${provincia.name}» se ha eliminado.`);
+      this.foco.trasEliminar(posicion, this.visibles().length);
     } catch (error) {
       this.notificaciones.error(mensajeErrorApi(error));
       await this.cargar();

@@ -13,10 +13,11 @@ import { MatDialogHarness } from '@angular/material/dialog/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
 import { Component } from '@angular/core';
-import { Router, Routes, provideRouter } from '@angular/router';
+import { Router, Routes, TitleStrategy, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { Comunidad } from '../../../../api/catalog/catalog.model';
+import { TituloDocumento } from '../../../../core/titulo-documento/titulo-documento';
 
 @Component({ template: '<p>inicio</p>' })
 class InicioFalsa {}
@@ -96,17 +97,35 @@ const RUTAS: Routes = [
   { path: '', component: InicioFalsa },
   {
     path: 'gestion-territorial',
+    title: 'Comunidades autónomas',
     loadComponent: () => import('./comunidades').then((modulo) => modulo.Comunidades),
   },
   {
     path: 'gestion-territorial/:codigoComunidad',
+    title: 'Provincias',
     loadComponent: () => import('../provincias/provincias').then((modulo) => modulo.Provincias),
   },
   {
     path: 'gestion-territorial/:codigoComunidad/:codigoProvincia',
+    title: 'Municipios',
     loadComponent: () => import('../municipios/municipios').then((modulo) => modulo.Municipios),
   },
 ];
+
+/** Foco de la región del listado: el que recoge el aviso de error al desaparecer. */
+function focoDelListado(pagina: Element): Element | null {
+  return pagina.querySelector('tl-tabla [role="region"]');
+}
+
+/**
+ * Este DOM de pruebas no da geometría a los controles y, sin ella, CDK los
+ * considera invisibles y no los enfoca al abrir un diálogo.
+ */
+function darGeometria() {
+  return vi
+    .spyOn(Element.prototype, 'getClientRects')
+    .mockReturnValue([{ width: 10, height: 10 } as DOMRect] as unknown as DOMRectList);
+}
 
 describe('Comunidades autónomas del panel de trabajador', () => {
   let harness: RouterTestingHarness;
@@ -161,7 +180,12 @@ describe('Comunidades autónomas del panel de trabajador', () => {
   beforeEach(async () => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(RUTAS), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(RUTAS),
+        { provide: TitleStrategy, useExisting: TituloDocumento },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -193,7 +217,10 @@ describe('Comunidades autónomas del panel de trabajador', () => {
       'Cuentas',
       'Mi usuario',
     ]);
-    expect(pagina.querySelector('h2')?.textContent?.trim()).toBe('Comunidades autónomas');
+    // La pantalla tiene un único título principal, que nombra también la pestaña
+    expect(pagina.querySelectorAll('h1').length).toBe(1);
+    expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Comunidades autónomas');
+    expect(document.title).toBe('Comunidades autónomas · Transportes Levante');
     expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('5 comunidades');
     expect(codigos(pagina)).toEqual(['01', '02', '09', '16', '97']);
     const primera = filaPorCodigo(pagina, '01');
@@ -205,6 +232,66 @@ describe('Comunidades autónomas del panel de trabajador', () => {
     expect(pagina.querySelector('.panel-trabajador__usuario-nombre')?.textContent?.trim()).toBe(
       'Carmen Sanchis Ferrer',
     );
+  });
+
+  it('ofrece un enlace de salto como primer foco, que lleva al contenido principal', async () => {
+    await abrir();
+
+    const primeros = [...pagina.querySelectorAll<HTMLElement>('a[href], button')];
+    expect(primeros[0]?.classList.contains('panel-trabajador__salto')).toBe(true);
+    expect(primeros[0]?.textContent?.trim()).toBe('Saltar al contenido');
+    expect(primeros[0]?.getAttribute('href')).toBe('#contenido-principal');
+
+    // El destino es el contenido principal de la página, el único, y contiene el listado
+    const destino = pagina.querySelector('#contenido-principal');
+    expect(destino?.tagName).toBe('MAIN');
+    expect(destino?.getAttribute('tabindex')).toBe('-1');
+    expect(pagina.querySelectorAll('main').length).toBe(1);
+    expect(destino?.contains(pagina.querySelector('tl-tabla'))).toBe(true);
+  });
+
+  it('mientras carga no afirma cuántas comunidades hay ni marca ninguna ordenación', async () => {
+    harness = await RouterTestingHarness.create('/gestion-territorial');
+    documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    pagina = harness.routeNativeElement!;
+
+    // La lectura se responde antes de comprobar nada: una petición abierta arrastraría su fallo a las pruebas siguientes
+    const duranteLaCarga = {
+      recuento: pagina.querySelector('.l-gestion__recuento')?.textContent?.trim(),
+      vacio: pagina.querySelector('.c-tabla__vacio')?.textContent?.trim(),
+      rolDelVacio: pagina.querySelector('.c-tabla__vacio')?.getAttribute('role'),
+      ordenActiva: pagina.querySelector('th .c-tabla__orden--activo') !== null,
+      flechaDeOrden: pagina.querySelector('th .c-tabla__orden svg') !== null,
+      ordenAria: [...pagina.querySelectorAll('th[aria-sort]')].map((th) =>
+        th.getAttribute('aria-sort'),
+      ),
+    };
+    await responder({ method: 'GET', url: '/api/communities' }, COMUNIDADES);
+
+    expect(duranteLaCarga.recuento).toBe('');
+    expect(duranteLaCarga.vacio).toBe('Cargando…');
+    expect(duranteLaCarga.rolDelVacio).toBe('status');
+    expect(duranteLaCarga.ordenActiva).toBe(false);
+    expect(duranteLaCarga.flechaDeOrden).toBe(false);
+    expect(duranteLaCarga.ordenAria).toEqual(['none', 'none', 'none']);
+
+    expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('5 comunidades');
+    expect(pagina.querySelector('th .c-tabla__orden--activo')).not.toBeNull();
+    expect(pagina.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(pagina.querySelectorAll('th')[0]!.getAttribute('aria-sort')).toBe('ascending');
+  });
+
+  it('dice que el catálogo está vacío solo cuando de verdad lo está', async () => {
+    await abrir('/gestion-territorial', []);
+
+    expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('0 comunidades');
+    expect(pagina.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe(
+      'El catálogo no tiene comunidades.',
+    );
+    expect(pagina.querySelector('[role="alert"]')).toBeNull();
+    // Leído y vacío: la ordenación pedida sigue marcada, porque sigue vigente
+    expect(pagina.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(pagina.querySelectorAll('th')[0]!.getAttribute('aria-sort')).toBe('ascending');
   });
 
   it('solo el nombre es un enlace, lleva a sus provincias y las ayudas del código INE se explican', async () => {
@@ -384,7 +471,10 @@ describe('Comunidades autónomas del panel de trabajador', () => {
     http.expectNone({ method: 'DELETE', url: '/api/communities/97' });
     expect(codigos(pagina)).toContain('97');
 
-    botonDe(filaPorCodigo(pagina, '97'), 'Eliminar').click();
+    // Como ocurre con teclado: «Eliminar» tiene el foco al abrirse la confirmación
+    const eliminar = botonDe(filaPorCodigo(pagina, '97'), 'Eliminar');
+    eliminar.focus();
+    eliminar.click();
     await harness.fixture.whenStable();
     await (
       await (
@@ -395,6 +485,47 @@ describe('Comunidades autónomas del panel de trabajador', () => {
     await responder({ method: 'GET', url: '/api/communities' }, COMUNIDADES.slice(0, 4));
     expect(codigos(pagina)).not.toContain('97');
     expect(await textoDelUltimoAviso()).toContain('«Comunidad de prueba» se ha eliminado.');
+    // La fila eliminada era la última: el foco pasa a la acción de la anterior y allí se queda
+    await expect
+      .poll(() => document.activeElement)
+      .toBe(botonDe(filaPorCodigo(pagina, '16'), 'Editar'));
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(botonDe(filaPorCodigo(pagina, '16'), 'Editar'));
+  });
+
+  it('tras eliminar una fila, el foco pasa a la acción de la fila que ocupa su lugar', async () => {
+    const otra = comunidad('98', 'Otra de prueba', 0);
+    await abrir('/gestion-territorial', [...COMUNIDADES, otra]);
+    botonDe(filaPorCodigo(pagina, '97'), 'Eliminar').click();
+    await harness.fixture.whenStable();
+    await (
+      await (
+        await documentos.getHarness(MatDialogHarness)
+      ).getHarness(MatButtonHarness.with({ text: 'Eliminar' }))
+    ).click();
+    await responder({ method: 'DELETE', url: '/api/communities/97' }, null, 204);
+    await responder({ method: 'GET', url: '/api/communities' }, [...COMUNIDADES.slice(0, 4), otra]);
+
+    expect(codigos(pagina)).toEqual(['01', '02', '09', '16', '98']);
+    await expect
+      .poll(() => document.activeElement)
+      .toBe(botonDe(filaPorCodigo(pagina, '98'), 'Editar'));
+  });
+
+  it('tras eliminar la única fila, el foco pasa al botón de alta', async () => {
+    await abrir('/gestion-territorial', [COMUNIDADES[4]!]);
+    botonDe(filaPorCodigo(pagina, '97'), 'Eliminar').click();
+    await harness.fixture.whenStable();
+    await (
+      await (
+        await documentos.getHarness(MatDialogHarness)
+      ).getHarness(MatButtonHarness.with({ text: 'Eliminar' }))
+    ).click();
+    await responder({ method: 'DELETE', url: '/api/communities/97' }, null, 204);
+    await responder({ method: 'GET', url: '/api/communities' }, []);
+
+    expect(codigos(pagina)).toEqual([]);
+    await expect.poll(() => document.activeElement).toBe(botonDe(pagina, 'Nueva comunidad'));
   });
 
   it('explica en un diálogo las secciones sin pantalla y «Salir» sin sesión', async () => {
@@ -408,6 +539,18 @@ describe('Comunidades autónomas del panel de trabajador', () => {
       await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
     }
     expect(TestBed.inject(Router).url).toBe('/gestion-territorial');
+
+    // El aviso abre con el foco en su único botón, no en la cruz ni en el contenedor
+    const geometria = darGeometria();
+    try {
+      botonDe(pagina, 'Pedidos').click();
+      await documentos.getHarness(MatDialogHarness);
+      await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Entendido');
+      await documentos.getHarness(MatDialogHarness).then((dialogo) => dialogo.close());
+      await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
+    } finally {
+      geometria.mockRestore();
+    }
 
     pagina.querySelector<HTMLButtonElement>('.panel-trabajador__salir')!.click();
     const salida = await documentos.getHarness(MatDialogHarness);
@@ -423,15 +566,31 @@ describe('Comunidades autónomas del panel de trabajador', () => {
     await responder({ method: 'GET', url: '/api/communities' }, null, 500);
     pagina = harness.routeNativeElement!;
 
+    // Solo queda el aviso con el reintento: nada que diga que el catálogo está vacío
     const aviso = pagina.querySelector('[role="alert"]')!;
     expect(aviso.textContent).toContain(
       'No se ha podido completar la consulta. Inténtalo de nuevo.',
     );
-    expect(pagina.querySelectorAll('tbody tr').length).toBe(1);
+    expect(pagina.querySelector('tl-tabla')).toBeNull();
+    expect(pagina.textContent).not.toContain('El catálogo no tiene comunidades.');
+    expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('');
 
+    botonDe(aviso, 'Reintentar').focus();
     botonDe(aviso, 'Reintentar').click();
+    await harness.fixture.whenStable();
+    // Mientras reintenta, el listado vuelve para anunciar la carga y el aviso se queda
+    const duranteElReintento = {
+      vacio: pagina.querySelector('.c-tabla__vacio')?.textContent?.trim(),
+      aviso: pagina.querySelector('[role="alert"]') !== null,
+    };
     await responder({ method: 'GET', url: '/api/communities' }, COMUNIDADES);
+
+    expect(duranteElReintento.vacio).toBe('Cargando…');
+    expect(duranteElReintento.aviso).toBe(true);
     expect(pagina.querySelector('[role="alert"]')).toBeNull();
     expect(codigos(pagina)).toEqual(['01', '02', '09', '16', '97']);
+    expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('5 comunidades');
+    // El aviso que tenía el foco desapareció: lo recoge el listado
+    await expect.poll(() => document.activeElement).toBe(focoDelListado(pagina));
   });
 });

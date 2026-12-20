@@ -15,7 +15,7 @@ import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
 import { Component } from '@angular/core';
-import { Router, Routes, provideRouter } from '@angular/router';
+import { Router, Routes, TitleStrategy, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import {
@@ -24,6 +24,7 @@ import {
   Provincia,
   ZonaLogistica,
 } from '../../../../api/catalog/catalog.model';
+import { TituloDocumento } from '../../../../core/titulo-documento/titulo-documento';
 
 @Component({ template: '<p>inicio</p>' })
 class InicioFalsa {}
@@ -183,17 +184,35 @@ const RUTAS: Routes = [
   { path: '', component: InicioFalsa },
   {
     path: 'gestion-territorial',
+    title: 'Comunidades autónomas',
     loadComponent: () => import('../comunidades/comunidades').then((modulo) => modulo.Comunidades),
   },
   {
     path: 'gestion-territorial/:codigoComunidad',
+    title: 'Provincias',
     loadComponent: () => import('./provincias').then((modulo) => modulo.Provincias),
   },
   {
     path: 'gestion-territorial/:codigoComunidad/:codigoProvincia',
+    title: 'Municipios',
     loadComponent: () => import('../municipios/municipios').then((modulo) => modulo.Municipios),
   },
 ];
+
+/** Foco de la región del listado: el que recoge el aviso de error al desaparecer. */
+function focoDelListado(pagina: Element): Element | null {
+  return pagina.querySelector('tl-tabla [role="region"]');
+}
+
+/**
+ * Este DOM de pruebas no da geometría a los controles y, sin ella, CDK los
+ * considera invisibles y no los enfoca al abrir un diálogo.
+ */
+function darGeometria() {
+  return vi
+    .spyOn(Element.prototype, 'getClientRects')
+    .mockReturnValue([{ width: 10, height: 10 } as DOMRect] as unknown as DOMRectList);
+}
 
 /** La lectura de provincias lleva el código de la comunidad en la consulta. */
 const PROVINCIAS_PEDIDAS = (req: HttpRequest<unknown>): boolean =>
@@ -284,7 +303,12 @@ describe('Provincias de una comunidad', () => {
   beforeEach(() => {
     sessionStorage.clear();
     TestBed.configureTestingModule({
-      providers: [provideRouter(RUTAS), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(RUTAS),
+        { provide: TitleStrategy, useExisting: TituloDocumento },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
     http = TestBed.inject(HttpTestingController);
   });
@@ -297,7 +321,10 @@ describe('Provincias de una comunidad', () => {
   it('muestra las provincias de la comunidad con su capital, su zona y las migas navegables', async () => {
     await abrir();
 
-    expect(pagina.querySelector('h2')?.textContent?.trim()).toBe('Provincias de Andalucía');
+    // La pantalla tiene un único título principal; la pestaña nombra su comunidad
+    expect(pagina.querySelectorAll('h1').length).toBe(1);
+    expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Provincias de Andalucía');
+    expect(document.title).toBe('Provincias de Andalucía · Transportes Levante');
     expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('5 provincias');
     expect([...pagina.querySelectorAll('th')].map((th) => th.textContent?.trim())).toEqual([
       'Código INE',
@@ -384,7 +411,8 @@ describe('Provincias de una comunidad', () => {
     await harness.navigateByUrl('/gestion-territorial/09');
     await servirListado(CATALUNA, []);
     pagina = harness.routeNativeElement!;
-    expect(pagina.querySelector('h2')?.textContent?.trim()).toBe('Provincias de Cataluña');
+    expect(pagina.querySelector('h1')?.textContent?.trim()).toBe('Provincias de Cataluña');
+    expect(document.title).toBe('Provincias de Cataluña · Transportes Levante');
     expect(pagina.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('');
     expect(pagina.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe(
       'Esta comunidad no tiene provincias.',
@@ -663,7 +691,10 @@ describe('Provincias de una comunidad', () => {
     await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
     http.expectNone({ method: 'DELETE', url: '/api/provinces/18' });
 
-    botonDe(filaPorCodigo(pagina, '18'), 'Eliminar').click();
+    // Como ocurre con teclado: «Eliminar» tiene el foco al abrirse la confirmación
+    const eliminar = botonDe(filaPorCodigo(pagina, '18'), 'Eliminar');
+    eliminar.focus();
+    eliminar.click();
     await harness.fixture.whenStable();
     await (
       await (
@@ -677,6 +708,77 @@ describe('Provincias de una comunidad', () => {
     );
     expect(codigos(pagina)).not.toContain('18');
     expect(await textoDelUltimoAviso()).toContain('«Granada» se ha eliminado.');
+    // La fila eliminada deja el foco en la acción de la que pasa a ocupar su lugar y allí se queda
+    await expect
+      .poll(() => document.activeElement)
+      .toBe(botonDe(filaPorCodigo(pagina, '23'), 'Editar'));
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(botonDe(filaPorCodigo(pagina, '23'), 'Editar'));
+  });
+
+  it('el diálogo de edición abre con el foco en su primer campo, el de la comunidad', async () => {
+    const geometria = darGeometria();
+    try {
+      await abrir();
+      await editarEnDialogo('04', []);
+
+      // En la edición hay dos campos marcables: recibe el foco el primero, la comunidad
+      await expect.poll(() => document.activeElement?.tagName).toBe('MAT-SELECT');
+      expect(document.activeElement?.textContent?.trim()).toBe('Andalucía');
+    } finally {
+      geometria.mockRestore();
+    }
+  });
+
+  it('mientras carga no afirma cuántas provincias hay ni marca ninguna ordenación', async () => {
+    harness = await RouterTestingHarness.create('/gestion-territorial/01');
+    documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    pagina = harness.routeNativeElement!;
+
+    // La lectura se responde antes de comprobar nada: una petición abierta arrastraría su fallo a las pruebas siguientes
+    const duranteLaCarga = {
+      recuento: pagina.querySelector('.l-gestion__recuento')?.textContent?.trim(),
+      vacio: pagina.querySelector('.c-tabla__vacio')?.textContent?.trim(),
+      ordenActiva: pagina.querySelector('th .c-tabla__orden--activo') !== null,
+      flechaDeOrden: pagina.querySelector('th .c-tabla__orden svg') !== null,
+    };
+    await servirListado(ANDALUCIA, PROVINCIAS);
+
+    expect(duranteLaCarga.recuento).toBe('');
+    expect(duranteLaCarga.vacio).toBe('Cargando…');
+    expect(duranteLaCarga.ordenActiva).toBe(false);
+    expect(duranteLaCarga.flechaDeOrden).toBe(false);
+    expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('5 provincias');
+    expect(pagina.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+  });
+
+  it('si falla la lectura, avisa sin decir que la comunidad está vacía y reintenta con el foco en el listado', async () => {
+    harness = await RouterTestingHarness.create('/gestion-territorial/01');
+    documentos = TestbedHarnessEnvironment.documentRootLoader(harness.fixture);
+    await responder({ method: 'GET', url: '/api/communities/01' }, null, 500);
+    await responder(PROVINCIAS_PEDIDAS, null, 500);
+    pagina = harness.routeNativeElement!;
+
+    // Solo queda el aviso con el reintento: nada que diga que la comunidad no tiene provincias
+    const aviso = pagina.querySelector('[role="alert"]')!;
+    expect(aviso.textContent).toContain(
+      'No se ha podido completar la consulta. Inténtalo de nuevo.',
+    );
+    expect(pagina.querySelector('tl-tabla')).toBeNull();
+    expect(pagina.textContent).not.toContain('Esta comunidad no tiene provincias.');
+    expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('');
+
+    botonDe(aviso, 'Reintentar').focus();
+    botonDe(aviso, 'Reintentar').click();
+    await harness.fixture.whenStable();
+    const duranteElReintento = pagina.querySelector('.c-tabla__vacio')?.textContent?.trim();
+    await servirListado(ANDALUCIA, PROVINCIAS);
+
+    expect(duranteElReintento).toBe('Cargando…');
+    expect(pagina.querySelector('[role="alert"]')).toBeNull();
+    expect(codigos(pagina)).toEqual(['04', '11', '14', '18', '23']);
+    // El aviso que tenía el foco desapareció: lo recoge el listado
+    await expect.poll(() => document.activeElement).toBe(focoDelListado(pagina));
   });
 
   it('vuelve a comunidades desde la miga y desde el nombre llega a los municipios', async () => {
