@@ -16,7 +16,8 @@ export class DialogoDisponibilidadService {
         width: configuracion.width ?? '480px',
         maxWidth: configuracion.maxWidth ?? '90vw',
         ariaLabel: configuracion.titulo,
-        autoFocus: 'dialog',
+        // Sin controles en el cuerpo, el foco abre en la cruz: un control visible, no el contenedor
+        autoFocus: 'first-tabbable',
       },
     );
   }

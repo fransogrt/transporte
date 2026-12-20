@@ -6,6 +6,35 @@
 .panel-trabajador {
   display: flex;
   min-height: 100dvh;
+  // El enlace de salto se dibuja sobre la esquina superior izquierda
+  position: relative;
+}
+
+// Enlace de salto, el primer foco de la pantalla: fuera de la vista hasta que
+// lo recibe, igual que el nombre de la marca en la franja superior
+.panel-trabajador__salto {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  // Sobre la lateral, que fija su propia altura por encima del cuerpo
+  z-index: 2;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--tl-sys-border-radius-2);
+  background: var(--tl-sys-color-blanco-9);
+  color: var(--tl-sys-color-azul-1);
+  font-weight: var(--tl-sys-font-weight-bold);
+  text-decoration: none;
+
+  &:not(:focus-visible) {
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
 }
 
 // Tinta y líneas de la lateral, derivadas del blanco sobre el azul profundo
@@ -228,7 +257,8 @@
   }
 }
 
-// El cuerpo acoge el contenido proyectado de cada pantalla
+// El cuerpo acoge el contenido proyectado de cada pantalla como contenido
+// principal; recibe el foco del enlace de salto
 .panel-trabajador__cuerpo {
   display: flex;
   flex-direction: column;

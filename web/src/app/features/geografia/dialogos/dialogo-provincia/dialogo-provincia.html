@@ -13,7 +13,7 @@
     @if (editando) {
       <mat-form-field subscriptSizing="dynamic">
         <mat-label>Comunidad autónoma</mat-label>
-        <mat-select formControlName="comunidad">
+        <mat-select formControlName="comunidad" cdkFocusInitial>
           @for (comunidad of comunidades(); track comunidad.code) {
             <mat-option [value]="comunidad.code">{{ comunidad.name }}</mat-option>
           }
@@ -34,6 +34,7 @@
         inputmode="numeric"
         autocomplete="off"
         [readonly]="editando"
+        [attr.cdkFocusInitial]="editando ? null : ''"
       />
       @if (formulario.controls.codigo.hasError('required')) {
         <mat-error>Indica el código INE de la provincia.</mat-error>

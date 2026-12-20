@@ -23,7 +23,8 @@ export class ConfirmacionService {
       width: configuracion.width ?? '480px',
       maxWidth: configuracion.maxWidth ?? '90vw',
       ariaLabel: configuracion.titulo,
-      autoFocus: 'dialog',
+      // El foco abre en «Cancelar», marcado con `cdkFocusInitial`: aceptar exige un paso deliberado
+      autoFocus: 'first-tabbable',
     });
     const resultado = await firstValueFrom(referencia.afterClosed());
     return resultado === true;

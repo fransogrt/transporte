@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 /** Trazados de un icono sobre la cuadrícula de 24 puntos, dibujados con trazo. */
@@ -147,7 +147,9 @@ const GRUPOS: readonly GrupoPanel[] = [
 /**
  * Marco del panel del trabajador: barra lateral en azul profundo con la
  * marca, las secciones del panel agrupadas por rótulo y el bloque de la
- * persona trabajadora. El contenido de cada pantalla se proyecta en el cuerpo.
+ * persona trabajadora. El contenido de cada pantalla se proyecta en el cuerpo,
+ * que es el contenido principal de la página y destino del enlace de salto:
+ * así el primer foco de toda pantalla del panel evita la barra lateral.
  */
 @Component({
   selector: 'tl-panel-trabajador',
@@ -168,4 +170,15 @@ export class PanelTrabajador {
   readonly nombreUsuario = input('');
   /** Emite la etiqueta de las secciones sin pantalla y de «Salir», sin sesión todavía. */
   readonly noDisponible = output<string>();
+
+  private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
+
+  /**
+   * Lleva el foco al contenido principal. El enlace no se sigue: la aplicación
+   * declara `<base href="/">` y un enlace de solo fragmento llevaría a la portada.
+   */
+  protected saltarAlContenido(evento: Event): void {
+    evento.preventDefault();
+    this.contenido().nativeElement.focus();
+  }
 }
