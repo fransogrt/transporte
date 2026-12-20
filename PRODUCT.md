@@ -87,7 +87,9 @@ Por decidir:
 
 Criterios vigentes del proyecto (`agents_wiki/frontend/experiencia.md`):
 
-- Se recorre la pantalla con teclado y el foco es visible en todo momento.
+- Se recorre la pantalla con teclado y el foco es visible en todo momento: los controles de Angular Material lo marcan con el color primario y, en la barra oscura del portal, con la capa de estado blanca. Las pantallas del panel abren con un enlace «Saltar al contenido».
+- Cada pantalla del panel tiene un único título principal con su nombre, que la pestaña del navegador repite.
+- Al abrir un diálogo, el foco va a su primer control: el primer campo de un formulario o «Cancelar» en una confirmación.
 - Cada campo tiene una etiqueta visible y cada error se explica con texto junto al campo.
 - Los listados anuncian la carga y los errores, y declaran su orden.
 - En una pantalla estrecha, las acciones principales siguen accesibles y los datos esenciales se consultan sin desbordar horizontalmente.

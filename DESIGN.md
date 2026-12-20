@@ -159,7 +159,7 @@ Una paleta de dos azules profundos y un rojo de marca sobre papel blanco, con un
 
 ### Primary
 
-- **Azul de señalización** (#002147): la tinta del producto. Titulares de pantalla y de tarjeta, enlaces, anillo de foco (`outline` de 2px a 3px con `outline-offset`), subrayado del campo enfocado, botones rellenos, icono y franja del aviso de éxito. Es también el `primary` de Material (`--tl-sys-color-azul-1`). 16,0:1 sobre blanco.
+- **Azul de señalización** (#002147): la tinta del producto. Titulares de pantalla y de tarjeta, enlaces, indicador de foco (contorno, anillo o línea de 2px), subrayado del campo enfocado, botones rellenos, icono y franja del aviso de éxito. Es también el `primary` de Material (`--tl-sys-color-azul-1`). 16,0:1 sobre blanco.
 - **Azul de autopista** (#04182c): las superficies oscuras: barra del portal, lateral del panel, héroe de la portada, cabecera de seguimiento y panel de presentación del acceso (`--tl-sys-color-azul-2`). Es la tinta de la sección activa de la lateral. 17,9:1 con blanco.
 - **Rojo de baliza** (#c8102e): el acento de la marca (`--tl-sys-color-rojo-1`, 5,9:1 sobre blanco). Guion del antetítulo, remate de la tarjeta de seguimiento, borde superior del formulario de consulta, numeración de los pasos, franja y fondo del aviso de error e icono de error. Hoy no colorea ninguna acción: «Eliminar» es texto gris de asfalto.
 
@@ -205,9 +205,9 @@ Cada regla lleva un nombre corto dentro del marco que la skill reconoce (`The �
 ### Hierarchy
 
 - **Display** (700, `clamp(2.5rem, 5vw, 4.5rem)`, interlínea 1.02, −0.03em; `--tl-sys-font-size-8`): solo el titular de la portada, en blanco sobre azul de autopista y con `text-wrap: balance`.
-- **Headline** (700, `clamp(2rem, 3.5vw, 2.75rem)`, interlínea 1.08, −0.025em): el `h1` de cada página (acceso, registro, «Mis datos»). La consulta de seguimiento usa `clamp(2.25rem, 4.5vw, 3.5rem)` con interlínea 1.05 y −0.03em. Un `h1` por pantalla.
+- **Headline** (700, `clamp(2rem, 3.5vw, 2.75rem)`, interlínea 1.08, −0.025em): el `h1` de las páginas públicas y del portal (acceso, registro, «Mis datos»). La consulta de seguimiento usa `clamp(2.25rem, 4.5vw, 3.5rem)` con interlínea 1.05 y −0.03em. Un `h1` por pantalla, también en el panel, y la pestaña del navegador repite su nombre seguido de «Transportes Levante».
 - **Title** (700, 1.25rem, interlínea 1.25; `--tl-sys-font-size-6` con `--tl-sys-line-height-tight`): título de diálogo, `h2` de sección y `h3` de paso. La tarjeta de seguimiento de la portada lo sube a 1.5rem con −0.01em.
-- **Subtitle** (700, 1.125rem, +0.01em; `--tl-sys-font-size-5`): el título de las pantallas de gestión, siempre en azul de señalización.
+- **Subtitle** (700, 1.125rem, +0.01em; `--tl-sys-font-size-5`): el `h1` de las pantallas de gestión, siempre en azul de señalización.
 - **Lead** (400, 1.125rem, interlínea 1.6–1.65; `--tl-sys-font-size-5`): el párrafo de entrada bajo un titular; su medida se limita a 32–38ch, o a 33–38rem en las columnas anchas, y no pasa de 52ch sobre papel.
 - **Body** (400, 1rem, interlínea 1.5, +0.031rem; `--mat-sys-body-large`): el texto de cuerpo; los párrafos sueltos de página usan interlínea 1.55–1.65.
 - **Small** (400, 0.875rem, interlínea 1.5–1.55; `--tl-sys-font-size-2`): ayudas, avisos, recuentos, migas, celdas y encabezados de tabla, navegación de la lateral y texto del aviso temporal. Es el tamaño de trabajo de las pantallas de gestión.
@@ -299,7 +299,7 @@ Pastillas firmes de una sola tinta que dicen lo que hacen («Guardar cambios», 
 - **Claro (relleno invertido).** Blanco con texto azul de señalización, para las acciones sobre el héroe de la portada; allí el secundario es perfilado con borde de 55 % de blanco y texto blanco. En la cabecera, el perfilado usa el borde al 35 % de su tinta.
 - **De solo icono.** 40px, con nombre accesible: hamburguesa, cerrar un aviso, abrir la cuenta.
 
-Estados: al pasar, con el foco y al pulsar, la capa de estado de Material al 8 %, 12 % y 12 % (blanca sobre el relleno; del color de la etiqueta en el resto), nunca un cambio de color de fondo. El foco añade un anillo de 2px de azul de señalización; sobre el azul de autopista ese anillo no contrasta, y el foco lo marca la capa de estado blanca. Deshabilitado, el relleno se apaga a un 12 % de tinta de texto y la etiqueta al 38 %.
+Estados: al pasar, con el foco y al pulsar, la capa de estado de Material al 8 %, 12 % y 12 % (blanca sobre el relleno; del color de la etiqueta en el resto), nunca un cambio de color de fondo. El foco añade el anillo de Material, un borde de 2px de azul de señalización sobre la caja del botón; en los botones sin fondo de las barras oscuras, que el anillo no distingue, lo marca la capa de estado blanca (véase «Foco»). Deshabilitado, el relleno se apaga a un 12 % de tinta de texto y la etiqueta al 38 %.
 
 ### Campos
 
@@ -308,6 +308,15 @@ Sobrios y legibles como las casillas de un impreso: etiqueta siempre visible, ay
 - **Relleno (el habitual).** Fondo relleno de campo (#e0e2ec), esquinas superiores de 4px, subrayado de 1px, alto de 56px. La etiqueta y el subrayado van en `on-surface-variant` (#44474e); con el foco, el subrayado pasa a 2px de azul de señalización; en error, subrayado y texto pasan a rojo de formulario (#ba1a1a). Se declara `subscriptSizing="dynamic"` para que la ayuda o el error no reserven hueco.
 - **Perfilado (solo el buscador de gestión).** Borde de 1px contorno, alto compacto de 2.75rem y relleno vertical de 0.375rem; con el foco, borde de 2px de azul de señalización.
 - **Ayuda y error.** `mat-hint` bajo el campo y un `mat-error` por fallo, en texto pequeño (0.75rem), que dice qué corregir. Los campos se apilan en una sola columna, con 0.75–1rem de separación.
+
+### Foco
+
+Siempre visible, siempre de 2px de azul de señalización; cambia la forma según el control.
+
+- **Contorno.** Lo que no es un control de Material (enlaces, botones propios, la tabla, el enlace de salto): `outline` de 2px a 3px de distancia (`outline-offset`); en enlaces y tabla, a 2px y con esquinas de 2px.
+- **Anillo de Material.** Botones, elementos de menú y opciones de desplegable: un borde de 2px sobre la caja del propio control, con su mismo radio. Lo dibuja el indicador de foco de Material, que permanece oculto hasta que se declaran los tokens `--mat-focus-indicator-*` (`web/src/styles.scss`).
+- **Indicador del campo.** `mat-form-field` no usa ese anillo: con el foco, la línea inferior (relleno) o el contorno de la caja (perfilado) pasan a 2px de azul de señalización, y la flecha del desplegable también.
+- **Sobre el azul de autopista.** El anillo azul no se distingue: la lateral dibuja un anillo blanco de 2px a 2px y los botones de Material de la barra del portal marcan el foco con la capa de estado blanca.
 
 ### Tarjetas y paneles
 
@@ -332,7 +341,7 @@ El mismo lenguaje de franja, dentro del flujo: barra de 4px a la izquierda, esqu
 
 ### Tabla
 
-Un listado de impreso: se recorre con la vista. Marco de 1px al 16 % y radio de 8px, desplazable en horizontal. La cabecera lleva rótulos en versalitas de 11px a 700 con +0.09em, gris de asfalto sobre un 5 % de azul, subrayados por 2px al 24 %; el título ordenable es un botón (al pasar, azul y subrayado; la columna activa, en azul con una flecha de 14px) y la ayuda de una columna, un botón circular de 24px. Las celdas van a 0.875rem con un relleno de 0.75rem 1rem, línea de 1px al 10 % y tinta de texto; al pasar sobre la fila, un baño del 4 %; las columnas numéricas, a la derecha y en cifras tabulares. Estados: la carga es una franja indeterminada de 3px de azul de señalización sobre el borde superior y un «Cargando…» centrado; el vacío, un mensaje centrado en gris; el paginador se funde con el marco (fondo transparente). Los nombres que enlazan van en azul de señalización, subrayados.
+Un listado de impreso: se recorre con la vista. Marco de 1px al 16 % y radio de 8px, desplazable en horizontal. La cabecera lleva rótulos en versalitas de 11px a 700 con +0.09em, gris de asfalto sobre un 5 % de azul, subrayados por 2px al 24 %; el título ordenable es un botón (al pasar, azul y subrayado; la columna activa, en azul con una flecha de 14px) y la ayuda de una columna, un botón circular de 24px. Las celdas van a 0.875rem con un relleno de 0.75rem 1rem, línea de 1px al 10 % y tinta de texto; al pasar sobre la fila, un baño del 4 %; las columnas numéricas, a la derecha y en cifras tabulares. Estados: mientras carga sin filas en pantalla, una franja indeterminada de 3px de azul de señalización sobre el borde superior y un «Cargando…» centrado, sin recuento ni marca de orden y sin paginador hasta la primera lectura; con filas ya leídas, la recarga conserva el recuento y la marca de orden. El vacío, un mensaje centrado en gris; el paginador se funde con el marco (fondo transparente). Si la lectura falla sin filas que mostrar, el listado se oculta y queda solo el aviso con «Reintentar»; si ya había filas leídas, se conservan bajo el aviso. Los nombres que enlazan van en azul de señalización, subrayados.
 
 ### Migas de pan y enlaces
 
@@ -347,11 +356,12 @@ Dos variantes de una misma barra fija de 4.75rem (4.25rem en móvil).
 
 ### Lateral del panel
 
-La cabina de la persona trabajadora: azul de autopista en degradado vertical, 18rem de ancho, fija y del alto de la ventana, con la marca arriba, la navegación en medio y la persona abajo.
+La cabina de la persona trabajadora: azul de autopista en degradado vertical, 18rem de ancho, fija y del alto de la ventana, con la marca arriba, la navegación en medio y la persona abajo; la abre el enlace de salto «Saltar al contenido».
 
 - **Marca.** Isotipo de 2.5rem, nombre de 1rem a 700 y la etiqueta del área en versalitas de 11px a 700 con +0.12em, al 60 %.
 - **Navegación.** Grupos con rótulo al 52 %. Cada sección es un botón de bloque con icono de trazo de 1.25rem, texto de 0.875rem a 500 al 72 %, relleno de 0.5rem 0.75rem y radio de 8px; al pasar, fondo al 8 % y tinta blanca; la activa es una pastilla blanca con texto azul de autopista a 700.
 - **Pie.** Avatar de 2.25rem con anillo, nombre de 0.875rem a 600 y salida en un botón circular de 2.5rem con borde de 1px al 10 %.
+- **Salto.** Antes de la lateral va el enlace «Saltar al contenido», el primer foco de la pantalla: oculto hasta que lo recibe; entonces aparece sobre la esquina superior izquierda como una etiqueta blanca de texto azul de señalización en negrita, radio de 8px y relleno de 0.5rem 0.75rem, y lleva el foco al contenido principal sin cambiar la dirección.
 - **Comportamiento.** Transición de 120ms `ease` en fondo, borde y color, solo sin `prefers-reduced-motion`. En 48rem o menos pasa a franja superior desplazable, en azul de autopista plano; con poca altura se compacta sin rótulos. Foco: anillo blanco de 2px a 2px.
 
 ### Footer
@@ -391,7 +401,7 @@ Hoy la única fotografía es el camión de la portada (`web/public/portada/hero-
 - **Don't** usar el ámbar cálido (#b8822e) como texto (3,3:1) ni el rojo de formulario (#ba1a1a) fuera de `mat-error`.
 - **Don't** aplicar `--tl-sys-box-shadow-5` (20 %) fuera de diálogos y avisos temporales, ni pasar del 8 % en una tarjeta.
 - **Don't** crear un color, un radio o un tamaño de letra nuevo sin token.
-- **Don't** dejar un elemento sin foco visible: contorno de 2px de azul de señalización a 3px, también en los controles de Material.
+- **Don't** dejar un elemento sin foco visible: 2px de azul de señalización, también en los controles de Material.
 - **Don't** decir un estado solo con color: el tipo en negrita en los avisos, `aria-sort`, `role="alert"`.
 - **Don't** tomar colores de Ruta clásica o Logística premium para un token nuevo: su aplicación está por decidir (ADR-06).
 - **Don't** resolver una pantalla con letras gigantes en degradado, emojis, confeti ni animaciones de entrada.

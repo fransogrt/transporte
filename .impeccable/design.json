@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T15:37:42Z",
+  "generatedAt": "2026-12-20T21:57:00Z",
   "title": "Design System: Transportes Levante",
   "extensions": {
     "colorMeta": {
@@ -477,7 +477,7 @@
       "**Don't** usar el ámbar cálido (#b8822e) como texto (3,3:1) ni el rojo de formulario (#ba1a1a) fuera de `mat-error`.",
       "**Don't** aplicar `--tl-sys-box-shadow-5` (20 %) fuera de diálogos y avisos temporales, ni pasar del 8 % en una tarjeta.",
       "**Don't** crear un color, un radio o un tamaño de letra nuevo sin token.",
-      "**Don't** dejar un elemento sin foco visible: contorno de 2px de azul de señalización a 3px, también en los controles de Material.",
+      "**Don't** dejar un elemento sin foco visible: 2px de azul de señalización, también en los controles de Material.",
       "**Don't** decir un estado solo con color: el tipo en negrita en los avisos, `aria-sort`, `role=\"alert\"`.",
       "**Don't** tomar colores de Ruta clásica o Logística premium para un token nuevo: su aplicación está por decidir (ADR-06).",
       "**Don't** resolver una pantalla con letras gigantes en degradado, emojis, confeti ni animaciones de entrada."
