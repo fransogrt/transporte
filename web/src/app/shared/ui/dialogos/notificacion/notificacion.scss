@@ -47,9 +47,11 @@
   font-weight: var(--tl-sys-font-weight-bold);
 }
 
+// El aviso deja pasar los clics (notificacion global): solo su cierre los recibe
 .c-notificacion__cerrar {
   flex: none;
   margin: -0.25rem;
   color: var(--tl-sys-color-gris-2);
   --mat-icon-button-state-layer-color: var(--tl-sys-color-gris-2);
+  pointer-events: auto;
 }
