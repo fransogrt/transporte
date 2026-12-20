@@ -11,10 +11,9 @@
 html {
   color-scheme: light;
 
-  // Material mantiene oculto el anillo de foco de sus controles hasta que se
-  // declaran sus tokens, y su `outline: none` anula el contorno del reset. Con
-  // ellos, cada control de Material dibuja el mismo foco que el resto: 2 px del
-  // color primario.
+  // Material oculta el anillo de foco de botones, menús y opciones hasta que se declaran
+  // sus tokens, y su `outline: none` anula el del reset. Con ellos dibujan 2 px del color
+  // primario; el campo y el disparador del desplegable usan el indicador de mat-form-field.
   --mat-focus-indicator-display: block;
   --mat-focus-indicator-border-color: var(--mat-sys-primary);
   --mat-focus-indicator-border-width: 2px;
