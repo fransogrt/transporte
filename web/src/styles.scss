@@ -11,6 +11,14 @@
 html {
   color-scheme: light;
 
+  // Material mantiene oculto el anillo de foco de sus controles hasta que se
+  // declaran sus tokens, y su `outline: none` anula el contorno del reset. Con
+  // ellos, cada control de Material dibuja el mismo foco que el resto: 2 px del
+  // color primario.
+  --mat-focus-indicator-display: block;
+  --mat-focus-indicator-border-color: var(--mat-sys-primary);
+  --mat-focus-indicator-border-width: 2px;
+
   @include mat.theme(
     (
       color: mat.$azure-palette,
