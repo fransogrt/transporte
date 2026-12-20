@@ -1,0 +1,4 @@
+# Vendored skill, refreshed with `impeccable update`: keep upstream bytes as they are
+# (the Windows launcher uses CRLF) and skip the whitespace checks, since these files
+# are not edited by hand.
+.opencode/skills/impeccable/** -text -whitespace

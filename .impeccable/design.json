@@ -1,0 +1,486 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-20T21:57:00Z",
+  "title": "Design System: Transportes Levante",
+  "extensions": {
+    "colorMeta": {
+      "azul-senalizacion": {
+        "role": "primary",
+        "displayName": "Azul de señalización",
+        "canonical": "#002147",
+        "description": "La tinta del producto: titulares, enlaces, foco, botones rellenos y aviso de éxito. Es también el primary de Material (--tl-sys-color-azul-1).",
+        "tonalRamp": [
+          "oklch(15% 0.044 254.4)",
+          "oklch(26% 0.065 254.4)",
+          "oklch(37% 0.081 254.4)",
+          "oklch(48% 0.081 254.4)",
+          "oklch(60% 0.081 254.4)",
+          "oklch(72% 0.081 254.4)",
+          "oklch(84% 0.065 254.4)",
+          "oklch(95% 0.024 254.4)"
+        ]
+      },
+      "azul-autopista": {
+        "role": "dark-surface",
+        "displayName": "Azul de autopista",
+        "canonical": "#04182c",
+        "description": "Las superficies oscuras: barra del portal, lateral del panel, héroes (--tl-sys-color-azul-2).",
+        "tonalRamp": [
+          "oklch(15% 0.026 250.1)",
+          "oklch(26% 0.039 250.1)",
+          "oklch(37% 0.048 250.1)",
+          "oklch(48% 0.048 250.1)",
+          "oklch(60% 0.048 250.1)",
+          "oklch(72% 0.048 250.1)",
+          "oklch(84% 0.039 250.1)",
+          "oklch(95% 0.024 250.1)"
+        ]
+      },
+      "rojo-baliza": {
+        "role": "accent",
+        "displayName": "Rojo de baliza",
+        "canonical": "#c8102e",
+        "description": "El acento de la marca: antetítulo, remates, número de paso y aviso de error (--tl-sys-color-rojo-1).",
+        "tonalRamp": [
+          "oklch(15% 0.059 22.3)",
+          "oklch(26% 0.102 22.3)",
+          "oklch(37% 0.144 22.3)",
+          "oklch(48% 0.191 22.3)",
+          "oklch(60% 0.207 22.3)",
+          "oklch(72% 0.169 22.3)",
+          "oklch(84% 0.086 22.3)",
+          "oklch(95% 0.024 22.3)"
+        ]
+      },
+      "ambar-calido": {
+        "role": "warning",
+        "displayName": "Ámbar cálido",
+        "canonical": "#b8822e",
+        "description": "Advertencia: franja e icono del aviso temporal. Tono 700 de la escala de la identidad (--tl-sys-color-ambar-1); nunca como texto.",
+        "tonalRamp": [
+          "oklch(15% 0.031 74.3)",
+          "oklch(26% 0.053 74.3)",
+          "oklch(37% 0.075 74.3)",
+          "oklch(48% 0.100 74.3)",
+          "oklch(60% 0.118 74.3)",
+          "oklch(72% 0.118 74.3)",
+          "oklch(84% 0.094 74.3)",
+          "oklch(95% 0.040 74.3)"
+        ]
+      },
+      "arena-arcen": {
+        "role": "warm-surface",
+        "displayName": "Arena de arcén",
+        "canonical": "#f4f1ec",
+        "description": "El único fondo cálido: bloque «Cómo trabajamos», registro y recuadros (--tl-sys-color-arena-1).",
+        "tonalRamp": [
+          "oklch(15% 0.004 80.7)",
+          "oklch(26% 0.006 80.7)",
+          "oklch(37% 0.007 80.7)",
+          "oklch(48% 0.007 80.7)",
+          "oklch(60% 0.007 80.7)",
+          "oklch(72% 0.007 80.7)",
+          "oklch(84% 0.006 80.7)",
+          "oklch(95% 0.004 80.7)"
+        ]
+      },
+      "gris-asfalto": {
+        "role": "text-muted",
+        "displayName": "Gris de asfalto",
+        "canonical": "#55606e",
+        "description": "Texto secundario, encabezados de tabla y acciones atenuadas (--tl-sys-color-gris-2).",
+        "tonalRamp": [
+          "oklch(15% 0.015 254.5)",
+          "oklch(26% 0.021 254.5)",
+          "oklch(37% 0.026 254.5)",
+          "oklch(48% 0.026 254.5)",
+          "oklch(60% 0.026 254.5)",
+          "oklch(72% 0.026 254.5)",
+          "oklch(84% 0.021 254.5)",
+          "oklch(95% 0.015 254.5)"
+        ]
+      },
+      "tinta-texto": {
+        "role": "text",
+        "displayName": "Tinta de texto",
+        "canonical": "#1a1b1f",
+        "description": "Texto de cuerpo, celdas y títulos de diálogo (--tl-sys-color-gris-1, alias de on-surface de Material).",
+        "tonalRamp": [
+          "oklch(15% 0.004 274.6)",
+          "oklch(26% 0.006 274.6)",
+          "oklch(37% 0.008 274.6)",
+          "oklch(48% 0.008 274.6)",
+          "oklch(60% 0.008 274.6)",
+          "oklch(72% 0.008 274.6)",
+          "oklch(84% 0.006 274.6)",
+          "oklch(95% 0.004 274.6)"
+        ]
+      },
+      "blanco-marca-vial": {
+        "role": "surface",
+        "displayName": "Blanco de marca vial",
+        "canonical": "#ffffff",
+        "description": "Las superficies y la tinta sobre los azules (--tl-sys-color-blanco-9).",
+        "tonalRamp": [
+          "oklch(15% 0 0)",
+          "oklch(26% 0 0)",
+          "oklch(37% 0 0)",
+          "oklch(48% 0 0)",
+          "oklch(60% 0 0)",
+          "oklch(72% 0 0)",
+          "oklch(84% 0 0)",
+          "oklch(95% 0 0)"
+        ]
+      },
+      "contorno-material": {
+        "role": "outline",
+        "displayName": "Contorno de Material",
+        "canonical": "#74777f",
+        "description": "Borde de 1px del botón secundario y del buscador (--mat-sys-outline). Llega de la paleta azure; no extender.",
+        "tonalRamp": [
+          "oklch(15% 0.007 269.5)",
+          "oklch(26% 0.010 269.5)",
+          "oklch(37% 0.013 269.5)",
+          "oklch(48% 0.013 269.5)",
+          "oklch(60% 0.013 269.5)",
+          "oklch(72% 0.013 269.5)",
+          "oklch(84% 0.010 269.5)",
+          "oklch(95% 0.007 269.5)"
+        ]
+      },
+      "relleno-campo": {
+        "role": "field-fill",
+        "displayName": "Relleno de campo",
+        "canonical": "#e0e2ec",
+        "description": "Fondo de los campos rellenos (--mat-sys-surface-variant). Llega de la paleta azure; no extender.",
+        "tonalRamp": [
+          "oklch(15% 0.008 277.0)",
+          "oklch(26% 0.011 277.0)",
+          "oklch(37% 0.014 277.0)",
+          "oklch(48% 0.014 277.0)",
+          "oklch(60% 0.014 277.0)",
+          "oklch(72% 0.014 277.0)",
+          "oklch(84% 0.011 277.0)",
+          "oklch(95% 0.008 277.0)"
+        ]
+      },
+      "error-material": {
+        "role": "error",
+        "displayName": "Error de formulario",
+        "canonical": "#ba1a1a",
+        "description": "Texto de mat-error y campo en error (--mat-sys-error). Llega de la paleta azure; no se usa fuera de los campos.",
+        "tonalRamp": [
+          "oklch(15% 0.060 27.7)",
+          "oklch(26% 0.102 27.7)",
+          "oklch(37% 0.151 27.7)",
+          "oklch(48% 0.193 27.7)",
+          "oklch(60% 0.193 27.7)",
+          "oklch(72% 0.170 27.7)",
+          "oklch(84% 0.087 27.7)",
+          "oklch(95% 0.024 27.7)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Solo el titular de la portada, en blanco sobre azul de autopista."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "El h1 de cada página; uno por pantalla."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Título de diálogo, h2 de sección y h3 de paso."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Texto de cuerpo (--mat-sys-body-large)."
+      },
+      "lead": {
+        "displayName": "Lead",
+        "purpose": "Párrafo de entrada bajo un titular, con medida limitada."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Ayudas, avisos, migas y el texto de trabajo de la gestión (--tl-sys-font-size-2)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Antetítulos y etiquetas de datos en versalitas."
+      }
+    },
+    "shadows": [
+      {
+        "name": "papel-gestion",
+        "value": "0 0.375rem 1.25rem color-mix(in srgb, #002147 6%, transparent)",
+        "purpose": "Panel blanco de las pantallas de gestión."
+      },
+      {
+        "name": "papel-portal",
+        "value": "0 0.75rem 2rem color-mix(in srgb, #002147 7%, transparent)",
+        "purpose": "Tarjeta de «Mis datos»."
+      },
+      {
+        "name": "barra-clara",
+        "value": "0 0.25rem 1rem color-mix(in srgb, #002147 8%, transparent)",
+        "purpose": "Cabecera pública, fija."
+      },
+      {
+        "name": "panel-acceso",
+        "value": "0 1.5rem 3rem rgb(0 33 71 / 8%)",
+        "purpose": "Paneles de acceso y registro."
+      },
+      {
+        "name": "lateral",
+        "value": "0.375rem 0 1.5rem color-mix(in srgb, #04182c 14%, transparent)",
+        "purpose": "Barra lateral del panel."
+      },
+      {
+        "name": "lateral-franja",
+        "value": "0 0.25rem 1rem color-mix(in srgb, #04182c 18%, transparent)",
+        "purpose": "La lateral convertida en franja superior estrecha (48rem o menos)."
+      },
+      {
+        "name": "barra-portal",
+        "value": "0 0.25rem 1rem rgb(0 0 0 / 30%)",
+        "purpose": "Barra oscura del portal sobre el canvas claro."
+      },
+      {
+        "name": "flotante",
+        "value": "0 1.5rem 3rem rgb(0 10 20 / 35%)",
+        "purpose": "Tarjeta de seguimiento de la portada, sobre el azul de autopista."
+      },
+      {
+        "name": "flotante-consulta",
+        "value": "0 1.5rem 3rem rgb(0 10 20 / 28%)",
+        "purpose": "Formulario de consulta de seguimiento, sobre el azul de autopista."
+      },
+      {
+        "name": "sombra-5",
+        "value": "0 1rem 2.5rem rgb(0 33 71 / 20%)",
+        "purpose": "Contenedor de diálogo y aviso temporal (--tl-sys-box-shadow-5). Único uso de la sombra estructural."
+      }
+    ],
+    "motion": [
+      {
+        "name": "transicion-lateral",
+        "value": "120ms ease",
+        "purpose": "Fondo, borde y color de los enlaces y del botón de salida de la lateral; solo con prefers-reduced-motion: no-preference."
+      },
+      {
+        "name": "carga-tabla",
+        "value": "1.1s ease-in-out infinite",
+        "purpose": "Franja indeterminada de 3px sobre el borde superior de la tabla; con prefers-reduced-motion: reduce queda estática al 50 %."
+      },
+      {
+        "name": "capa-de-estado",
+        "value": "hover 8% · foco 12% · pulsado 12%",
+        "purpose": "Capa de estado de Material sobre botones, enlaces e iconos (--mat-sys-*-state-layer-opacity)."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "logo-amplio",
+        "value": "22rem"
+      },
+      {
+        "name": "acciones-apiladas",
+        "value": "30rem"
+      },
+      {
+        "name": "filtros-en-columna",
+        "value": "35rem"
+      },
+      {
+        "name": "marco",
+        "value": "48rem"
+      },
+      {
+        "name": "cabecera-completa",
+        "value": "56rem"
+      },
+      {
+        "name": "dos-columnas",
+        "value": "64rem"
+      },
+      {
+        "name": "portal-tres-zonas",
+        "value": "85rem"
+      },
+      {
+        "name": "etiqueta-de-area",
+        "value": "90rem"
+      },
+      {
+        "name": "lateral-compacta",
+        "value": "(min-width: 48.001rem) and (max-height: 45.5rem)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Botón primario",
+      "kind": "button",
+      "refersTo": "boton-primario",
+      "description": "Relleno, azul de señalización con texto blanco: la acción principal de un formulario o de una cabecera.",
+      "html": "<button class=\"ds-btn ds-btn--primario\" type=\"button\">Guardar cambios</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--primario{background:#002147;color:#fff;box-shadow:inset 0 0 0 0 rgba(255,255,255,0);transition:box-shadow .12s ease}.ds-btn--primario:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.08)}.ds-btn--primario:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--primario:active{box-shadow:inset 0 0 0 999px rgba(255,255,255,.12)}.ds-btn--primario:disabled{background:rgba(26,27,31,.12);color:rgba(26,27,31,.38);box-shadow:none;cursor:default}"
+    },
+    {
+      "name": "Botón secundario",
+      "kind": "button",
+      "refersTo": "boton-secundario",
+      "description": "Perfilado, transparente con borde de contorno y texto azul de señalización: «Cancelar» y acciones del peso de la principal.",
+      "html": "<button class=\"ds-btn ds-btn--secundario\" type=\"button\">Cancelar</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--secundario{background:transparent;color:#002147;border:1px solid #74777f;box-shadow:inset 0 0 0 0 rgba(0,33,71,0);transition:box-shadow .12s ease}.ds-btn--secundario:hover{box-shadow:inset 0 0 0 999px rgba(0,33,71,.08)}.ds-btn--secundario:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--secundario:active{box-shadow:inset 0 0 0 999px rgba(0,33,71,.12)}.ds-btn--secundario:disabled{border-color:rgba(26,27,31,.12);color:rgba(26,27,31,.38)}"
+    },
+    {
+      "name": "Botón de texto",
+      "kind": "button",
+      "refersTo": "boton-texto",
+      "description": "Sin fondo ni borde: navegación, «Editar», «Reintentar». Atenuado en gris de asfalto para lo delicado («Eliminar»).",
+      "html": "<button class=\"ds-btn ds-btn--texto\" type=\"button\">Editar</button>\n<button class=\"ds-btn ds-btn--texto ds-btn--texto--atenuado\" type=\"button\">Eliminar</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--texto{background:transparent;color:#002147;padding:0 .75rem;box-shadow:inset 0 0 0 0 rgba(0,33,71,0);transition:box-shadow .12s ease}.ds-btn--texto:hover{box-shadow:inset 0 0 0 999px rgba(0,33,71,.08)}.ds-btn--texto:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--texto:active{box-shadow:inset 0 0 0 999px rgba(0,33,71,.12)}.ds-btn--texto--atenuado{color:#55606e}.ds-btn--texto--atenuado:hover{box-shadow:inset 0 0 0 999px rgba(85,96,110,.08)}.ds-btn--texto--atenuado:active{box-shadow:inset 0 0 0 999px rgba(85,96,110,.12)}"
+    },
+    {
+      "name": "Campo relleno",
+      "kind": "input",
+      "refersTo": "campo-relleno",
+      "description": "El campo habitual: fondo relleno, subrayado que pasa a 2px de azul con el foco y error en texto junto al campo.",
+      "html": "<label class=\"ds-campo\"><span class=\"ds-campo__etiqueta\">Nombre</span><input class=\"ds-campo__control\" type=\"text\" autocomplete=\"off\" /></label>\n<label class=\"ds-campo ds-campo--error\"><span class=\"ds-campo__etiqueta\">Código INE</span><input class=\"ds-campo__control\" type=\"text\" inputmode=\"numeric\" value=\"1\" aria-invalid=\"true\" aria-describedby=\"ds-campo-error\" /><span class=\"ds-campo__ayuda\" id=\"ds-campo-error\">El código INE son dos dígitos; los ceros iniciales cuentan.</span></label>",
+      "css": ".ds-campo{display:block;position:relative;box-sizing:border-box;width:100%;max-width:26rem;margin-bottom:1rem;padding:1rem 1rem .5rem;border-radius:.25rem .25rem 0 0;background:#e0e2ec;font:400 1rem/1.5 system-ui,sans-serif}.ds-campo__etiqueta{display:block;font-size:.75rem;line-height:1rem;color:#44474e}.ds-campo__control{display:block;width:100%;margin-top:.125rem;padding:0;border:0;background:transparent;color:#1a1b1f;font:inherit;outline:none}.ds-campo::after{content:'';position:absolute;inset:auto 0 0;height:1px;background:#44474e}.ds-campo:hover::after{background:#1a1b1f}.ds-campo:focus-within::after,.ds-campo:active::after{height:2px;background:#002147}.ds-campo__control:focus-visible{outline:none}.ds-campo__ayuda{display:block;margin-top:.25rem;font-size:.75rem;line-height:1rem;color:#44474e}.ds-campo--error::after,.ds-campo--error:focus-within::after{background:#ba1a1a}.ds-campo--error .ds-campo__etiqueta,.ds-campo--error .ds-campo__ayuda{color:#ba1a1a}"
+    },
+    {
+      "name": "Buscador perfilado",
+      "kind": "input",
+      "refersTo": "campo-buscador",
+      "description": "Campo perfilado y compacto (2.75rem), a la altura del botón: el filtro de búsqueda de las pantallas de gestión.",
+      "html": "<label class=\"ds-buscador\"><input class=\"ds-buscador__control\" type=\"search\" placeholder=\"Buscar por nombre o código INE\" aria-label=\"Buscar por nombre o código INE\" /></label>",
+      "css": ".ds-buscador{display:flex;align-items:center;box-sizing:border-box;width:min(100%,22rem);height:2.75rem;padding:0 1rem;border:1px solid #74777f;border-radius:.25rem;background:transparent;color:#1a1b1f;font:400 1rem/1.5 system-ui,sans-serif}.ds-buscador:hover{border-color:#1a1b1f}.ds-buscador:focus-within{border-color:#002147;box-shadow:inset 0 0 0 1px #002147}.ds-buscador:active{border-color:#002147}.ds-buscador__control{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;outline:none}.ds-buscador__control:focus-visible{outline:none}.ds-buscador__control::placeholder{color:#44474e}"
+    },
+    {
+      "name": "Panel de gestión",
+      "kind": "card",
+      "refersTo": "tarjeta-gestion",
+      "description": "Papel blanco sin borde sobre el canvas con 5 % de azul: título y recuento a la izquierda, acción principal a la derecha.",
+      "html": "<section class=\"ds-panel\" aria-labelledby=\"ds-panel-titulo\"><div class=\"ds-panel__cabecera\"><div><h2 class=\"ds-panel__titulo\" id=\"ds-panel-titulo\">Comunidades autónomas</h2><p class=\"ds-panel__recuento\">15 comunidades</p></div><button class=\"ds-btn ds-btn--primario\" type=\"button\">Nueva comunidad</button></div></section>",
+      "css": ".ds-panel{box-sizing:border-box;width:100%;max-width:64rem;padding:clamp(1.25rem,3vw,2rem);border-radius:.5rem;background:#fff;box-shadow:0 .375rem 1.25rem rgba(0,33,71,.06);color:#1a1b1f;font:400 1rem/1.5 system-ui,sans-serif}.ds-panel__cabecera{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:.75rem;margin-bottom:1rem}.ds-panel__titulo{margin:0;color:#002147;font-size:1.125rem;font-weight:700;letter-spacing:.01em}.ds-panel__recuento{margin:.125rem 0 0;color:#55606e;font-size:.875rem;font-variant-numeric:tabular-nums}.ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--primario{background:#002147;color:#fff;box-shadow:inset 0 0 0 0 rgba(255,255,255,0);transition:box-shadow .12s ease}.ds-btn--primario:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.08)}.ds-btn--primario:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--primario:active{box-shadow:inset 0 0 0 999px rgba(255,255,255,.12)}"
+    },
+    {
+      "name": "Diálogo",
+      "kind": "custom",
+      "refersTo": "dialogo",
+      "description": "Papel de radio 16px y sombra-5 que pide una decisión: título, cierre, formulario en columna y acciones a la derecha.",
+      "html": "<div class=\"ds-dialogo\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ds-dialogo-titulo\"><header class=\"ds-dialogo__cabecera\"><h2 class=\"ds-dialogo__titulo\" id=\"ds-dialogo-titulo\">Nueva comunidad</h2><button class=\"ds-dialogo__cerrar\" type=\"button\" aria-label=\"Cerrar\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18 6L6 18\"/><path d=\"M6 6l12 12\"/></svg></button></header><div class=\"ds-dialogo__contenido\"><label class=\"ds-campo\"><span class=\"ds-campo__etiqueta\">Código INE</span><input class=\"ds-campo__control\" type=\"text\" inputmode=\"numeric\" autocomplete=\"off\" /></label><div class=\"ds-dialogo__acciones\"><button class=\"ds-btn ds-btn--secundario ds-btn--alto\" type=\"button\">Cancelar</button><button class=\"ds-btn ds-btn--primario ds-btn--alto\" type=\"button\">Guardar</button></div></div></div>",
+      "css": ".ds-dialogo{display:flex;flex-direction:column;gap:1rem;box-sizing:border-box;width:30rem;max-width:90vw;padding:1.5rem;border-radius:1rem;background:#fff;box-shadow:0 1rem 2.5rem rgba(0,33,71,.2);color:#1a1b1f;font:400 1rem/1.5 system-ui,sans-serif}.ds-dialogo__cabecera{display:flex;align-items:center;justify-content:space-between;gap:.75rem}.ds-dialogo__titulo{margin:0;font-size:1.25rem;font-weight:700;line-height:1.25}.ds-dialogo__cerrar{display:grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border:0;border-radius:9999px;background:transparent;color:#1a1b1f;cursor:pointer}.ds-dialogo__cerrar svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-dialogo__cerrar:hover{background:rgba(0,33,71,.08)}.ds-dialogo__cerrar:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-dialogo__cerrar:active{background:rgba(0,33,71,.12)}.ds-dialogo__contenido{display:flex;flex-direction:column;gap:1rem}.ds-dialogo__acciones{display:flex;justify-content:flex-end;gap:.75rem;margin-top:.75rem}.ds-campo{display:block;position:relative;box-sizing:border-box;width:100%;padding:1rem 1rem .5rem;border-radius:.25rem .25rem 0 0;background:#e0e2ec}.ds-campo__etiqueta{display:block;font-size:.75rem;line-height:1rem;color:#44474e}.ds-campo__control{display:block;width:100%;margin-top:.125rem;padding:0;border:0;background:transparent;color:#1a1b1f;font:inherit;outline:none}.ds-campo::after{content:'';position:absolute;inset:auto 0 0;height:1px;background:#44474e}.ds-campo:hover::after{background:#1a1b1f}.ds-campo:focus-within::after,.ds-campo:active::after{height:2px;background:#002147}.ds-campo__control:focus-visible{outline:none}.ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--primario{background:#002147;color:#fff;box-shadow:inset 0 0 0 0 rgba(255,255,255,0);transition:box-shadow .12s ease}.ds-btn--primario:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.08)}.ds-btn--primario:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--primario:active{box-shadow:inset 0 0 0 999px rgba(255,255,255,.12)}.ds-btn--secundario{background:transparent;color:#002147;border:1px solid #74777f;box-shadow:inset 0 0 0 0 rgba(0,33,71,0);transition:box-shadow .12s ease}.ds-btn--secundario:hover{box-shadow:inset 0 0 0 999px rgba(0,33,71,.08)}.ds-btn--secundario:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--secundario:active{box-shadow:inset 0 0 0 999px rgba(0,33,71,.12)}"
+    },
+    {
+      "name": "Aviso en línea",
+      "kind": "custom",
+      "refersTo": "aviso",
+      "description": "Franja lateral de 4px que dice el tipo: error en rojo de baliza sobre 5 % de rojo, con el reintento a la derecha.",
+      "html": "<p class=\"ds-aviso\" role=\"alert\">No se ha podido completar la consulta. Inténtalo de nuevo.<button class=\"ds-aviso__accion\" type=\"button\">Reintentar</button></p>",
+      "css": ".ds-aviso{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;box-sizing:border-box;width:100%;max-width:64rem;margin:0 0 1rem;padding:1rem;border-left:4px solid #c8102e;border-radius:0 .5rem .5rem 0;background:#fcf3f5;color:#55606e;font:400 .875rem/1.55 system-ui,sans-serif}.ds-aviso--info{border-left-color:#002147;background:#f2f4f6}.ds-aviso__accion{appearance:none;border:0;background:transparent;height:2.5rem;padding:0 .75rem;border-radius:9999px;color:#002147;font:500 .875rem/1.25 system-ui,sans-serif;cursor:pointer;transition:box-shadow .12s ease}.ds-aviso__accion:hover{box-shadow:inset 0 0 0 999px rgba(0,33,71,.08)}.ds-aviso__accion:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-aviso__accion:active{box-shadow:inset 0 0 0 999px rgba(0,33,71,.12)}"
+    },
+    {
+      "name": "Aviso temporal",
+      "kind": "custom",
+      "refersTo": "aviso-temporal",
+      "description": "El recibo de una operación, abajo a la derecha: franja e icono según el tipo (advertencia en ámbar cálido) y el tipo en negrita.",
+      "html": "<div class=\"ds-aviso-temporal\" role=\"status\"><svg class=\"ds-aviso-temporal__icono\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z\"/><path d=\"M12 9v4\"/><path d=\"M12 17h.01\"/></svg><p class=\"ds-aviso-temporal__mensaje\"><strong>Atención.</strong> La comunidad «01» no existe o no está disponible.</p><button class=\"ds-aviso-temporal__cerrar\" type=\"button\" aria-label=\"Cerrar notificación\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18 6L6 18\"/><path d=\"M6 6l12 12\"/></svg></button></div>",
+      "css": ".ds-aviso-temporal{display:flex;align-items:flex-start;gap:.75rem;box-sizing:border-box;width:100%;max-width:26rem;padding:1rem;border-left:4px solid #b8822e;border-radius:.5rem;background:#fff;box-shadow:0 1rem 2.5rem rgba(0,33,71,.2);color:#1a1b1f;font:400 .875rem/1.5 system-ui,sans-serif}.ds-aviso-temporal__icono{flex:none;width:1.25rem;height:1.25rem;margin-top:.125rem;color:#b8822e;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-aviso-temporal__mensaje{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}.ds-aviso-temporal__cerrar{flex:none;display:grid;place-items:center;width:2.5rem;height:2.5rem;margin:-.25rem;padding:0;border:0;border-radius:9999px;background:transparent;color:#55606e;cursor:pointer;transition:box-shadow .12s ease}.ds-aviso-temporal__cerrar svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-aviso-temporal__cerrar:hover{box-shadow:inset 0 0 0 999px rgba(85,96,110,.08)}.ds-aviso-temporal__cerrar:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-aviso-temporal__cerrar:active{box-shadow:inset 0 0 0 999px rgba(85,96,110,.12)}"
+    },
+    {
+      "name": "Sección de la lateral",
+      "kind": "nav",
+      "refersTo": "navegacion-lateral-activa",
+      "description": "Botón de bloque sobre el azul de autopista; la sección activa es una pastilla blanca con la tinta del azul de autopista.",
+      "html": "<nav class=\"ds-lateral\" aria-label=\"Ejemplo de navegación\"><span class=\"ds-lateral__rotulo\">Catálogo</span><a class=\"ds-lateral__enlace\" href=\"#tarifas\"><svg class=\"ds-lateral__icono\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z\"/><path d=\"M7 7h.01\"/></svg>Tarifas</a><a class=\"ds-lateral__enlace ds-lateral__enlace--activa\" href=\"#gestion-territorial\" aria-current=\"page\"><svg class=\"ds-lateral__icono\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z\"/><path d=\"M8 2v16\"/><path d=\"M16 6v16\"/></svg>Gestión territorial</a></nav>",
+      "css": ".ds-lateral{display:flex;flex-direction:column;gap:.125rem;box-sizing:border-box;width:18rem;padding:1rem .25rem .25rem;border-radius:.75rem;background:linear-gradient(180deg,#011e3f,#04182c 16rem);font-family:system-ui,sans-serif}.ds-lateral__rotulo{padding:0 .75rem;margin-bottom:.25rem;color:rgba(255,255,255,.52);font-size:.6875rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.ds-lateral__enlace{display:flex;align-items:center;gap:.75rem;padding:.5rem .75rem;border:0;border-radius:.5rem;background:transparent;color:rgba(255,255,255,.72);font-size:.875rem;font-weight:500;line-height:1.4;text-decoration:none;cursor:pointer;transition:background-color .12s ease,color .12s ease}.ds-lateral__icono{flex:none;width:1.25rem;height:1.25rem;color:rgba(255,255,255,.55);fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-lateral__enlace:hover{background:rgba(255,255,255,.08);color:#fff}.ds-lateral__enlace:hover .ds-lateral__icono{color:inherit}.ds-lateral__enlace:focus-visible{outline:2px solid #fff;outline-offset:2px}.ds-lateral__enlace:active{background:rgba(255,255,255,.12)}.ds-lateral__enlace--activa,.ds-lateral__enlace--activa:hover{background:#fff;color:#04182c;font-weight:700}.ds-lateral__enlace--activa .ds-lateral__icono{color:inherit}"
+    }
+  ],
+  "narrative": {
+    "northStar": "El despacho de la transportista",
+    "overview": "La interfaz es el despacho de una transportista seria. Las barras y los héroes visten el azul de autopista de la carrocería; el trabajo ocurre sobre papeles blancos —albaranes, facturas, listados— extendidos en un escritorio teñido de azul; y el rojo del isotipo funciona como una baliza: aparece poco y siempre donde la vista debe detenerse. Los colores llevan el nombre de la carretera que la empresa recorre (señalización, autopista, baliza, arcén, asfalto, marca vial). Los componentes son pastillas firmes sobre papel cálido: redondeados y de una sola tinta, sin adorno; la calidez está en el trato —tuteo, ayudas breves, canvas de arena de arcén— y no en la decoración. Su ánimo es sobrio y documentado, cálido y cercano. La sobriedad viene de una sola familia tipográfica (la del sistema), de una paleta de dos azules y de sombras que apenas se ven. Lo documentado, del lenguaje de los impresos: rótulos en versalitas, líneas finas, cifras tabulares y una franja lateral que dice el tipo de cada aviso. La calidez, del trato directo y de los fondos de arena. Casi todo el producto es una herramienta para completar tareas en el escritorio: prima leer rápido, ser consistente y no sorprender. Solo la portada persuade, y lo hace con una fotografía real y un titular firme. Referencias descartadas, confirmadas: el Material sin adaptar (el azul `#005cbb` de su paleta azure, esquinas de 28px, FAB, chips o switches por defecto), la estética de startup con degradados (degradados llamativos, cristal con desenfoque, sombras negras y duras), la landing estridente (letras gigantes en degradado, emojis, confeti, animaciones de entrada) y el panel de administración genérico (azules de plantilla, tarjetas de borde y sombra grises, iconos de relleno).",
+    "keyCharacteristics": [
+      "Dos azules de marca y un rojo que solo señala; ningún color sin token.",
+      "Una sola familia tipográfica, la del sistema: titulares muy negras y apretadas, rótulos en versalitas espaciadas.",
+      "Papel blanco sobre un escritorio con un 5 % de azul; líneas, fondos y sombras suaves derivados del azul con `color-mix`.",
+      "Sombras tenues y teñidas de azul; la sombra profunda solo en diálogos y avisos temporales.",
+      "Lo que se pulsa es una pastilla; lo que contiene, papel de 8, 12 o 16px; los campos, 4px.",
+      "El estado se dice con texto e icono además del color, y el foco se ve siempre (2px de azul de señalización).",
+      "Iconos de trazo SVG declarados en el propio componente; sin fuentes de iconos ni de texto."
+    ],
+    "rules": [
+      {
+        "name": "The Matiz Azul Rule",
+        "body": "Sobre el papel no hay grises: líneas, fondos y sombras se derivan del azul de señalización con `color-mix` (4–24 %). Comprobación: un borde `#cccccc` o `#999999` sobre papel es un error de sistema.",
+        "section": "colors"
+      },
+      {
+        "name": "The Dos Tintas Rule",
+        "body": "Sobre el azul de autopista se escribe en blanco graduado (52–100 %); sobre el papel, con tinta de texto y gris asfalto. Nunca tinta azul sobre las barras azules, ni un tercer azul.",
+        "section": "colors"
+      },
+      {
+        "name": "The Baliza Rule",
+        "body": "El rojo de baliza señala, no decora: solo donde la vista debe detenerse. Guion del antetítulo, remate del buscador de seguimiento, número de paso y aviso de error; lo que no necesita esa atención es azul de señalización o gris de asfalto. Comprobación: dos acentos rojos a la vista en una misma tarjeta es un error de sistema.",
+        "section": "colors"
+      },
+      {
+        "name": "The Rótulo Rule",
+        "body": "Todo lo que etiqueta va en versalitas de 11–12px con un tracking de 0.09–0.14em; el interletrado negativo queda para los titulares de 1.5rem o más. Comprobación: un rótulo en versalitas sin tracking, o un título de sección de 1.25rem con tracking negativo, se corrigen.",
+        "section": "typography"
+      },
+      {
+        "name": "The Familia Única Rule",
+        "body": "La interfaz usa únicamente `system-ui`. No se cargan fuentes web, ni fuentes de iconos, ni familias de reserva distintas de `sans-serif`.",
+        "section": "typography"
+      },
+      {
+        "name": "The Canal Central Rule",
+        "body": "Toda pantalla se compone en un único canal centrado, con 1rem de margen a cada lado y el ancho máximo de su área (72, 64, 44 o 36rem); solo las franjas de color (cabecera, footer, canvas) llegan a los bordes de la ventana. Comprobación: un bloque de contenido pegado al borde, o dos anchos máximos distintos en la misma área, es un error de sistema.",
+        "section": "layout"
+      },
+      {
+        "name": "The 3rem Rule",
+        "body": "Los botones que envían, guardan o cierran un formulario miden 3rem de alto; los de navegación y las acciones de fila, 2.5rem. Excepción vigente: el selector territorial, que todavía no tiene pantalla anfitriona.",
+        "section": "layout"
+      },
+      {
+        "name": "The Sombra Azul Rule",
+        "body": "Sobre el papel, toda sombra se tiñe del azul de señalización y no pasa del 8 % de opacidad; la sombra del 20 % (`sombra-5`) es solo para diálogos y avisos temporales. Comprobación: una sombra negra `rgb(0 0 0 / …)` sobre papel, o `sombra-5` en una tarjeta de página, es un error de sistema.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Pastilla y Papel Rule",
+        "body": "Redondeo completo para lo que se pulsa, 8, 12 o 16px según cuánto flote lo que contiene, 4px para los campos. Comprobación: un botón con esquinas de 8px o una tarjeta en forma de pastilla rompen el sistema.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** construir con los tokens `--tl-sys-*` (color, radio, margen, relleno, tamaño) y, en los controles de Material, con sus tokens `--mat-*`.",
+      "**Do** derivar líneas, fondos y sombras del azul de señalización con `color-mix(in srgb, var(--tl-sys-color-azul-1) N%, …)`, del 4 % al 24 %.",
+      "**Do** dar 3rem de alto a los botones de formulario y de diálogo, y 2.5rem a los de navegación y a las acciones de fila.",
+      "**Do** escribir sobre el azul de autopista en blanco graduado, del 52 % al 100 %; sobre sus botones de Material, la capa de estado blanca.",
+      "**Do** usar cifras tabulares para códigos, recuentos y números de paso.",
+      "**Do** respetar `prefers-reduced-motion`: sin la transición de la lateral y con la franja de carga de la tabla estática.",
+      "**Do** declarar cada icono como SVG de trazo en el propio componente (cuadrícula de 24, trazo de 1.75, `currentColor`).",
+      "**Do** tratar de tú a la persona usuaria («Tu mercancía», «Indica el nombre»)."
+    ],
+    "donts": [
+      "**Don't** usar Material sin adaptar: su azul `#005cbb`, sus esquinas de 28px, ni sus FAB o chips por defecto.",
+      "**Don't** cargar fuentes web, fuentes de iconos ni librerías de iconos; la única familia es `system-ui`.",
+      "**Don't** añadir degradados llamativos, cristal con desenfoque ni sombras negras y duras sobre el papel.",
+      "**Don't** usar el ámbar cálido (#b8822e) como texto (3,3:1) ni el rojo de formulario (#ba1a1a) fuera de `mat-error`.",
+      "**Don't** aplicar `--tl-sys-box-shadow-5` (20 %) fuera de diálogos y avisos temporales, ni pasar del 8 % en una tarjeta.",
+      "**Don't** crear un color, un radio o un tamaño de letra nuevo sin token.",
+      "**Don't** dejar un elemento sin foco visible: 2px de azul de señalización, también en los controles de Material.",
+      "**Don't** decir un estado solo con color: el tipo en negrita en los avisos, `aria-sort`, `role=\"alert\"`.",
+      "**Don't** tomar colores de Ruta clásica o Logística premium para un token nuevo: su aplicación está por decidir (ADR-06).",
+      "**Don't** resolver una pantalla con letras gigantes en degradado, emojis, confeti ni animaciones de entrada."
+    ]
+  }
+}

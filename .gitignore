@@ -36,3 +36,11 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
+
+# impeccable: local state of the design hook and live server (never shared)
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.impeccable/hook.pending.json
+.impeccable/live/
+# Engine binary placed next to the vendored launcher (see the launcher header)
+.opencode/skills/impeccable/scripts/bin/
