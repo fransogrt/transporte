@@ -97,6 +97,17 @@ components:
     textColor: "{colors.tinta-texto}"
     rounded: "0.25rem"
     height: "2.75rem"
+  campo-perfilado:
+    backgroundColor: "transparent"
+    textColor: "{colors.tinta-texto}"
+    rounded: "0.25rem"
+    height: "3.5rem"
+  boton-peligroso:
+    backgroundColor: "{colors.rojo-baliza}"
+    textColor: "{colors.blanco-marca-vial}"
+    rounded: "{rounded.radio-pastilla}"
+    padding: "0 1.5rem"
+    height: "3rem"
   tarjeta-gestion:
     backgroundColor: "{colors.blanco-marca-vial}"
     rounded: "{rounded.radio-2}"
@@ -161,12 +172,12 @@ Una paleta de dos azules profundos y un rojo de marca sobre papel blanco, con un
 
 - **Azul de señalización** (#002147): la tinta del producto. Titulares de pantalla y de tarjeta, enlaces, indicador de foco (contorno, anillo o línea de 2px), subrayado del campo enfocado, botones rellenos, icono y franja del aviso de éxito. Es también el `primary` de Material (`--tl-sys-color-azul-1`). 16,0:1 sobre blanco.
 - **Azul de autopista** (#04182c): las superficies oscuras: barra del portal, lateral del panel, héroe de la portada, cabecera de seguimiento y panel de presentación del acceso (`--tl-sys-color-azul-2`). Es la tinta de la sección activa de la lateral. 17,9:1 con blanco.
-- **Rojo de baliza** (#c8102e): el acento de la marca (`--tl-sys-color-rojo-1`, 5,9:1 sobre blanco). Guion del antetítulo, remate de la tarjeta de seguimiento, borde superior del formulario de consulta, numeración de los pasos, franja y fondo del aviso de error e icono de error. Hoy no colorea ninguna acción: «Eliminar» es texto gris de asfalto.
+- **Rojo de baliza** (#c8102e): el acento de la marca (`--tl-sys-color-rojo-1`, 5,9:1 sobre blanco). Guion del antetítulo, remate de la tarjeta de seguimiento, borde superior del formulario de consulta, numeración de los pasos, franja y fondo del aviso de error e icono de error. Colorea una sola acción: el botón de aceptar de una confirmación destructiva, con etiqueta blanca; «Eliminar» en una fila sigue siendo texto gris de asfalto.
 
 ### Neutral
 
 - **Arena de arcén** (#f4f1ec): el único fondo cálido (`--tl-sys-color-arena-1`): bloque «Cómo trabajamos» de la portada, registro, aviso del acceso y recuadro del resultado de seguimiento.
-- **Gris de asfalto** (#55606e): el texto secundario (`--tl-sys-color-gris-2`, 6,4:1 sobre blanco): ayudas, recuentos, entradillas sobre papel, encabezados de tabla, separador de migas y acciones de fila atenuadas.
+- **Gris de asfalto** (#55606e): el texto secundario (`--tl-sys-color-gris-2`, 6,4:1 sobre blanco): ayudas, recuentos, entradillas sobre papel, encabezados de tabla, separador de migas, acciones de fila atenuadas y el motivo que impide eliminar una fila.
 - **Tinta de texto** (#1a1b1f): el color del texto de cuerpo, de las celdas y de los títulos de diálogo (`--tl-sys-color-gris-1`, alias del `on-surface` de Material; 17,2:1).
 - **Blanco de marca vial** (#ffffff): las superficies (`--tl-sys-color-blanco-9`): tarjetas, paneles, diálogos, avisos temporales; y la tinta sobre los dos azules.
 
@@ -196,7 +207,7 @@ Cada regla lleva un nombre corto dentro del marco que la skill reconoce (`The �
 
 **The Dos Tintas Rule.** Sobre el azul de autopista se escribe en blanco graduado (52–100 %); sobre el papel, con tinta de texto y gris asfalto. Nunca tinta azul sobre las barras azules, ni un tercer azul.
 
-**The Baliza Rule.** El rojo de baliza señala, no decora: solo donde la vista debe detenerse. Guion del antetítulo, remate del buscador de seguimiento, número de paso y aviso de error; lo que no necesita esa atención es azul de señalización o gris de asfalto. Comprobación: dos acentos rojos a la vista en una misma tarjeta es un error de sistema.
+**The Baliza Rule.** El rojo de baliza señala, no decora: solo donde la vista debe detenerse. Guion del antetítulo, remate del buscador de seguimiento, número de paso, aviso de error y el botón de aceptar de una confirmación destructiva, que es la única acción que colorea; lo que no necesita esa atención es azul de señalización o gris de asfalto. Comprobación: dos acentos rojos a la vista en una misma tarjeta, o un botón relleno en rojo fuera de una confirmación destructiva, es un error de sistema.
 
 ## Typography
 
@@ -291,11 +302,12 @@ Dos familias de forma, según lo que haga la pieza. Lo que se pulsa es una pasti
 
 ### Botones
 
-Pastillas firmes de una sola tinta que dicen lo que hacen («Guardar cambios», «Nueva comunidad»). Cuatro variantes, todas de Angular Material (`matButton`), de 40px de alto (48px en formularios y diálogos) y con la etiqueta de Material (0.875rem, 500).
+Pastillas firmes de una sola tinta que dicen lo que hacen («Guardar cambios», «Nueva comunidad»). Cinco variantes, todas de Angular Material (`matButton`), de 40px de alto (48px en formularios y diálogos) y con la etiqueta de Material (0.875rem, 500).
 
 - **Primario (relleno).** Azul de señalización con texto blanco. Uno por formulario o cabecera, a la derecha.
+- **Peligroso (relleno).** Rojo de baliza con texto blanco (5,9:1), para aceptar una confirmación destructiva («Eliminar», «Descartar»); ocupa el sitio del primario y no aparece fuera de un diálogo de confirmación.
 - **Secundario (perfilado).** Transparente, borde de 1px contorno y texto azul de señalización: «Cancelar» y las acciones del mismo peso que la principal.
-- **De texto.** Sin fondo ni borde, texto azul de señalización, relleno de 0.75rem: navegación, «Editar», «Reintentar». Atenuado en gris de asfalto para lo secundario o delicado («Eliminar», «Cambiar la contraseña»).
+- **De texto.** Sin fondo ni borde, texto azul de señalización, relleno de 0.75rem: navegación, «Editar», «Reintentar». Atenuado en gris de asfalto para lo secundario o delicado («Eliminar» de una fila, «Cambiar la contraseña»); donde el servidor no permite eliminar, «Eliminar» queda deshabilitado.
 - **Claro (relleno invertido).** Blanco con texto azul de señalización, para las acciones sobre el héroe de la portada; allí el secundario es perfilado con borde de 55 % de blanco y texto blanco. En la cabecera, el perfilado usa el borde al 35 % de su tinta.
 - **De solo icono.** 40px, con nombre accesible: hamburguesa, cerrar un aviso, abrir la cuenta.
 
@@ -303,11 +315,11 @@ Estados: al pasar, con el foco y al pulsar, la capa de estado de Material al 8 %
 
 ### Campos
 
-Sobrios y legibles como las casillas de un impreso: etiqueta siempre visible, ayuda debajo y error en texto junto al campo. Dos aspectos de Material.
+Sobrios y legibles como las casillas de un impreso: etiqueta siempre visible, ayuda debajo y error en texto junto al campo. Dos aspectos de Material, uno por área; lo que no se edita, como el código INE al editar, se dice con texto y sin campo.
 
-- **Relleno (el habitual).** Fondo relleno de campo (#e0e2ec), esquinas superiores de 4px, subrayado de 1px, alto de 56px. La etiqueta y el subrayado van en `on-surface-variant` (#44474e); con el foco, el subrayado pasa a 2px de azul de señalización; en error, subrayado y texto pasan a rojo de formulario (#ba1a1a). Se declara `subscriptSizing="dynamic"` para que la ayuda o el error no reserven hueco.
-- **Perfilado (solo el buscador de gestión).** Borde de 1px contorno, alto compacto de 2.75rem y relleno vertical de 0.375rem; con el foco, borde de 2px de azul de señalización.
-- **Ayuda y error.** `mat-hint` bajo el campo y un `mat-error` por fallo, en texto pequeño (0.75rem), que dice qué corregir. Los campos se apilan en una sola columna, con 0.75–1rem de separación.
+- **Relleno (acceso, registro y «Mis datos»).** Fondo relleno de campo (#e0e2ec), esquinas superiores de 4px, subrayado de 1px, alto de 56px. La etiqueta y el subrayado van en `on-surface-variant` (#44474e); con el foco, el subrayado pasa a 2px de azul de señalización; en error, subrayado y texto pasan a rojo de formulario (#ba1a1a). Se declara `subscriptSizing="dynamic"` para que la ayuda o el error no reserven hueco.
+- **Perfilado (gestión territorial).** Borde de 1px contorno y, con el foco, borde de 2px de azul de señalización. El buscador de las pantallas lo usa compacto, con alto de 2.75rem y relleno vertical de 0.375rem; los campos de los diálogos de alta y edición, con el alto de 56px de Material. Una sola apariencia en las tres pantallas y sus diálogos (ADR-23 de `agents_wiki/frontend/ADR.md`).
+- **Ayuda y error.** `mat-hint` bajo el campo y un `mat-error` por fallo, en texto pequeño (0.75rem), que dice qué corregir; también el rechazo del servidor cuyo mensaje se refiere a un campo se lee en su `mat-error`, con lo escrito intacto. Los campos se apilan en una sola columna, con 0.75–1rem de separación.
 
 ### Foco
 
@@ -329,11 +341,11 @@ Papel blanco sin borde, con la sombra tenue que le corresponde; el título manda
 
 ### Diálogo
 
-Un papel que se pone encima: pide una decisión y se cierra. Contenedor blanco de radio 16px con sombra-5, de 480px de ancho (520px el de provincia) y como máximo 90vw, con un relleno de 1.5rem. La cabecera lleva el título (`h2`, 1.25rem, 700, tinta de texto) y, a la derecha, el botón de solo icono «Cerrar» (una × de 1.5rem). El contenido es un formulario en columna (separación de 1rem) o un mensaje (interlínea 1.55) con su detalle en 0.875rem gris. Las acciones van a la derecha: «Cancelar» perfilado y la acción principal rellena, ambas de 3rem y deshabilitadas mientras se guarda. El foco entra por el primer control y no sale del diálogo; Escape o un clic fuera lo cierran.
+Un papel que se pone encima: pide una decisión y se cierra. Contenedor blanco de radio 16px con sombra-5, de 480px de ancho (520px el de provincia) y como máximo 90vw, con un relleno de 1.5rem. La cabecera lleva el título (`h2`, 1.25rem, 700, tinta de texto) y, a la derecha, el botón de solo icono «Cerrar» (una × de 1.5rem). El contenido es un formulario en columna (separación de 1rem) o un mensaje (interlínea 1.55) con su detalle en 0.875rem gris. Las acciones van a la derecha: «Cancelar» perfilado y la acción principal rellena, ambas de 3rem y deshabilitadas mientras se guarda. El foco entra por el primer control que se escribe y no sale del diálogo; Escape o un clic fuera lo cierran. En una confirmación destructiva, aceptar va en rojo de baliza y lo irreversible se lee en tinta de texto con peso 600.
 
 ### Aviso temporal
 
-El recibo de una operación, abajo a la derecha: blanco, radio de 8px, sombra-5 y franja izquierda de 4px según el tipo (azul de señalización para éxito, ámbar cálido para advertencia, rojo de baliza para error). Es una fila: icono de trazo de 1.25rem en el color del tipo, texto de 0.875rem con el tipo en negrita («Éxito.», «Atención.», «Error.»), y un botón de cerrar a la derecha. Dura 4, 6 y 8 segundos según el tipo. El tipo nunca depende solo del color.
+El recibo de una operación, abajo a la derecha: blanco, radio de 8px, sombra-5 y franja izquierda de 4px según el tipo (azul de señalización para éxito, ámbar cálido para advertencia, rojo de baliza para error). Es una fila: icono de trazo de 1.25rem en el color del tipo, texto de 0.875rem con el tipo en negrita («Éxito.», «Atención.», «Error.»), y un botón de cerrar a la derecha. Dura 4, 6 y 8 segundos según el tipo. El tipo nunca depende solo del color. Deja pasar el puntero: solo su botón de cerrar recibe el clic.
 
 ### Aviso en línea
 
@@ -341,7 +353,7 @@ El mismo lenguaje de franja, dentro del flujo: barra de 4px a la izquierda, esqu
 
 ### Tabla
 
-Un listado de impreso: se recorre con la vista. Marco de 1px al 16 % y radio de 8px, desplazable en horizontal. La cabecera lleva rótulos en versalitas de 11px a 700 con +0.09em, gris de asfalto sobre un 5 % de azul, subrayados por 2px al 24 %; el título ordenable es un botón (al pasar, azul y subrayado; la columna activa, en azul con una flecha de 14px) y la ayuda de una columna, un botón circular de 24px. Las celdas van a 0.875rem con un relleno de 0.75rem 1rem, línea de 1px al 10 % y tinta de texto; al pasar sobre la fila, un baño del 4 %; las columnas numéricas, a la derecha y en cifras tabulares. Estados: mientras carga sin filas en pantalla, una franja indeterminada de 3px de azul de señalización sobre el borde superior y un «Cargando…» centrado, sin recuento ni marca de orden y sin paginador hasta la primera lectura; con filas ya leídas, la recarga conserva el recuento y la marca de orden. El vacío, un mensaje centrado en gris; el paginador se funde con el marco (fondo transparente). Si la lectura falla sin filas que mostrar, el listado se oculta y queda solo el aviso con «Reintentar»; si ya había filas leídas, se conservan bajo el aviso. Los nombres que enlazan van en azul de señalización, subrayados.
+Un listado de impreso: se recorre con la vista. Marco de 1px al 16 % y radio de 8px, desplazable en horizontal. La cabecera lleva rótulos en versalitas de 11px a 700 con +0.09em, gris de asfalto sobre un 5 % de azul, subrayados por 2px al 24 %; el título ordenable es un botón (al pasar, azul y subrayado; la columna activa, en azul con una flecha de 14px) y la ayuda de una columna, un botón circular de 24px. Las celdas van a 0.875rem con un relleno de 0.75rem 1rem, línea de 1px al 10 % y tinta de texto; al pasar sobre la fila, un baño del 4 %; las columnas numéricas, a la derecha y en cifras tabulares. Estados: mientras carga sin filas en pantalla, una franja indeterminada de 3px de azul de señalización sobre el borde superior y un «Cargando…» centrado, sin recuento ni marca de orden y sin paginador hasta la primera lectura; con filas ya leídas, la recarga conserva el recuento y la marca de orden. Una fila que no se puede eliminar lleva el motivo bajo su nombre, en gris de asfalto y texto pequeño (0.75rem), como descripción de su «Eliminar» deshabilitado. El vacío, un mensaje centrado en gris con, si viene de una búsqueda, «Borrar búsqueda» a su lado como botón de texto; el paginador se funde con el marco (fondo transparente). Si la lectura falla sin filas que mostrar, el listado se oculta y queda solo el aviso con «Reintentar»; si ya había filas leídas, se conservan bajo el aviso. Los nombres que enlazan van en azul de señalización, subrayados.
 
 ### Migas de pan y enlaces
 
@@ -395,13 +407,13 @@ Hoy la única fotografía es el camión de la portada (`web/public/portada/hero-
 
 ### Don't:
 
-- **Don't** usar Material sin adaptar: su azul `#005cbb`, sus esquinas de 28px, ni sus FAB o chips por defecto.
-- **Don't** cargar fuentes web, fuentes de iconos ni librerías de iconos; la única familia es `system-ui`.
+- **Don't** usar Material sin adaptar: su azul `#005cbb`, esquinas de 28px, ni FAB o chips por defecto.
+- **Don't** cargar fuentes web ni de iconos, ni librerías de iconos; la única familia es `system-ui`.
 - **Don't** añadir degradados llamativos, cristal con desenfoque ni sombras negras y duras sobre el papel.
 - **Don't** usar el ámbar cálido (#b8822e) como texto (3,3:1) ni el rojo de formulario (#ba1a1a) fuera de `mat-error`.
 - **Don't** aplicar `--tl-sys-box-shadow-5` (20 %) fuera de diálogos y avisos temporales, ni pasar del 8 % en una tarjeta.
-- **Don't** crear un color, un radio o un tamaño de letra nuevo sin token.
+- **Don't** crear un color, radio o tamaño de letra nuevo sin token.
 - **Don't** dejar un elemento sin foco visible: 2px de azul de señalización, también en los controles de Material.
 - **Don't** decir un estado solo con color: el tipo en negrita en los avisos, `aria-sort`, `role="alert"`.
 - **Don't** tomar colores de Ruta clásica o Logística premium para un token nuevo: su aplicación está por decidir (ADR-06).
-- **Don't** resolver una pantalla con letras gigantes en degradado, emojis, confeti ni animaciones de entrada.
+- **Don't** usar letras gigantes en degradado, emojis, confeti ni animaciones de entrada.
