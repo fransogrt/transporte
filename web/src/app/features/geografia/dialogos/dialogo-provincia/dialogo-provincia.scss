@@ -9,8 +9,9 @@
   width: 100%;
 }
 
-// En el alta la comunidad se hereda: se dice con texto, sin control
-.dialogo-provincia__herencia {
+// Lo que no se edita se dice con texto, sin control: la comunidad heredada en el
+// alta y, al editar, el código INE
+.dialogo-provincia__fijo {
   margin: 0;
   color: var(--tl-sys-color-gris-2);
   font-size: var(--tl-sys-font-size-2);

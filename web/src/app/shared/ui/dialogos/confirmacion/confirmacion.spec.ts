@@ -72,6 +72,53 @@ describe('Confirmación genérica', () => {
     ).toBe('Volver');
   });
 
+  it('una confirmación destructiva distingue su botón de aceptar y lee lo irreversible con peso', async () => {
+    // Sin `peligrosa`, como «Cambiar de comunidad», aceptar es el botón relleno de siempre
+    const aviso = abrir();
+    await aviso.documentos.getHarness(MatDialogHarness);
+    expect(
+      document.querySelectorAll(
+        'mat-dialog-container .confirmacion__aceptar--peligroso, mat-dialog-container .confirmacion__detalle--peligroso',
+      ).length,
+    ).toBe(0);
+    await (await aviso.documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
+    await expect(aviso.resultado).resolves.toBe(false);
+    await expect.poll(() => aviso.documentos.hasHarness(MatDialogHarness)).toBe(false);
+
+    // Este DOM de pruebas no da geometría a los controles y, sin ella, CDK los
+    // considera invisibles y no los enfoca
+    const geometria = vi
+      .spyOn(Element.prototype, 'getClientRects')
+      .mockReturnValue([{ width: 10, height: 10 } as DOMRect] as unknown as DOMRectList);
+
+    try {
+      const destructiva = abrir({ peligrosa: true });
+      await destructiva.documentos.getHarness(MatDialogHarness);
+      // Aceptar es el botón peligroso, en rojo de baliza con etiqueta blanca; «Cancelar» no
+      const aceptar = document.querySelector(
+        'mat-dialog-container .confirmacion__aceptar--peligroso',
+      );
+      expect(aceptar?.textContent?.trim()).toBe('Aceptar');
+      expect(
+        document.querySelectorAll('mat-dialog-container .confirmacion__acciones button').length,
+      ).toBe(2);
+      expect(
+        document
+          .querySelector('mat-dialog-container .confirmacion__detalle--peligroso')
+          ?.textContent?.trim(),
+      ).toBe('Esta acción no se puede deshacer.');
+      // Aceptar sigue sin ser el foco al abrir: lo recibe «Cancelar» (ADR-18)
+      await expect.poll(() => document.activeElement?.textContent?.trim()).toBe('Cancelar');
+      await (
+        await destructiva.documentos.getHarness(MatButtonHarness.with({ text: 'Aceptar' }))
+      ).click();
+      await expect(destructiva.resultado).resolves.toBe(true);
+      await expect.poll(() => destructiva.documentos.hasHarness(MatDialogHarness)).toBe(false);
+    } finally {
+      geometria.mockRestore();
+    }
+  });
+
   it('cancela con su botón, con la cruz, con Escape y con un clic fuera', async () => {
     for (const cierre of ['botón', 'cruz', 'escape', 'fondo'] as const) {
       const { resultado, documentos } = abrir();

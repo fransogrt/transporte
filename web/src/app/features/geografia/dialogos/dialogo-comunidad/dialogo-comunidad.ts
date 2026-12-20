@@ -8,7 +8,7 @@ import { MatInput } from '@angular/material/input';
 import { CatalogApi } from '../../../../api/catalog/catalog-api';
 import { Comunidad } from '../../../../api/catalog/catalog.model';
 import { Dialogo } from '../../../../shared/ui/componentes/dialogo/dialogo';
-import { DescarteProtegido, falloDeGuardado } from '../descarte-protegido';
+import { DescarteProtegido, falloDeGuardado, rechazarEnElCampo } from '../descarte-protegido';
 
 /** Datos de apertura del diálogo de comunidad: alta vacía o edición de una existente. */
 export interface DatosDialogoComunidad {
@@ -47,7 +47,6 @@ export class DialogoComunidad {
   private guardado = false;
 
   protected readonly formulario = new FormGroup({
-    // Los códigos INE existentes no se modifican: al editar es de solo lectura
     codigo: new FormControl(this.data.comunidad?.code ?? '', {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(PATRON_CODIGO)],
@@ -59,6 +58,14 @@ export class DialogoComunidad {
   });
 
   private readonly inicial = this.valor();
+
+  constructor() {
+    // Los códigos INE existentes no se modifican: al editar se muestran como texto
+    // y el control queda deshabilitado, así un rechazo que lo señale va al aviso
+    if (this.editando) {
+      this.formulario.controls.codigo.disable();
+    }
+  }
 
   /** Protege los cambios sin guardar al cerrar por cualquiera de las vías. */
   puedeCerrarse(): boolean {
@@ -92,12 +99,8 @@ export class DialogoComunidad {
       this.referencia.close(comunidad);
     } catch (error) {
       const fallo = falloDeGuardado(error);
-      this.errorServidor.set(fallo.mensaje);
-      // El código no se edita: en la edición, un 409 es otro conflicto (por ejemplo, un
-      // cambio concurrente) y se explica como error del servidor
-      if (fallo.codigoDuplicado && !this.editando) {
-        this.formulario.controls.codigo.setErrors({ duplicado: true });
-      }
+      // El rechazo se lee junto al campo que lo motivó; si no identifica ninguno, en el aviso
+      this.errorServidor.set(rechazarEnElCampo(this.formulario, fallo) ? '' : fallo.mensaje);
     } finally {
       this.guardando.set(false);
     }

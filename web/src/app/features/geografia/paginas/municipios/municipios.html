@@ -26,6 +26,7 @@
             >
               <mat-label>Buscar por nombre o código INE</mat-label>
               <input
+                #buscador
                 matInput
                 type="search"
                 [value]="estado().valor().busqueda"
@@ -43,7 +44,7 @@
 
           @if (listadoVisible()) {
             <tl-tabla
-              [columnas]="columnas"
+              [columnas]="columnas()"
               [filas]="filas()"
               etiqueta="Municipios de la provincia"
               [mensajeVacio]="mensajeVacio()"
@@ -57,6 +58,8 @@
               [total]="total()"
               [tamanosPagina]="tamanosPagina"
               (cambioPagina)="alPaginar($event)"
+              [textoAccionVacio]="accionDelVacio()"
+              (accionVacio)="borrarBusqueda()"
             />
           }
         </div>
@@ -65,10 +68,27 @@
   </div>
 </tl-panel-trabajador>
 
+<ng-template #nombreMunicipio let-municipio>
+  {{ municipio.name }}
+  <!-- Lo que el servidor no permite eliminar se explica en la fila, bajo su nombre -->
+  @if (motivoDeEliminacion(municipio); as motivo) {
+    <p class="l-gestion__motivo" [id]="idDelMotivo(municipio)">{{ motivo }}</p>
+  }
+</ng-template>
+
 <ng-template #accionesFila let-municipio>
   <div class="l-gestion__acciones">
     <button matButton type="button" (click)="editar(municipio)">Editar</button>
-    <button matButton type="button" class="l-gestion__peligro" (click)="eliminar(municipio)">
+    <!-- Deshabilitado donde el servidor no lo permite, salvo la última capital; su descripción
+         accesible es el motivo -->
+    <button
+      matButton
+      type="button"
+      class="l-gestion__peligro"
+      [disabled]="!seElimina(municipio)"
+      [attr.aria-describedby]="motivoDeEliminacion(municipio) ? idDelMotivo(municipio) : null"
+      (click)="eliminar(municipio)"
+    >
       Eliminar
     </button>
   </div>

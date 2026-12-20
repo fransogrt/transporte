@@ -108,16 +108,14 @@ describe('Diálogo de municipio', () => {
     expect(document.querySelector('mat-dialog-container mat-select')).toBeNull();
 
     await guardar();
-    expect(await dialogo.getText()).toContain('Indica los tres dígitos propios del municipio.');
+    expect(await dialogo.getText()).toContain('Indica el código INE del municipio.');
     expect(await dialogo.getText()).toContain('Indica el nombre del municipio.');
     http.expectNone({ method: 'POST', url: '/api/municipalities' });
 
     escribir('codigo', '99');
     escribir('nombre', 'De prueba');
     await guardar();
-    expect(await dialogo.getText()).toContain(
-      'El código INE se termina con tres dígitos; los ceros iniciales cuentan.',
-    );
+    expect(await dialogo.getText()).toContain('El código INE del municipio no es válido.');
     http.expectNone({ method: 'POST', url: '/api/municipalities' });
 
     escribir('codigo', '001');
@@ -130,6 +128,29 @@ describe('Diálogo de municipio', () => {
     await cerrado();
   });
 
+  it('explica la regla del código una sola vez, en su nota', async () => {
+    const resultado = abrir({ modo: 'alta', comunidad: ANDALUCIA, provincia: CADIZ });
+    const dialogo = await documentos.getHarness(MatDialogHarness);
+    const texto = (await dialogo.getText()).replace(/\s+/g, ' ');
+    // La nota es la única explicación: el prefijo con su candado y el ejemplo del campo la muestran
+    expect(texto.match(/tres dígitos propios/g)?.length).toBe(1);
+    expect(texto.match(/dígitos/g)?.length).toBe(1);
+    expect(texto).toContain(
+      'El código INE empieza por el de la provincia, 11, y sigue por tres dígitos propios; los ceros iniciales cuentan.',
+    );
+    expect(texto).toContain('11');
+    // Y es la descripción accesible del campo
+    const entrada = document.querySelector('mat-dialog-container input[formControlName="codigo"]')!;
+    expect(entrada.getAttribute('aria-describedby')).toContain('dialogo-municipio-nota');
+    expect(document.getElementById('dialogo-municipio-nota')?.textContent).toContain(
+      'tres dígitos propios',
+    );
+
+    await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
+    await expect(resultado).resolves.toBeNull();
+    await cerrado();
+  });
+
   it('al editar no deja cambiar el código ni la provincia, y solo envía el nombre', async () => {
     const resultado = abrir({
       modo: 'edicion',
@@ -138,11 +159,16 @@ describe('Diálogo de municipio', () => {
       municipio: ALCALA,
     });
     await documentos.getHarness(MatDialogHarness);
-    const codigo = document.querySelector<HTMLInputElement>(
-      'mat-dialog-container input[formControlName="codigo"]',
-    )!;
-    expect(codigo.value).toBe('11001');
-    expect(codigo.readOnly).toBe(true);
+    // El código INE no se modifica: no hay campo que parezca editable, sino texto de solo lectura
+    expect(
+      document.querySelector('mat-dialog-container input[formControlName="codigo"]'),
+    ).toBeNull();
+    const fijos = document.querySelector('mat-dialog-container .dialogo-municipio__fijo')!;
+    expect(fijos.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Provincia: Cádiz · Andalucía Código INE: 11001 (no se modifica)',
+    );
+    // En la edición no hace falta explicar la regla del código
+    expect(document.querySelector('mat-dialog-container .dialogo-municipio__nota')).toBeNull();
     expect(document.querySelector('mat-dialog-container mat-select')).toBeNull();
 
     escribir('nombre', 'Alcalá nueva');
@@ -152,6 +178,82 @@ describe('Diálogo de municipio', () => {
     expect(edicion.request.body).toEqual({ name: 'Alcalá nueva' });
     edicion.flush({ ...ALCALA, name: 'Alcalá nueva' });
     await expect(resultado).resolves.toEqual({ ...ALCALA, name: 'Alcalá nueva' });
+    await cerrado();
+  });
+
+  it('al editar abre con el foco en el nombre, su primer campo que se escribe', async () => {
+    // Este DOM de pruebas no da geometría a los controles y, sin ella, CDK los
+    // considera invisibles y no los enfoca
+    const geometria = vi
+      .spyOn(Element.prototype, 'getClientRects')
+      .mockReturnValue([{ width: 10, height: 10 } as DOMRect] as unknown as DOMRectList);
+
+    try {
+      const resultado = abrir({
+        modo: 'edicion',
+        comunidad: ANDALUCIA,
+        provincia: CADIZ,
+        municipio: ALCALA,
+      });
+      await documentos.getHarness(MatDialogHarness);
+
+      await expect
+        .poll(() => document.activeElement?.getAttribute('formcontrolname'))
+        .toBe('nombre');
+
+      await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
+      await expect(resultado).resolves.toBeNull();
+      await cerrado();
+    } finally {
+      geometria.mockRestore();
+    }
+  });
+
+  it('lee junto a su campo el rechazo del servidor que lo señala, con lo escrito intacto', async () => {
+    const resultado = abrir({ modo: 'alta', comunidad: ANDALUCIA, provincia: CADIZ });
+    await documentos.getHarness(MatDialogHarness);
+    escribir('codigo', '001');
+    escribir('nombre', 'Repetido');
+
+    await guardar();
+    http
+      .expectOne({ method: 'POST', url: '/api/municipalities' })
+      .flush({ detail: 'El código indicado ya existe.' }, { status: 409, statusText: 'Conflict' });
+    await ciclos();
+
+    const codigo = document.querySelector<HTMLInputElement>(
+      'mat-dialog-container input[formControlName="codigo"]',
+    )!;
+    expect(codigo.closest('mat-form-field')?.querySelector('mat-error')?.textContent?.trim()).toBe(
+      'Ya hay un municipio con ese código INE.',
+    );
+    // El rechazo identifica el campo: no se repite en el aviso del diálogo
+    expect(document.querySelector('mat-dialog-container .dialogo-municipio__error')).toBeNull();
+    expect(codigo.value).toBe('001');
+    expect(
+      document.querySelector<HTMLInputElement>(
+        'mat-dialog-container input[formControlName="nombre"]',
+      )!.value,
+    ).toBe('Repetido');
+
+    // Un conflicto que no es del código no señala ningún campo: va al aviso del diálogo
+    escribir('codigo', '002');
+    await guardar();
+    http
+      .expectOne({ method: 'POST', url: '/api/municipalities' })
+      .flush(
+        { detail: 'Otro cambio concurrente impidió completar la operación.' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await ciclos();
+    expect(codigo.closest('mat-form-field')?.querySelector('mat-error')).toBeNull();
+    expect(
+      document.querySelector('mat-dialog-container .dialogo-municipio__error')?.textContent?.trim(),
+    ).toBe('Otro cambio concurrente impidió completar la operación.');
+
+    await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
+    await (await documentos.getHarness(MatButtonHarness.with({ text: 'Descartar' }))).click();
+    await expect(resultado).resolves.toBeNull();
     await cerrado();
   });
 
@@ -168,6 +270,7 @@ describe('Diálogo de municipio', () => {
 
     const dialogo = await documentos.getHarness(MatDialogHarness);
     expect(await dialogo.getText()).toContain('Ya hay un municipio con ese código INE.');
+    expect(document.querySelector('mat-dialog-container .dialogo-municipio__error')).toBeNull();
     expect(
       document.querySelector<HTMLInputElement>(
         'mat-dialog-container input[formControlName="nombre"]',

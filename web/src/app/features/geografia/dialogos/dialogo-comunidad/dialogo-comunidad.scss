@@ -9,6 +9,18 @@
   width: 100%;
 }
 
+// Lo que no se edita se dice con texto, sin control
+.dialogo-comunidad__fijo {
+  margin: 0;
+  color: var(--tl-sys-color-gris-2);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.55;
+
+  strong {
+    color: var(--tl-sys-color-gris-1);
+  }
+}
+
 // El fallo del servidor se lee antes de los campos que lo motivaron
 .dialogo-comunidad__error {
   margin: 0;

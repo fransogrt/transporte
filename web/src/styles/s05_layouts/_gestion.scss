@@ -100,10 +100,22 @@
   gap: var(--tl-sys-margin-3);
 }
 
-// Las acciones de fila son secundarias: tinta gris, sin competir con el listado
+// Las acciones de fila son secundarias: tinta gris, sin competir con el listado.
+// Donde el servidor no permite eliminar, el botón queda deshabilitado y el motivo
+// se explica bajo el nombre de la fila.
 .l-gestion__peligro {
   --mat-button-text-label-text-color: var(--tl-sys-color-gris-2);
   --mat-button-text-state-layer-color: var(--tl-sys-color-gris-2);
+}
+
+// Motivo por el que una fila no se puede eliminar: bajo su nombre, se lee antes de
+// llegar a «Eliminar». Va en el texto pequeño de las ayudas de campo y ocupa la
+// segunda línea de la celda, que ya tiene la fila por sus botones; es también la
+// descripción accesible del botón deshabilitado.
+.l-gestion__motivo {
+  margin: 0.125rem 0 0;
+  color: var(--tl-sys-color-gris-2);
+  font: var(--mat-sys-body-small);
 }
 
 // El nombre de un territorio superior es el enlace a su nivel

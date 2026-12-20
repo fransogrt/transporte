@@ -25,7 +25,7 @@ import {
 import { buscarFilas } from '../../../../core/estado-tablas/consulta';
 import { Dialogo } from '../../../../shared/ui/componentes/dialogo/dialogo';
 import { ConfirmacionService } from '../../../../shared/ui/dialogos/confirmacion/confirmacion-service';
-import { DescarteProtegido, falloDeGuardado } from '../descarte-protegido';
+import { DescarteProtegido, falloDeGuardado, rechazarEnElCampo } from '../descarte-protegido';
 
 /** Datos de apertura del diálogo de provincia: alta vacía o edición de una existente. */
 export interface DatosDialogoProvincia {
@@ -117,15 +117,21 @@ export class DialogoProvincia {
     return this.municipios().find((municipio) => municipio.code === codigo)?.name ?? codigo;
   };
 
-  protected readonly errorCapital = (): string =>
-    this.formulario.controls.capital.hasError('capitalInvalida')
-      ? 'Elige un municipio de la propia provincia.'
-      : '';
+  /**
+   * Texto del error de la capital: el del servidor si la rechazó y, si no, el de
+   * una capital que no es un municipio de la provincia.
+   */
+  protected readonly errorCapital = (): string => {
+    const capital = this.formulario.controls.capital;
+    if (capital.hasError('servidor')) {
+      return capital.getError('servidor');
+    }
+    return capital.hasError('capitalInvalida') ? 'Elige un municipio de la propia provincia.' : '';
+  };
 
   protected readonly idNota = 'dialogo-provincia-nota';
 
   protected readonly formulario = new FormGroup({
-    // Los códigos INE existentes no se modifican: al editar es de solo lectura
     codigo: new FormControl(this.data.provincia?.code ?? '', {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(PATRON_CODIGO)],
@@ -157,6 +163,10 @@ export class DialogoProvincia {
     // En el alta la comunidad se hereda: no se elige
     if (!this.editando) {
       this.formulario.controls.comunidad.disable();
+    } else {
+      // Los códigos INE existentes no se modifican: al editar se muestran como texto
+      // y el control queda deshabilitado, así un rechazo que lo señale va al aviso
+      this.formulario.controls.codigo.disable();
     }
     // Hasta cargar las zonas y los municipios no se pueden elegir
     this.formulario.controls.zona.disable();
@@ -260,12 +270,8 @@ export class DialogoProvincia {
       this.referencia.close(guardada);
     } catch (error) {
       const fallo = falloDeGuardado(error);
-      this.errorServidor.set(fallo.mensaje);
-      // El código no se edita: en la edición, un 409 es otro conflicto (por ejemplo, un
-      // cambio concurrente) y se explica como error del servidor
-      if (fallo.codigoDuplicado && !this.editando) {
-        this.formulario.controls.codigo.setErrors({ duplicado: true });
-      }
+      // El rechazo se lee junto al campo que lo motivó; si no identifica ninguno, en el aviso
+      this.errorServidor.set(rechazarEnElCampo(this.formulario, fallo) ? '' : fallo.mensaje);
     } finally {
       this.guardando.set(false);
     }

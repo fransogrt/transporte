@@ -76,7 +76,20 @@
         </tr>
       } @else if (filas().length === 0) {
         <tr>
-          <td class="c-tabla__vacio" [attr.colspan]="columnasTotales()">{{ mensajeVacio() }}</td>
+          <td class="c-tabla__vacio" [attr.colspan]="columnasTotales()">
+            {{ mensajeVacio() }}
+            <!-- La acción sigue al mensaje en su misma línea: sin espacios de sobra dentro del botón -->
+            @if (textoAccionVacio()) {
+              <button
+                matButton
+                type="button"
+                class="c-tabla__accion-vacio"
+                (click)="accionVacio.emit()"
+              >
+                {{ textoAccionVacio() }}
+              </button>
+            }
+          </td>
         </tr>
       }
       @for (fila of filas(); track rastrear()(fila)) {

@@ -11,62 +11,81 @@
     }
 
     @if (editando) {
-      <mat-form-field subscriptSizing="dynamic">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Comunidad autónoma</mat-label>
         <mat-select formControlName="comunidad" cdkFocusInitial>
           @for (comunidad of comunidades(); track comunidad.code) {
             <mat-option [value]="comunidad.code">{{ comunidad.name }}</mat-option>
           }
         </mat-select>
-        <mat-error>Elige la comunidad de la provincia.</mat-error>
+        @if (formulario.controls.comunidad.hasError('servidor')) {
+          <mat-error>{{ formulario.controls.comunidad.getError('servidor') }}</mat-error>
+        } @else {
+          <mat-error>Elige la comunidad de la provincia.</mat-error>
+        }
       </mat-form-field>
     } @else {
-      <p class="dialogo-provincia__herencia">
+      <!-- En el alta la comunidad se hereda: se dice con texto, sin control -->
+      <p class="dialogo-provincia__fijo">
         Comunidad: <strong>{{ data.comunidad.name }}</strong>
       </p>
     }
 
-    <mat-form-field subscriptSizing="dynamic">
-      <mat-label>Código INE</mat-label>
-      <input
-        matInput
-        formControlName="codigo"
-        inputmode="numeric"
-        autocomplete="off"
-        [readonly]="editando"
-        [attr.cdkFocusInitial]="editando ? null : ''"
-      />
-      @if (formulario.controls.codigo.hasError('required')) {
-        <mat-error>Indica el código INE de la provincia.</mat-error>
-      } @else if (formulario.controls.codigo.hasError('pattern')) {
-        <mat-error>El código INE son dos dígitos; los ceros iniciales cuentan.</mat-error>
-      } @else if (formulario.controls.codigo.hasError('duplicado')) {
-        <mat-error>Ya hay una provincia con ese código INE.</mat-error>
-      }
-    </mat-form-field>
+    @if (data.provincia; as provincia) {
+      <!-- Al editar, el código INE no se modifica: se dice con texto, sin control -->
+      <p class="dialogo-provincia__fijo">
+        Código INE: <strong>{{ provincia.code }}</strong> (no se modifica)
+      </p>
+    } @else {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Código INE</mat-label>
+        <input
+          matInput
+          formControlName="codigo"
+          inputmode="numeric"
+          autocomplete="off"
+          cdkFocusInitial
+        />
+        @if (formulario.controls.codigo.hasError('required')) {
+          <mat-error>Indica el código INE de la provincia.</mat-error>
+        } @else if (formulario.controls.codigo.hasError('pattern')) {
+          <mat-error>El código INE son dos dígitos; los ceros iniciales cuentan.</mat-error>
+        } @else if (formulario.controls.codigo.hasError('duplicado')) {
+          <mat-error>Ya hay una provincia con ese código INE.</mat-error>
+        } @else if (formulario.controls.codigo.hasError('servidor')) {
+          <mat-error>{{ formulario.controls.codigo.getError('servidor') }}</mat-error>
+        }
+      </mat-form-field>
+    }
 
-    <mat-form-field subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Nombre</mat-label>
       <input matInput formControlName="nombre" autocomplete="off" />
       @if (formulario.controls.nombre.hasError('required')) {
         <mat-error>Indica el nombre de la provincia.</mat-error>
       } @else if (formulario.controls.nombre.hasError('maxlength')) {
         <mat-error>El nombre admite como máximo 200 caracteres.</mat-error>
+      } @else if (formulario.controls.nombre.hasError('servidor')) {
+        <mat-error>{{ formulario.controls.nombre.getError('servidor') }}</mat-error>
       }
     </mat-form-field>
 
-    <mat-form-field subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Zona logística</mat-label>
       <mat-select formControlName="zona">
         @for (zona of zonas(); track zona.id) {
           <mat-option [value]="zona.id">{{ zona.name }}</mat-option>
         }
       </mat-select>
-      <mat-error>Elige la zona logística de la provincia.</mat-error>
+      @if (formulario.controls.zona.hasError('servidor')) {
+        <mat-error>{{ formulario.controls.zona.getError('servidor') }}</mat-error>
+      } @else {
+        <mat-error>Elige la zona logística de la provincia.</mat-error>
+      }
     </mat-form-field>
 
     @if (editando) {
-      <mat-form-field subscriptSizing="dynamic">
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>Capital</mat-label>
         <input
           matInput

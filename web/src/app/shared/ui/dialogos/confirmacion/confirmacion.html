@@ -1,13 +1,21 @@
 <tl-dialogo [titulo]="data.titulo">
   <p class="confirmacion__mensaje">{{ data.mensaje }}</p>
   @if (data.detalle) {
-    <p class="confirmacion__detalle">{{ data.detalle }}</p>
+    <p class="confirmacion__detalle" [class.confirmacion__detalle--peligroso]="data.peligrosa">
+      {{ data.detalle }}
+    </p>
   }
   <div class="confirmacion__acciones">
     <button matButton="outlined" type="button" mat-dialog-close cdkFocusInitial>
       {{ data.textoCancelar ?? 'Cancelar' }}
     </button>
-    <button matButton="filled" type="button" (click)="aceptar()">
+    <button
+      matButton="filled"
+      type="button"
+      class="confirmacion__aceptar"
+      [class.confirmacion__aceptar--peligroso]="data.peligrosa"
+      (click)="aceptar()"
+    >
       {{ data.textoAceptar ?? 'Aceptar' }}
     </button>
   </div>

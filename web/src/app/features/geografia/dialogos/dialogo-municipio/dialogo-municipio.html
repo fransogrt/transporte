@@ -1,16 +1,21 @@
 <tl-dialogo [titulo]="data.titulo">
   <form class="dialogo-municipio__formulario" [formGroup]="formulario" (ngSubmit)="guardar()">
-    <p class="dialogo-municipio__herencia">
+    <!-- Lo que no se edita se dice con texto, sin control -->
+    <p class="dialogo-municipio__fijo">
       Provincia: <strong>{{ data.provincia.name }}</strong> · {{ data.comunidad.name }}
+      @if (data.municipio; as municipio) {
+        <br />
+        Código INE: <strong>{{ municipio.code }}</strong> (no se modifica)
+      }
     </p>
 
     @if (errorServidor()) {
       <p class="dialogo-municipio__error" role="alert">{{ errorServidor() }}</p>
     }
 
-    <mat-form-field subscriptSizing="dynamic">
-      <mat-label>Código INE</mat-label>
-      @if (!editando) {
+    @if (!data.municipio) {
+      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+        <mat-label>Código INE</mat-label>
         <span matPrefix class="dialogo-municipio__prefijo" aria-hidden="true">
           {{ data.provincia.code }}
           <svg class="dialogo-municipio__icono" viewBox="0 0 24 24">
@@ -19,42 +24,48 @@
             }
           </svg>
         </span>
-      }
-      <input
-        matInput
-        formControlName="codigo"
-        inputmode="numeric"
-        autocomplete="off"
-        [readonly]="editando"
-        [maxlength]="editando ? null : 3"
-        [placeholder]="editando ? '' : '000'"
-        [attr.aria-describedby]="editando ? null : idPrefijo"
-        cdkFocusInitial
-      />
-      @if (formulario.controls.codigo.hasError('required')) {
-        <mat-error>Indica los tres dígitos propios del municipio.</mat-error>
-      } @else if (formulario.controls.codigo.hasError('pattern')) {
-        <mat-error
-          >El código INE se termina con tres dígitos; los ceros iniciales cuentan.</mat-error
-        >
-      } @else if (formulario.controls.codigo.hasError('duplicado')) {
-        <mat-error>Ya hay un municipio con ese código INE.</mat-error>
-      }
-    </mat-form-field>
-    @if (!editando) {
-      <p class="dialogo-municipio__nota" [id]="idPrefijo">
-        El código INE de cinco dígitos empieza por el de la provincia, {{ data.provincia.code }}, y
-        sigue por tres dígitos propios del municipio.
+        <input
+          matInput
+          formControlName="codigo"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="3"
+          placeholder="000"
+          [attr.aria-describedby]="idNota"
+          cdkFocusInitial
+        />
+        @if (formulario.controls.codigo.hasError('required')) {
+          <mat-error>Indica el código INE del municipio.</mat-error>
+        } @else if (formulario.controls.codigo.hasError('pattern')) {
+          <mat-error>El código INE del municipio no es válido.</mat-error>
+        } @else if (formulario.controls.codigo.hasError('duplicado')) {
+          <mat-error>Ya hay un municipio con ese código INE.</mat-error>
+        } @else if (formulario.controls.codigo.hasError('servidor')) {
+          <mat-error>{{ formulario.controls.codigo.getError('servidor') }}</mat-error>
+        }
+      </mat-form-field>
+      <!-- La regla del código se explica aquí, una sola vez: el prefijo con su candado y el
+           ejemplo del campo ya la muestran, y los errores solo dicen qué falla -->
+      <p class="dialogo-municipio__nota" [id]="idNota">
+        El código INE empieza por el de la provincia, {{ data.provincia.code }}, y sigue por tres
+        dígitos propios; los ceros iniciales cuentan.
       </p>
     }
 
-    <mat-form-field subscriptSizing="dynamic">
+    <mat-form-field appearance="outline" subscriptSizing="dynamic">
       <mat-label>Nombre</mat-label>
-      <input matInput formControlName="nombre" autocomplete="off" />
+      <input
+        matInput
+        formControlName="nombre"
+        autocomplete="off"
+        [attr.cdkFocusInitial]="editando ? '' : null"
+      />
       @if (formulario.controls.nombre.hasError('required')) {
         <mat-error>Indica el nombre del municipio.</mat-error>
       } @else if (formulario.controls.nombre.hasError('maxlength')) {
         <mat-error>El nombre admite como máximo 200 caracteres.</mat-error>
+      } @else if (formulario.controls.nombre.hasError('servidor')) {
+        <mat-error>{{ formulario.controls.nombre.getError('servidor') }}</mat-error>
       }
     </mat-form-field>
 
