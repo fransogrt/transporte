@@ -1,5 +1,5 @@
 ---
-description: Colores de referencia de las variantes Ruta clásica y Logística premium y tonos derivados para el sistema de diseño.
+description: Colores de referencia de las variantes Ruta clásica y Logística premium, tonos derivados para el sistema de diseño y lenguaje visual que aplica la interfaz, descrito en `DESIGN.md`.
 ---
 
 # Paleta de color
@@ -35,3 +35,7 @@ La siguiente escala ofrece candidatos para los futuros tokens. Cada base ocupa e
 | Ambas | Ámbar cálido | `#FAEDD8` | `#F0C889` | `#E6A33A` | `#B8822E` | `#8A6223` |
 
 De la referencia solo está aplicado un tono: el ámbar 700 (`#B8822E`) es `--tl-sys-color-ambar-1` y lo usan el icono y la franja del aviso de advertencia, por ser el más claro de la escala que alcanza 3:1 sobre blanco (ADR-06 de [Decisiones de frontend](ADR.md)). El resto de los tokens de `web/src/styles/s03_base/_system-tokens.scss` y de `web/src/styles/s02_vendor/material/_sistema.scss`, y las variables de `web/src/styles/s01_utilities/_variables.scss`, conservan la configuración visual anterior: la escala de esta página no describe los colores que muestra hoy la aplicación ejecutable.
+
+## Lenguaje visual aplicado
+
+Los colores que la aplicación aplica hoy, junto con la tipografía, el espaciado, la elevación, las formas y los componentes, están descritos en `DESIGN.md`, en la raíz del repositorio, que `/impeccable document` genera a partir del código. Es la referencia que la skill `impeccable` toma para diseñar, revisar y pulir la interfaz, y se regenera cuando el código cambia ese lenguaje (ADR-14 de [Decisiones comunes](../comun/ADR.md)).

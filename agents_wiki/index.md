@@ -30,7 +30,7 @@ producto parte de la especificación unificada conservada en `fuentes/`.
 - [Datos y estado del frontend](frontend/datos-y-estado.md) — Consumo de la API REST, estado de interfaz, almacenamiento local y uso de JavaScript moderno.
 - [Experiencia de usuario](frontend/experiencia.md) — Áreas de la aplicación y criterios de interacción, accesibilidad y diseño adaptable.
 - [Mapa de seguimiento](frontend/mapa-de-seguimiento.md) — Representación animada y accesible de una ruta de expedición autorizada por el backend.
-- [Paleta de color](frontend/paleta.md) — Colores de referencia de las variantes Ruta clásica y Logística premium y tonos derivados para el sistema de diseño.
+- [Paleta de color](frontend/paleta.md) — Colores de referencia de las variantes Ruta clásica y Logística premium, tonos derivados para el sistema de diseño y lenguaje visual que aplica la interfaz, descrito en `DESIGN.md`.
 
 ## Común
 
@@ -39,3 +39,4 @@ producto parte de la especificación unificada conservada en `fuentes/`.
 - [Calidad y pruebas](comun/calidad.md) — Estrategia de pruebas, verificación de contratos, ejecución en local y en CI, evidencia de cada verificación y controles de calidad del proyecto.
 - [Despliegue](comun/despliegue.md) — Tecnologías previstas y topología de despliegue reproducible de la aplicación.
 - [Flujo Git](comun/flujo-git.md) — Flujo Git del proyecto, con ramas permanentes, PR, worktrees de trabajo, checks que se ejecutan en las PR hacia develop y evidencias de verificación que se publican con la PR.
+- [Herramientas del proyecto](comun/herramientas.md) — Herramientas que usan el agente y la persona que trabajan en el proyecto, de dónde se cargan, qué archivos lee la skill de diseño impeccable, cuáles quedan solo en local y qué limitaciones tiene en este repositorio.
