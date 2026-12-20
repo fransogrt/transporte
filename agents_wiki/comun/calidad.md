@@ -105,9 +105,10 @@ carpeta, comprueba que las respuestas cumplen el contrato documentado.
 Las pruebas de la gestión territorial en `web/` usan el cliente HTTP de pruebas:
 cubren la tabla, las migas de pan, la confirmación, el estado por territorio, la
 validación de rutas y las tres pantallas con sus diálogos, incluidos sus estados de
-carga, error y vacío, el foco tras eliminar o reintentar, el título de la pestaña y
-el marco del panel. No hay ninguna prueba de extremo a extremo con la aplicación y el
-backend arrancados; el foco visible de los controles se comprueba en el navegador.
+carga, error y vacío, el foco tras eliminar, reintentar o recargar con un resultado
+vacío o un fallo, el título de la pestaña y el marco del panel. No hay ninguna prueba
+de extremo a extremo con la aplicación y el backend arrancados; el foco visible de los
+controles se comprueba en el navegador.
 
 **Referencias de conocimiento:** notas locales `Java - API First`, `Java - Validacion de Entrada`, `Java - Value Objects` y `Java - Monolito Modular y Spring Modulith`. Fuentes docentes: [API First](https://cesguiro.es/doku.php/clase/daw/dws/api_first), [validación](https://cesguiro.es/doku.php/clase/daw/dws/validacion) y [Modulith](https://cesguiro.es/doku.php/clase/daw/dws/modulith).
 

@@ -164,6 +164,9 @@ export class Municipios {
   private readonly documento = inject(Title);
   private focoPendiente: FocoPendiente = null;
 
+  /** Última página leída, con su provincia: la que se conserva si falla una recarga. */
+  private leida: { provincia: string; pagina: PaginaMunicipios } | null = null;
+
   /** Página vigente del servidor, o el motivo por el que no llegó. */
   protected readonly resultado = toSignal(
     toObservable(this.consulta).pipe(
@@ -201,8 +204,14 @@ export class Municipios {
           }),
         ).pipe(
           map((pagina): Resultado => ({ pagina, error: '' })),
+          tap((resultado) => {
+            if (resultado.pagina) {
+              this.leida = { provincia: consulta.provincia, pagina: resultado.pagina };
+            }
+          }),
+          // Si falla, las filas ya leídas de la provincia se conservan junto al aviso
           catchError((error: unknown): Resultado[] => [
-            { pagina: null, error: mensajeErrorApi(error) },
+            { pagina: this.filasConservadas(consulta.provincia), error: mensajeErrorApi(error) },
           ]),
           tap((resultado) => this.recogerFoco(foco, resultado)),
           finalize(() => this.cargando.set(false)),
@@ -313,6 +322,18 @@ export class Municipios {
   protected reintentar(): void {
     this.focoPendiente = 'listado';
     this.refresco.update((valor) => valor + 1);
+  }
+
+  /**
+   * Las filas ya leídas de una provincia, que quedan en pantalla si falla una
+   * recarga. De otra provincia no valen, porque no son sus municipios; sin
+   * filas no hay nada que conservar y el fallo no debe decir que está vacía.
+   */
+  private filasConservadas(provincia: string): PaginaMunicipios | null {
+    const leida = this.leida;
+    return leida !== null && leida.provincia === provincia && leida.pagina.items.length > 0
+      ? leida.pagina
+      : null;
   }
 
   /**

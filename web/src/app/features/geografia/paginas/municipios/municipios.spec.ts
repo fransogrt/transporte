@@ -75,6 +75,21 @@ const PROVINCIA_DE_PRUEBA: Provincia = {
   deleteBlockedReason: 'tiene 1 municipio',
 };
 
+/** Una provincia sin municipios: su primera página se lee vacía. */
+const PROVINCIA_VACIA: Provincia = {
+  code: '99',
+  name: 'Provincia vacía',
+  communityCode: '97',
+  zoneId: 1,
+  capitalCode: null,
+  zoneCenterCode: '14021',
+  capitalName: null,
+  zoneName: 'Andalucía',
+  childCount: 0,
+  canDelete: true,
+  deleteBlockedReason: null,
+};
+
 function municipio(n: number, cambios: Partial<Municipio> = {}): Municipio {
   return {
     code: `11${String(n).padStart(3, '0')}`,
@@ -663,6 +678,140 @@ describe('Municipios de una provincia', () => {
       `${TOTAL} municipios`,
     );
     // El aviso que tenía el foco desapareció: lo recoge el listado
+    await expect.poll(() => document.activeElement).toBe(focoDelListado(pagina_));
+  });
+
+  it('con un resultado vacío, cambiar el tamaño de página no le quita el foco al paginador', async () => {
+    await abrir('/gestion-territorial/97/99', PRUEBA, PROVINCIA_VACIA, pagina([], 0, 10, 0));
+    expect(pagina_.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe(
+      'Esta provincia no tiene municipios.',
+    );
+
+    // El foco queda en el desplegable de tamaño, como al cambiarlo con teclado
+    const paginador = await documentos.getHarness(MatPaginatorHarness);
+    const desplegable = pagina_.querySelector('mat-paginator mat-select')!;
+    const cambio = paginador.setPageSize(25);
+    await responderPagina(
+      { ...PRIMERA_PAGINA, provinceCode: '99', size: '25' },
+      pagina([], 0, 25, 0),
+    );
+    await cambio;
+    await harness.fixture.whenStable();
+
+    // La recarga no destruyó el paginador: el desplegable conserva el foco
+    expect(pagina_.querySelector('mat-paginator mat-select')).toBe(desplegable);
+    expect(document.activeElement).toBe(desplegable);
+    expect(await paginador.getPageSize()).toBe(25);
+  });
+
+  it('con un resultado vacío, si falla la recarga queda solo el aviso, sin decir que la provincia está vacía', async () => {
+    await abrir('/gestion-territorial/97/99', PRUEBA, PROVINCIA_VACIA, pagina([], 0, 10, 0));
+    botonDe(pagina_.querySelector('thead')!, 'Municipio').click();
+    await responder(
+      paginaPedida({ ...PRIMERA_PAGINA, provinceCode: '99', sort: 'name' }),
+      null,
+      500,
+    );
+
+    // No hay filas que conservar: como en la primera lectura, solo queda el aviso
+    expect(pagina_.querySelector('[role="alert"]')?.textContent).toContain(
+      'No se ha podido completar la consulta. Inténtalo de nuevo.',
+    );
+    expect(pagina_.querySelector('tl-tabla')).toBeNull();
+    expect(pagina_.textContent).not.toContain('Esta provincia no tiene municipios.');
+    expect(pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('');
+  });
+
+  it('si falla una recarga con filas ya leídas, las conserva bajo el aviso sin perder el foco', async () => {
+    await abrir();
+    // El foco está en la ordenación del encabezado, como al ordenar con teclado
+    const orden = botonDe(pagina_.querySelector('thead')!, 'Municipio');
+    orden.focus();
+    orden.click();
+    await responder(paginaPedida({ ...PRIMERA_PAGINA, sort: 'name' }), null, 500);
+
+    // El aviso sale sobre las filas ya leídas: el listado se queda y el foco con él
+    const aviso = pagina_.querySelector('[role="alert"]')!;
+    expect(aviso.textContent).toContain(
+      'No se ha podido completar la consulta. Inténtalo de nuevo.',
+    );
+    expect(codigos(pagina_).slice(0, 2)).toEqual(['11001', '11002']);
+    expect(pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe(
+      `${TOTAL} municipios`,
+    );
+    expect(document.activeElement).toBe(orden);
+
+    // Lo mismo con el foco en el paginador
+    const paginador = await documentos.getHarness(MatPaginatorHarness);
+    const siguiente = pagina_.querySelector<HTMLButtonElement>(
+      'button[aria-label="Página siguiente"]',
+    )!;
+    siguiente.focus();
+    const cambio = paginador.goToNextPage();
+    await responder(paginaPedida({ ...PRIMERA_PAGINA, sort: 'name', page: '1' }), null, 500);
+    await cambio;
+    await harness.fixture.whenStable();
+    expect(codigos(pagina_).slice(0, 2)).toEqual(['11001', '11002']);
+    expect(document.activeElement).toBe(siguiente);
+
+    // Reintentar vuelve a pedir la consulta que falló y, sin aviso ya, lleva el foco al listado
+    botonDe(aviso, 'Reintentar').focus();
+    botonDe(aviso, 'Reintentar').click();
+    await responderPagina(
+      { ...PRIMERA_PAGINA, sort: 'name', page: '1' },
+      pagina(municipios(11, 20), 1, 10),
+    );
+    expect(pagina_.querySelector('[role="alert"]')).toBeNull();
+    expect(codigos(pagina_).slice(0, 2)).toEqual(['11011', '11012']);
+    await expect.poll(() => document.activeElement).toBe(focoDelListado(pagina_));
+  });
+
+  it('no conserva las filas ya leídas si falla la lectura de otra provincia', async () => {
+    await abrir();
+    // Se baja a otra provincia de la misma comunidad y su lectura falla
+    const cordoba: Provincia = {
+      ...CADIZ,
+      code: '14',
+      name: 'Córdoba',
+      capitalCode: '14021',
+      capitalName: 'Córdoba',
+    };
+    await harness.navigateByUrl('/gestion-territorial/01/14');
+    await responder({ method: 'GET', url: '/api/provinces/14' }, cordoba);
+    await responder({ method: 'GET', url: '/api/communities/01' }, ANDALUCIA);
+    await responder(paginaPedida({ ...PRIMERA_PAGINA, provinceCode: '14' }), null, 500);
+    pagina_ = harness.routeNativeElement!;
+
+    // Las de Cádiz no son sus municipios: queda solo el aviso, como si nada se hubiera leído
+    expect(pagina_.querySelector('h1')?.textContent?.trim()).toBe('Municipios de Córdoba');
+    expect(pagina_.querySelector('tl-tabla')).toBeNull();
+    expect(pagina_.querySelector('[role="alert"]')).not.toBeNull();
+    expect(pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('');
+  });
+
+  it('si falla la relectura tras eliminar, el foco no se pierde y el reintento lo lleva al listado', async () => {
+    await abrir();
+    const eliminar = botonDe(filaPorCodigo(pagina_, '11001'), 'Eliminar');
+    eliminar.focus();
+    eliminar.click();
+    await harness.fixture.whenStable();
+    await (
+      await (
+        await documentos.getHarness(MatDialogHarness)
+      ).getHarness(MatButtonHarness.with({ text: 'Eliminar' }))
+    ).click();
+    await responder(bajaOrdinaria('11001'), null, 204);
+    await responder(paginaPedida(PRIMERA_PAGINA), null, 500);
+
+    // La fila sigue bajo el aviso y el foco en su acción: el listado no desapareció
+    expect(pagina_.querySelector('[role="alert"]')).not.toBeNull();
+    expect(codigos(pagina_)).toContain('11001');
+    await expect.poll(() => document.activeElement).toBe(eliminar);
+
+    // Al reintentar, el aviso desaparece y el foco pasa al listado
+    botonDe(pagina_.querySelector('[role="alert"]')!, 'Reintentar').click();
+    await responderPagina(PRIMERA_PAGINA, pagina(municipios(2, 11), 0, 10, TOTAL - 1));
+    expect(codigos(pagina_)).not.toContain('11001');
     await expect.poll(() => document.activeElement).toBe(focoDelListado(pagina_));
   });
 
