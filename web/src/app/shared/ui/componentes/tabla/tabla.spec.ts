@@ -267,6 +267,46 @@ describe('Tabla del sistema', () => {
     expect(tabla.querySelector('mat-paginator')).not.toBeNull();
   });
 
+  it('al recargar con un resultado vacío conserva el paginador y el foco del desplegable de tamaño', async () => {
+    // Se lee una página vacía: el paginador aparece al terminar la lectura
+    anfitrion.componentInstance.filas.set([]);
+    anfitrion.componentInstance.pagina.set(1);
+    anfitrion.componentInstance.cargando.set(true);
+    await anfitrion.whenStable();
+    expect(tabla.querySelector('mat-paginator')).toBeNull();
+
+    anfitrion.componentInstance.cargando.set(false);
+    anfitrion.componentInstance.orden.set({ clave: 'nombre', direccion: 'asc' });
+    await anfitrion.whenStable();
+    const paginador = tabla.querySelector('mat-paginator')!;
+    const desplegable = tabla.querySelector('mat-select')!;
+
+    // Se cambia el tamaño desde el desplegable, que deja el foco en él
+    const documentos = TestbedHarnessEnvironment.documentRootLoader(anfitrion);
+    const tamanos = await (
+      await documentos.getChildLoader('mat-paginator')
+    ).getHarness(MatSelectHarness);
+    await tamanos.clickOptions({ text: '25' });
+    expect(anfitrion.componentInstance.paginas).toEqual([{ pagina: 1, tamanoPagina: 25 }]);
+
+    // La pantalla vuelve a cargar y el resultado sigue vacío
+    anfitrion.componentInstance.cargando.set(true);
+    await anfitrion.whenStable();
+    expect(tabla.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe('Cargando…');
+    // Sin filas en pantalla no se marca la ordenación mientras carga…
+    expect(tabla.querySelector('th .c-tabla__orden svg')).toBeNull();
+    // …pero la recarga no destruye el paginador: el desplegable conserva el foco
+    expect(tabla.querySelector('mat-paginator')).toBe(paginador);
+    expect(document.activeElement).toBe(desplegable);
+
+    // Terminada la lectura, vuelve la marca de ordenación y el paginador es el mismo
+    anfitrion.componentInstance.cargando.set(false);
+    await anfitrion.whenStable();
+    expect(tabla.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(tabla.querySelector('mat-paginator')).toBe(paginador);
+    expect(document.activeElement).toBe(desplegable);
+  });
+
   it('solo lleva paginador cuando se le indica y pide la página y el tamaño elegidos', async () => {
     expect(tabla.querySelector('mat-paginator')).toBeNull();
 
