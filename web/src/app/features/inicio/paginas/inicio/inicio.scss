@@ -51,27 +51,6 @@
   max-width: 38rem;
 }
 
-.portada__antetitulo {
-  display: flex;
-  align-items: center;
-  gap: var(--tl-sys-margin-3);
-  margin: 0 0 var(--tl-sys-margin-4);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  color: color-mix(in srgb, var(--portada-tinta) 80%, transparent);
-}
-
-.portada__antetitulo::before {
-  content: '';
-  flex: none;
-  width: 2.25rem;
-  height: 2px;
-  background: var(--tl-sys-color-rojo-1);
-}
-
 .portada__titulo {
   margin: 0;
   font-size: var(--tl-sys-font-size-8);
@@ -122,15 +101,6 @@
   background: var(--tl-sys-color-rojo-1);
 }
 
-.seguimiento__etiqueta {
-  margin: 0 0 0.35rem;
-  font-size: 0.75rem;
-  font-weight: var(--tl-sys-font-weight-bold);
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--seguimiento-apagado);
-}
-
 .seguimiento__titulo {
   margin: 0;
   font-size: 1.5rem;
@@ -163,10 +133,11 @@
 
 // Accesos
 
+// Los dos accesos principales ocupan la misma anchura y coinciden con los bordes
+// de la tarjeta de seguimiento; el acceso de trabajadores va debajo, a la izquierda
 .accesos__botones {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--tl-sys-margin-3);
 
   --mat-button-filled-container-color: var(--tl-sys-color-blanco-9);
@@ -177,6 +148,11 @@
   --mat-button-outlined-state-layer-color: var(--portada-tinta);
   --mat-button-text-label-text-color: var(--portada-tinta);
   --mat-button-text-state-layer-color: var(--portada-tinta);
+}
+
+.accesos__trabajadores {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .accesos__trabajadores::after {
@@ -195,7 +171,8 @@
   display: grid;
   gap: var(--tl-sys-margin-4) var(--tl-sys-margin-6);
   margin: 0;
-  padding-block: var(--tl-sys-padding-5);
+  // Sin el sangrado por defecto del navegador para las listas: alinea con la cabecera
+  padding: var(--tl-sys-padding-5) 0;
   list-style: none;
 }
 
@@ -205,7 +182,7 @@
 }
 
 .datos__etiqueta {
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -232,26 +209,6 @@
 
 .proceso__cabecera {
   max-width: 34rem;
-}
-
-.proceso__etiqueta {
-  display: flex;
-  align-items: center;
-  gap: var(--tl-sys-margin-3);
-  margin: 0 0 var(--tl-sys-margin-4);
-  font-size: 0.78rem;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--tl-sys-color-gris-2);
-}
-
-.proceso__etiqueta::before {
-  content: '';
-  flex: none;
-  width: 2.25rem;
-  height: 2px;
-  background: var(--tl-sys-color-rojo-1);
 }
 
 .proceso__cabecera h2 {
