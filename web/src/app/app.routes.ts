@@ -27,7 +27,7 @@ export const routes: Routes = [
       import('./features/mis-datos/paginas/mis-datos.routes').then((module) => module.routes),
   },
   {
-    path: 'geografia',
+    path: 'gestion-territorial',
     loadChildren: () =>
       import('./features/geografia/paginas/geografia.routes').then((module) => module.routes),
   },

@@ -73,7 +73,7 @@ jobs:
         working-directory: back
         run: mvn --batch-mode --no-transfer-progress verify
 
-      # Sin TERRITORIAL_DB_TEST_URL las dos clases de integración se omiten y el
+      # Sin TERRITORIAL_DB_TEST_URL las clases de integración se omiten y el
       # build sigue siendo correcto: este paso es el que acredita que se ejecutaron.
       - name: Check that the integration tests ran
         run: |
@@ -83,7 +83,8 @@ jobs:
           from pathlib import Path
 
           reports = Path("back/target/surefire-reports")
-          for name in ("CatalogIntegrationTest", "CatalogCommitIntegrationTest"):
+          for name in ("CatalogIntegrationTest", "CatalogCommitIntegrationTest",
+                       "CatalogDevProfileIntegrationTest"):
               report = reports / f"TEST-es.transporteslevante.modules.logistics.{name}.xml"
               if not report.is_file():
                   sys.exit(f"{name}: no hay informe de Surefire, la clase no llegó a ejecutarse")

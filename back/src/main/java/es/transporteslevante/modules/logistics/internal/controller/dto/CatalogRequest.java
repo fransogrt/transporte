@@ -8,6 +8,7 @@ import es.transporteslevante.modules.logistics.internal.domain.exception.Catalog
 import es.transporteslevante.modules.logistics.internal.domain.model.LogisticZone;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
+import es.transporteslevante.modules.logistics.internal.domain.model.value.MunicipalityOrder;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.TerritorialName;
 
 public final class CatalogRequest {
@@ -53,5 +54,10 @@ public final class CatalogRequest {
         if (search != null && search.codePointCount(0, search.length()) > MAX_SEARCH_LENGTH) {
             throw CatalogException.invalid("La búsqueda admite como máximo 200 caracteres.");
         }
+    }
+
+    /** Orden del listado municipal: solo los campos admitidos por el dominio. */
+    public static MunicipalityOrder municipalityOrder(String sort, String order) {
+        return MunicipalityOrder.of(sort, order);
     }
 }

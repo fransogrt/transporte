@@ -1,11 +1,15 @@
-import { Component, signal } from '@angular/core';
+import { Component, TemplateRef, computed, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
+import { MatPaginatorHarness } from '@angular/material/paginator/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 
-import { ColumnaTabla, PlantillaColumna, Tabla } from './tabla';
+import { ColumnaTabla, OrdenTabla, PaginaTabla, PlantillaColumna, Tabla } from './tabla';
 
 interface FilaPrueba {
   id: string;
   nombre: string;
+  total: number;
 }
 
 @Component({
@@ -15,71 +19,242 @@ interface FilaPrueba {
       <button type="button" (click)="elegida.set(fila.id)">Elegir {{ fila.nombre }}</button>
     </ng-template>
 
+    <ng-template #enlace let-fila>
+      <a href="/detalles/{{ fila.id }}">{{ fila.nombre }}</a>
+    </ng-template>
+
     <tl-tabla
-      [columnas]="columnas"
+      [columnas]="columnas()"
       [filas]="filas()"
       etiqueta="Filas de prueba"
       mensajeVacio="Sin filas."
       [rastrear]="porId"
-      [plantillaAcciones]="acciones"
+      [plantillaAcciones]="plantillaAcciones()"
+      [orden]="orden()"
+      (cambioOrden)="alOrdenar($event)"
+      [cargando]="cargando()"
+      [pagina]="pagina()"
+      [tamanoPagina]="tamanoPagina"
+      [total]="total()"
+      (cambioPagina)="alPaginar($event)"
     />
   `,
 })
 class AnfitrionPrueba {
-  readonly columnas: readonly ColumnaTabla<FilaPrueba>[] = [
-    { titulo: 'Identificador', valor: (fila) => fila.id, clase: 'c-tabla__codigo' },
-    { titulo: 'Nombre', valor: (fila) => fila.nombre },
-  ];
+  readonly plantillaAcciones =
+    viewChild.required<TemplateRef<PlantillaColumna<FilaPrueba>>>('acciones');
+  readonly enlace = viewChild.required<TemplateRef<PlantillaColumna<FilaPrueba>>>('enlace');
+
+  readonly columnas = computed<readonly ColumnaTabla<FilaPrueba>[]>(() => [
+    {
+      titulo: 'Identificador',
+      valor: (fila) => fila.id,
+      clase: 'c-tabla__codigo',
+      clave: 'id',
+      ayuda: 'Código oficial de dos dígitos.',
+    },
+    { titulo: 'Nombre', clave: 'nombre', plantilla: this.enlace() },
+    { titulo: 'Total', valor: (fila) => String(fila.total), clave: 'total', alineacion: 'derecha' },
+    { titulo: 'Solo texto', valor: () => 'fijo' },
+  ]);
   readonly filas = signal<readonly FilaPrueba[]>([
-    { id: '001', nombre: 'Primera' },
-    { id: '002', nombre: 'Segunda' },
+    { id: '001', nombre: 'Primera', total: 3 },
+    { id: '002', nombre: 'Segunda', total: 20 },
   ]);
   readonly elegida = signal('');
-  readonly porId = (fila: FilaPrueba) => fila.id;
+  readonly porId = (fila: FilaPrueba): string => fila.id;
+
+  readonly orden = signal<OrdenTabla | null>(null);
+  readonly pedidos: OrdenTabla[] = [];
+  readonly cargando = signal(false);
+  readonly pagina = signal<number | null>(null);
+  readonly tamanoPagina = 10;
+  readonly total = signal(0);
+  readonly paginas: PaginaTabla[] = [];
+
+  alOrdenar(orden: OrdenTabla): void {
+    this.pedidos.push(orden);
+    this.orden.set(orden);
+  }
+
+  alPaginar(pagina: PaginaTabla): void {
+    this.paginas.push(pagina);
+  }
 }
 
 describe('Tabla del sistema', () => {
   let anfitrion: ComponentFixture<AnfitrionPrueba>;
+  let tabla: Element;
 
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [AnfitrionPrueba] });
     anfitrion = TestBed.createComponent(AnfitrionPrueba);
     anfitrion.autoDetectChanges();
+    tabla = anfitrion.nativeElement.querySelector('tl-tabla')!;
   });
 
-  it('representa los encabezados y el valor de cada celda', () => {
-    const tabla = anfitrion.nativeElement.querySelector('tl-tabla')!;
+  function cabeceras(): HTMLTableCellElement[] {
+    return [...tabla.querySelectorAll('th')];
+  }
 
-    const titulos = [...tabla.querySelectorAll('th')].map((th) => th.textContent?.trim());
-    expect(titulos).toEqual(['Identificador', 'Nombre', 'Acciones']);
+  it('representa los encabezados y el valor de cada celda', () => {
+    const titulos = cabeceras().map((th) => th.textContent?.trim());
+    expect(titulos).toEqual(['Identificador', 'Nombre', 'Total', 'Solo texto', 'Acciones']);
     const primera = [...tabla.querySelectorAll('tbody tr')][0]!;
     expect(primera.textContent).toContain('001');
-    expect(primera.textContent).toContain('Primera');
     expect(tabla.querySelector('.c-tabla__codigo')?.textContent?.trim()).toBe('001');
+    expect(tabla.querySelectorAll('td')[3]?.textContent?.trim()).toBe('fijo');
   });
 
   it('declara la región desplazable con su nombre accesible', () => {
-    const region = anfitrion.nativeElement.querySelector('.c-tabla')!;
+    const region = tabla.querySelector('.c-tabla')!;
     expect(region.getAttribute('role')).toBe('region');
     expect(region.getAttribute('aria-label')).toBe('Filas de prueba');
     expect(region.getAttribute('tabindex')).toBe('0');
+    expect(region.getAttribute('aria-busy')).toBe('false');
   });
 
   it('añade la columna de acciones con la fila como contexto', () => {
-    const tabla = anfitrion.nativeElement.querySelector('tl-tabla')!;
-    const boton = [...tabla.querySelectorAll('tbody button')][0] as HTMLButtonElement;
+    const boton = [...tabla.querySelectorAll('tbody button')].find(
+      (candidato) => candidato.textContent?.trim() === 'Elegir Primera',
+    ) as HTMLButtonElement;
     boton.click();
 
     expect(anfitrion.componentInstance.elegida()).toBe('001');
   });
 
+  it('representa una plantilla de celda, por ejemplo un enlace', () => {
+    const enlace = tabla.querySelector<HTMLAnchorElement>('tbody td a')!;
+
+    expect(enlace.getAttribute('href')).toBe('/detalles/001');
+    expect(enlace.textContent?.trim()).toBe('Primera');
+  });
+
+  it('alinea a la derecha la columna numérica', () => {
+    const cabecera = cabeceras()[2]!;
+    const celda = tabla.querySelectorAll('tbody td')[2]!;
+    expect(cabecera.classList.contains('c-tabla__cabecera--derecha')).toBe(true);
+    expect(celda.classList.contains('c-tabla__celda--derecha')).toBe(true);
+    expect(celda.textContent?.trim()).toBe('3');
+  });
+
   it('muestra el mensaje de vacío cuando no hay filas', () => {
     anfitrion.componentInstance.filas.set([]);
     anfitrion.detectChanges();
-    const tabla = anfitrion.nativeElement.querySelector('tl-tabla')!;
 
-    expect(tabla.querySelector('tbody tr')).not.toBeNull();
-    expect(tabla.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe('Sin filas.');
     expect(tabla.querySelectorAll('tbody tr').length).toBe(1);
+    expect(tabla.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe('Sin filas.');
+  });
+
+  it('ofrece cada columna con clave como ordenable y comunica el campo y el sentido', async () => {
+    const [id, nombre, total, texto] = cabeceras() as [
+      HTMLTableCellElement,
+      HTMLTableCellElement,
+      HTMLTableCellElement,
+      HTMLTableCellElement,
+    ];
+    // Solo las columnas con clave llevan botón y estado de ordenación.
+    expect(id.querySelector('button.c-tabla__orden')).not.toBeNull();
+    expect(id.getAttribute('aria-sort')).toBe('none');
+    expect(texto.querySelector('button')).toBeNull();
+    expect(texto.getAttribute('aria-sort')).toBeNull();
+
+    (nombre.querySelector('button.c-tabla__orden') as HTMLButtonElement).click();
+    await anfitrion.whenStable();
+    expect(anfitrion.componentInstance.pedidos).toEqual([{ clave: 'nombre', direccion: 'asc' }]);
+    expect(cabeceras()[1]!.getAttribute('aria-sort')).toBe('ascending');
+    expect(
+      cabeceras()[1]!.querySelector('.c-tabla__icono')?.classList.contains('c-tabla__icono--asc'),
+    ).toBe(true);
+
+    // Pulsar de nuevo invierte el sentido; otra columna empieza en ascendente.
+    (cabeceras()[1]!.querySelector('button.c-tabla__orden') as HTMLButtonElement).click();
+    await anfitrion.whenStable();
+    expect(anfitrion.componentInstance.pedidos[1]).toEqual({ clave: 'nombre', direccion: 'desc' });
+    expect(cabeceras()[1]!.getAttribute('aria-sort')).toBe('descending');
+    (cabeceras()[2]!.querySelector('button.c-tabla__orden') as HTMLButtonElement).click();
+    await anfitrion.whenStable();
+    expect(anfitrion.componentInstance.pedidos[2]).toEqual({ clave: 'total', direccion: 'asc' });
+    expect(cabeceras()[1]!.getAttribute('aria-sort')).toBe('none');
+    expect(cabeceras()[2]!.getAttribute('aria-sort')).toBe('ascending');
+
+    // El título del encabezado sigue siendo solo el suyo: el icono no añade texto.
+    expect(cabeceras()[1]!.textContent?.trim()).toBe('Nombre');
+  });
+
+  it('explica la ayuda del encabezado con un botón utilizable con ratón, teclado y táctil', async () => {
+    const ayuda = cabeceras()[0]!.querySelector<HTMLButtonElement>('button.c-tabla__ayuda')!;
+    // Es un botón nativo: Enter y Espacio lo activan y admite un objetivo de 24 px.
+    expect(ayuda.type).toBe('button');
+    expect(ayuda.getAttribute('aria-label')).toBe('Ayuda sobre Identificador');
+    expect(ayuda.getAttribute('aria-expanded')).toBe('false');
+    expect(ayuda.getAttribute('aria-controls')).toBeTruthy();
+    expect(tabla.querySelector('.c-tabla__explicacion')).toBeNull();
+    // Solo la columna con ayuda lleva el icono.
+    expect(cabeceras()[1]!.querySelector('button.c-tabla__ayuda')).toBeNull();
+
+    ayuda.click();
+    await anfitrion.whenStable();
+    const explicacion = tabla.querySelector<HTMLElement>('.c-tabla__explicacion')!;
+    expect(explicacion.id).toBe(ayuda.getAttribute('aria-controls'));
+    expect(explicacion.textContent).toContain('Código oficial de dos dígitos.');
+    expect(
+      cabeceras()[0]!.querySelector('button.c-tabla__ayuda')!.getAttribute('aria-expanded'),
+    ).toBe('true');
+
+    cabeceras()[0]!.querySelector<HTMLButtonElement>('button.c-tabla__ayuda')!.click();
+    await anfitrion.whenStable();
+    expect(tabla.querySelector('.c-tabla__explicacion')).toBeNull();
+    expect(
+      cabeceras()[0]!.querySelector('button.c-tabla__ayuda')!.getAttribute('aria-expanded'),
+    ).toBe('false');
+  });
+
+  it('avisa de la carga sin perder las filas que ya se ven', async () => {
+    const region = tabla.querySelector('.c-tabla')!;
+
+    anfitrion.componentInstance.cargando.set(true);
+    await anfitrion.whenStable();
+    expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(tabla.querySelector('.c-tabla__carga')).not.toBeNull();
+    expect(tabla.querySelectorAll('tbody tr').length).toBe(2);
+    expect(tabla.textContent).not.toContain('Cargando…');
+
+    anfitrion.componentInstance.filas.set([]);
+    await anfitrion.whenStable();
+    expect(tabla.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe('Cargando…');
+
+    anfitrion.componentInstance.cargando.set(false);
+    await anfitrion.whenStable();
+    expect(region.getAttribute('aria-busy')).toBe('false');
+    expect(tabla.querySelector('.c-tabla__carga')).toBeNull();
+    expect(tabla.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe('Sin filas.');
+  });
+
+  it('solo lleva paginador cuando se le indica y pide la página y el tamaño elegidos', async () => {
+    expect(tabla.querySelector('mat-paginator')).toBeNull();
+
+    anfitrion.componentInstance.pagina.set(1);
+    anfitrion.componentInstance.total.set(45);
+    await anfitrion.whenStable();
+    const documentos = TestbedHarnessEnvironment.documentRootLoader(anfitrion);
+    const paginador = await documentos.getHarness(MatPaginatorHarness);
+    expect(await paginador.getRangeLabel()).toBe('1–10 de 45');
+    expect(await paginador.getPageSize()).toBe(10);
+    // El tamaño se elige entre los tamaños configurados.
+    const tamanos = await (
+      await documentos.getChildLoader('mat-paginator')
+    ).getHarness(MatSelectHarness);
+    await tamanos.open();
+    expect(
+      await Promise.all((await tamanos.getOptions()).map((opcion) => opcion.getText())),
+    ).toEqual(['5', '10', '25', '50', '100']);
+
+    await paginador.goToNextPage();
+    expect(anfitrion.componentInstance.paginas).toEqual([{ pagina: 2, tamanoPagina: 10 }]);
+
+    // Un tamaño nuevo reinicia la página.
+    await paginador.setPageSize(25);
+    expect(anfitrion.componentInstance.paginas[1]).toEqual({ pagina: 1, tamanoPagina: 25 });
   });
 });

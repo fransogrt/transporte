@@ -1,0 +1,44 @@
+<tl-dialogo [titulo]="data.titulo">
+  <form class="dialogo-comunidad__formulario" [formGroup]="formulario" (ngSubmit)="guardar()">
+    @if (errorServidor()) {
+      <p class="dialogo-comunidad__error" role="alert">{{ errorServidor() }}</p>
+    }
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Código INE</mat-label>
+      <input
+        matInput
+        formControlName="codigo"
+        inputmode="numeric"
+        autocomplete="off"
+        [readonly]="editando"
+      />
+      @if (formulario.controls.codigo.hasError('required')) {
+        <mat-error>Indica el código INE de la comunidad.</mat-error>
+      } @else if (formulario.controls.codigo.hasError('pattern')) {
+        <mat-error>El código INE son dos dígitos; los ceros iniciales cuentan.</mat-error>
+      } @else if (formulario.controls.codigo.hasError('duplicado')) {
+        <mat-error>Ya hay una comunidad con ese código INE.</mat-error>
+      }
+    </mat-form-field>
+
+    <mat-form-field subscriptSizing="dynamic">
+      <mat-label>Nombre</mat-label>
+      <input matInput formControlName="nombre" autocomplete="off" />
+      @if (formulario.controls.nombre.hasError('required')) {
+        <mat-error>Indica el nombre de la comunidad.</mat-error>
+      } @else if (formulario.controls.nombre.hasError('maxlength')) {
+        <mat-error>El nombre admite como máximo 200 caracteres.</mat-error>
+      }
+    </mat-form-field>
+
+    <div class="dialogo-comunidad__acciones">
+      <button matButton="outlined" type="button" mat-dialog-close [disabled]="guardando()">
+        Cancelar
+      </button>
+      <button matButton="filled" type="submit" [disabled]="guardando()">
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    </div>
+  </form>
+</tl-dialogo>

@@ -1,83 +1,73 @@
 <tl-panel-trabajador
-  activo="Provincias"
+  activo="Gestión territorial"
   [nombreUsuario]="nombreTrabajador"
-  (noDisponible)="mostrarNoDisponible($event)"
+  (noDisponible)="noDisponible($event)"
 >
-  <main class="municipios">
-    <div class="l-contenido municipios__contenido">
-      <section class="municipios__panel" aria-label="Municipios del catálogo">
-        <div class="municipios__cuerpo">
-          <div class="municipios__cabecera-panel">
-            <h2>Municipios del catálogo</h2>
-            <p class="municipios__recuento">
-              @if (filtrados().length === totalMunicipios()) {
-                {{ totalMunicipios() }} municipios
-              } @else {
-                {{ filtrados().length }} de {{ totalMunicipios() }} municipios
-              }
-            </p>
-          </div>
-
-          <div class="municipios__filtros">
-            <mat-form-field
-              class="municipios__filtro-provincia"
-              appearance="outline"
-              subscriptSizing="dynamic"
-            >
-              <mat-label>Provincia</mat-label>
-              <mat-select
-                [value]="provinciaFiltro()"
-                (selectionChange)="provinciaFiltro.set($event.value)"
-              >
-                <mat-option value="">Todas</mat-option>
-                @for (provincia of provincias; track provincia.code) {
-                  <mat-option [value]="provincia.code">{{ provincia.name }}</mat-option>
-                }
-              </mat-select>
-            </mat-form-field>
-
-            <mat-form-field
-              class="municipios__busqueda"
-              appearance="outline"
-              subscriptSizing="dynamic"
-            >
-              <mat-label>Buscar por nombre</mat-label>
-              <input matInput type="search" [value]="busqueda()" (input)="alBuscar($event)" />
-            </mat-form-field>
-
-            <button matButton="filled" type="button" (click)="nuevoMunicipio()">
+  <main class="l-gestion">
+    <tl-migas-pan class="l-gestion__migas" [migas]="migas()" [etiqueta]="etiquetaMigas" />
+    <div class="l-gestion__contenido">
+      <section class="l-gestion__panel" aria-labelledby="municipios-titulo">
+        <div class="l-gestion__cuerpo">
+          <div class="l-gestion__cabecera">
+            <div>
+              <h2 class="l-gestion__titulo" id="municipios-titulo">{{ titulo() }}</h2>
+              <p class="l-gestion__recuento">{{ recuento() }}</p>
+            </div>
+            <button matButton="filled" type="button" [disabled]="!listo()" (click)="nueva()">
               Nuevo municipio
             </button>
           </div>
 
-          <ng-template #accionesMunicipio let-municipio>
-            <div class="municipios__acciones-fila">
-              <button matButton type="button" (click)="editarMunicipio(municipio)">Editar</button>
-              <button
-                matButton
-                type="button"
-                class="municipios__eliminar"
-                (click)="borrarMunicipio(municipio)"
-              >
-                Eliminar
-              </button>
-            </div>
-          </ng-template>
+          <div class="l-gestion__filtros">
+            <mat-form-field
+              class="l-gestion__busqueda"
+              appearance="outline"
+              subscriptSizing="dynamic"
+            >
+              <mat-label>Buscar por nombre o código INE</mat-label>
+              <input
+                matInput
+                type="search"
+                [value]="estado().valor().busqueda"
+                (input)="alBuscar($event)"
+              />
+            </mat-form-field>
+          </div>
+
+          @if (error()) {
+            <p class="l-gestion__aviso" role="alert">
+              {{ error() }}
+              <button matButton type="button" (click)="reintentar()">Reintentar</button>
+            </p>
+          }
 
           <tl-tabla
             [columnas]="columnas"
-            [filas]="filtrados()"
-            etiqueta="Listado de municipios"
-            mensajeVacio="No hay municipios que coincidan con el filtro."
+            [filas]="filas()"
+            etiqueta="Municipios de la provincia"
+            [mensajeVacio]="mensajeVacio()"
             [rastrear]="porCodigo"
-            [plantillaAcciones]="accionesMunicipio"
+            [plantillaAcciones]="acciones()"
+            [orden]="orden()"
+            (cambioOrden)="alOrdenar($event)"
+            [cargando]="cargando()"
+            [pagina]="estado().valor().pagina"
+            [tamanoPagina]="estado().valor().tamanoPagina"
+            [total]="total()"
+            [tamanosPagina]="tamanosPagina"
+            (cambioPagina)="alPaginar($event)"
           />
-
-          @if (aviso()) {
-            <p class="municipios__aviso" role="status">{{ aviso() }}</p>
-          }
         </div>
       </section>
     </div>
   </main>
 </tl-panel-trabajador>
+
+<ng-template #accionesFila let-municipio>
+  <div class="l-gestion__acciones">
+    <button matButton type="button" (click)="editar(municipio)">Editar</button>
+    <button matButton type="button" class="l-gestion__peligro" (click)="eliminar(municipio)">
+      Eliminar
+    </button>
+  </div>
+</ng-template>

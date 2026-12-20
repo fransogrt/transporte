@@ -1,0 +1,13 @@
+<nav class="c-migas-pan" [attr.aria-label]="etiqueta()">
+  <ol>
+    @for (miga of migas(); track $index; let ultima = $last) {
+      <li>
+        @if (ultima || !miga.ruta) {
+          <span class="c-migas-pan__actual" aria-current="page">{{ miga.etiqueta }}</span>
+        } @else {
+          <a [routerLink]="miga.ruta">{{ miga.etiqueta }}</a>
+        }
+      </li>
+    }
+  </ol>
+</nav>

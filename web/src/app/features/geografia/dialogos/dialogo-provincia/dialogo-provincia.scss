@@ -1,0 +1,56 @@
+// La clase va en el propio formulario: el panel del diálogo lo crea MatDialog
+// fuera de esta plantilla, así que un ancestro con clase propia no existe en el DOM
+.dialogo-provincia__formulario {
+  display: grid;
+  gap: var(--tl-sys-margin-4);
+}
+
+.dialogo-provincia__formulario mat-form-field {
+  width: 100%;
+}
+
+// En el alta la comunidad se hereda: se dice con texto, sin control
+.dialogo-provincia__herencia {
+  margin: 0;
+  color: var(--tl-sys-color-gris-2);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.55;
+
+  strong {
+    color: var(--tl-sys-color-gris-1);
+  }
+}
+
+.dialogo-provincia__nota {
+  margin: -0.5rem 0 0;
+  color: var(--tl-sys-color-gris-2);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.55;
+}
+
+// El fallo del servidor o de la carga se lee antes de los campos que lo motivaron
+.dialogo-provincia__error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--tl-sys-margin-3);
+  margin: 0;
+  padding: var(--tl-sys-margin-3) var(--tl-sys-margin-4);
+  border-left: 4px solid var(--tl-sys-color-rojo-1);
+  border-radius: 0 var(--tl-sys-border-radius-2) var(--tl-sys-border-radius-2) 0;
+  color: var(--tl-sys-color-gris-1);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.55;
+}
+
+.dialogo-provincia__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--tl-sys-margin-3);
+  margin-top: var(--tl-sys-margin-3);
+}
+
+.dialogo-provincia__acciones button {
+  min-height: 3rem;
+}

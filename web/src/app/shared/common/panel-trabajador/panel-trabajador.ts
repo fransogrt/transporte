@@ -75,7 +75,7 @@ const ICONO_TRAMOS: Icono = [
 ];
 
 /** Feather «map». */
-const ICONO_PROVINCIAS: Icono = ['M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z', 'M8 2v16', 'M16 6v16'];
+const ICONO_GESTION_TERRITORIAL: Icono = ['M1 6v16l7-4 8 4 7-4V2l-7 4-8-4z', 'M8 2v16', 'M16 6v16'];
 
 /** Contorno de «receipt-text» de Lucide, con las tres líneas igualadas. */
 const ICONO_FACTURAS: Icono = [
@@ -123,7 +123,11 @@ const GRUPOS: readonly GrupoPanel[] = [
     secciones: [
       { etiqueta: 'Tarifas', icono: ICONO_TARIFAS },
       { etiqueta: 'Tramos', icono: ICONO_TRAMOS },
-      { etiqueta: 'Provincias', icono: ICONO_PROVINCIAS, ruta: '/geografia/municipios' },
+      {
+        etiqueta: 'Gestión territorial',
+        icono: ICONO_GESTION_TERRITORIAL,
+        ruta: '/gestion-territorial',
+      },
     ],
   },
   {

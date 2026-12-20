@@ -1,0 +1,133 @@
+@use '../s01_utilities/variables' as variables;
+
+// Canvas de las pantallas de gestión: blanco con un matiz del azul de marca
+.l-gestion {
+  flex: 1;
+  padding-block: clamp(1.5rem, 3vw, 2.5rem) clamp(2.5rem, 5vw, 4rem);
+  background: color-mix(in srgb, var(--tl-sys-color-azul-1) 5%, var(--tl-sys-color-blanco-9));
+}
+
+.l-gestion__migas {
+  box-sizing: border-box;
+  width: min(calc(100% - 2 * #{variables.$espacio-4}), 64rem);
+  margin: 0 auto var(--tl-sys-margin-4);
+}
+
+// El listado puede ser más ancho que un formulario
+.l-gestion__contenido {
+  box-sizing: border-box;
+  width: min(calc(100% - 2 * #{variables.$espacio-4}), 64rem);
+  margin-inline: auto;
+}
+
+// Tarjeta contenida: esquinas y sombra discretas para una pantalla de gestión
+.l-gestion__panel {
+  box-sizing: border-box;
+  width: 100%;
+  border-radius: var(--tl-sys-border-radius-2);
+  background: var(--tl-sys-color-blanco-9);
+  box-shadow: 0 0.375rem 1.25rem color-mix(in srgb, var(--tl-sys-color-azul-1) 6%, transparent);
+}
+
+.l-gestion__cuerpo {
+  padding: clamp(1.25rem, 3vw, 2rem);
+}
+
+.l-gestion__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--tl-sys-margin-3);
+  margin-bottom: var(--tl-sys-margin-4);
+}
+
+.l-gestion__titulo {
+  margin: 0;
+  color: var(--tl-sys-color-azul-1);
+  font-size: var(--tl-sys-font-size-5);
+  font-weight: var(--tl-sys-font-weight-bold);
+  letter-spacing: 0.01em;
+}
+
+// Recuento discreto bajo el título, como lectura rápida del listado
+.l-gestion__recuento {
+  margin: 0.125rem 0 0;
+  color: var(--tl-sys-color-gris-2);
+  font-size: var(--tl-sys-font-size-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.l-gestion__filtros {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--tl-sys-margin-3);
+  margin-bottom: var(--tl-sys-margin-4);
+  padding-bottom: var(--tl-sys-margin-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 10%, transparent);
+
+  // Campo compacto, de la altura del botón de acción
+  --mat-form-field-container-height: 2.75rem;
+  --mat-form-field-container-vertical-padding: 0.375rem;
+}
+
+.l-gestion__busqueda {
+  width: min(100%, 22rem);
+}
+
+// Aviso de carga fallida, con el reintento a la derecha
+.l-gestion__aviso {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--tl-sys-margin-3);
+  margin: 0 0 var(--tl-sys-margin-4);
+  padding: var(--tl-sys-margin-4);
+  border-left: 4px solid var(--tl-sys-color-rojo-1);
+  border-radius: 0 var(--tl-sys-border-radius-2) var(--tl-sys-border-radius-2) 0;
+  background: color-mix(in srgb, var(--tl-sys-color-rojo-1) 5%, var(--tl-sys-color-blanco-9));
+  color: var(--tl-sys-color-gris-2);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.55;
+}
+
+// Acciones de fila en línea, alineadas con el título «Acciones» de su columna
+.l-gestion__acciones {
+  display: flex;
+  align-items: center;
+  gap: var(--tl-sys-margin-3);
+}
+
+// Las acciones de fila son secundarias: tinta gris, sin competir con el listado
+.l-gestion__peligro {
+  --mat-button-text-label-text-color: var(--tl-sys-color-gris-2);
+  --mat-button-text-state-layer-color: var(--tl-sys-color-gris-2);
+}
+
+// El nombre de un territorio superior es el enlace a su nivel
+.l-gestion__enlace {
+  color: var(--tl-sys-color-azul-1);
+  text-underline-offset: 0.15em;
+
+  &:hover {
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tl-sys-color-azul-1);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+@media (max-width: 35rem) {
+  .l-gestion__filtros {
+    display: grid;
+  }
+
+  .l-gestion__busqueda {
+    width: 100%;
+  }
+}

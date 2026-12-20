@@ -1,7 +1,5 @@
-// Campos en columna, cada uno a todo el ancho y separados por el margen del
-// sistema. La clase va en el propio formulario: el panel del diálogo lo crea
-// MatDialog fuera de esta plantilla, así que un ancestro con clase propia no
-// existe en el DOM y un selector que lo espere nunca se aplica
+// La clase va en el propio formulario: el panel del diálogo lo crea MatDialog
+// fuera de esta plantilla, así que un ancestro con clase propia no existe en el DOM
 .dialogo-municipio__formulario {
   display: grid;
   gap: var(--tl-sys-margin-4);
@@ -9,6 +7,55 @@
 
 .dialogo-municipio__formulario mat-form-field {
   width: 100%;
+}
+
+// La provincia se hereda y no cambia: se dice con texto, sin control
+.dialogo-municipio__herencia {
+  margin: 0;
+  color: var(--tl-sys-color-gris-2);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.55;
+
+  strong {
+    color: var(--tl-sys-color-gris-1);
+  }
+}
+
+// Prefijo fijo de la provincia dentro del campo, cerrado con el candado
+.dialogo-municipio__prefijo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  margin-right: 0.25rem;
+  color: var(--tl-sys-color-gris-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.dialogo-municipio__icono {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dialogo-municipio__nota {
+  margin: -0.5rem 0 0;
+  color: var(--tl-sys-color-gris-2);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.55;
+}
+
+.dialogo-municipio__error {
+  margin: 0;
+  padding: var(--tl-sys-margin-3) var(--tl-sys-margin-4);
+  border-left: 4px solid var(--tl-sys-color-rojo-1);
+  border-radius: 0 var(--tl-sys-border-radius-2) var(--tl-sys-border-radius-2) 0;
+  color: var(--tl-sys-color-gris-1);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.55;
 }
 
 .dialogo-municipio__acciones {

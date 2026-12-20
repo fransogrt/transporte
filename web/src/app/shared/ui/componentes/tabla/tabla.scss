@@ -2,7 +2,9 @@
   display: block;
 }
 
+// Región desplazable; relativa para situar sobre ella el indicador de carga
 .c-tabla {
+  position: relative;
   overflow-x: auto;
   border: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 16%, transparent);
   border-radius: var(--tl-sys-border-radius-2);
@@ -33,11 +35,133 @@
   white-space: nowrap;
 }
 
+.c-tabla__cabecera--derecha {
+  text-align: right;
+}
+
+// El título ordenable es un botón que hereda el aspecto del encabezado
+.c-tabla__orden {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+
+  &:hover {
+    color: var(--tl-sys-color-azul-1);
+    text-decoration: underline;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tl-sys-color-azul-1);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+}
+
+.c-tabla__orden--activo {
+  color: var(--tl-sys-color-azul-1);
+}
+
+// Icono de ayuda: objetivo de 24 px, para ratón, teclado y táctil
+.c-tabla__ayuda {
+  display: inline-grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-inline-start: 0.125rem;
+  vertical-align: middle;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--tl-sys-color-gris-2);
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--tl-sys-color-azul-1) 10%, transparent);
+    color: var(--tl-sys-color-azul-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tl-sys-color-azul-1);
+    outline-offset: 1px;
+  }
+}
+
+.c-tabla__icono {
+  width: 0.875rem;
+  height: 0.875rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.c-tabla__icono--asc {
+  transform: rotate(180deg);
+}
+
+// Explicación de la ayuda, sobre la tabla y pegada al encabezado que la abre
+.c-tabla__explicacion {
+  margin: 0;
+  padding: var(--tl-sys-margin-3) var(--tl-sys-margin-4);
+  border-bottom: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 10%, transparent);
+  color: var(--tl-sys-color-gris-2);
+  font-size: var(--tl-sys-font-size-2);
+  line-height: 1.5;
+}
+
+// Indicador de carga: franja indeterminada sobre el borde superior
+.c-tabla__carga {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--tl-sys-color-azul-1) 10%, transparent);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: var(--tl-sys-color-azul-1);
+    transform: translateX(-100%);
+    animation: c-tabla__carga 1.1s ease-in-out infinite;
+  }
+}
+
+@keyframes c-tabla__carga {
+  to {
+    transform: translateX(350%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .c-tabla__carga::after {
+    width: 100%;
+    opacity: 0.5;
+    animation: none;
+  }
+}
+
 .c-tabla__celda {
   padding: var(--tl-sys-margin-3) var(--tl-sys-margin-4);
   border-bottom: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 10%, transparent);
   color: var(--tl-sys-color-gris-1);
   vertical-align: top;
+}
+
+.c-tabla__celda--derecha {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 // La última fila cierra la tabla sin línea colgante
@@ -69,4 +193,11 @@
   padding: var(--tl-sys-margin-5) var(--tl-sys-margin-4);
   color: var(--tl-sys-color-gris-2);
   text-align: center;
+}
+
+// El paginador se funde con la tabla: sin fondo propio, dentro del mismo marco
+mat-paginator {
+  --mat-paginator-container-color: transparent;
+  --mat-paginator-enabled-icon-color: var(--tl-sys-color-gris-1);
+  background: none;
 }

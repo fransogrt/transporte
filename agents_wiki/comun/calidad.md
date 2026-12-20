@@ -14,7 +14,7 @@ La fuente también propone cobertura, análisis estático, linters, aceptación,
 
 Las pruebas se ejecutan en local al desarrollar y, de forma automática, en la integración continua: cada PR hacia `develop` y cada push a `develop` lanzan el workflow CI (`.github/workflows/ci.yml`), con dos jobs independientes que aparecen como checks en la PR, `ci-backend` y `ci-frontend`. Cada job tiene un tiempo máximo, no usa secretos del repositorio y no depende de servicios externos al runner, aparte de descargar las acciones, la imagen de MariaDB y las dependencias. Ambos ejecutan código de la PR con un token de solo lectura y sin conservar credenciales. El único job que puede escribir en la PR es `ci-publicacion`, que no comprueba el repositorio y por tanto no ejecuta código de la PR (ADR-13 de [Decisiones comunes](ADR.md)).
 
-- **`ci-backend`** instala Java 25, arranca un MariaDB desechable (`mariadb:11.8`) en el propio runner con credenciales efímeras declaradas en el workflow y ejecuta `mvn verify` en `back/` con `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`. Como sin esas variables las clases de integración se omiten y el build sigue siendo correcto, un paso posterior lee los informes de Surefire y hace fallar el job si `CatalogIntegrationTest` o `CatalogCommitIntegrationTest` no se ejecutaron completas.
+- **`ci-backend`** instala Java 25, arranca un MariaDB desechable (`mariadb:11.8`) en el propio runner con credenciales efímeras declaradas en el workflow y ejecuta `mvn verify` en `back/` con `TERRITORIAL_DB_TEST_URL`, `TERRITORIAL_DB_TEST_USER` y `TERRITORIAL_DB_TEST_PASSWORD`. Como sin esas variables las clases de integración se omiten y el build sigue siendo correcto, un paso posterior lee los informes de Surefire y hace fallar el job si `CatalogIntegrationTest`, `CatalogCommitIntegrationTest` o `CatalogDevProfileIntegrationTest` no se ejecutaron completas.
 - **`ci-frontend`** instala Node 24, admitido por Angular 22, y ejecuta `npm ci`, `npm run test` y `npm run build` en `web/`, con los presupuestos de tamaño de `angular.json`.
 
 Un job en rojo puede deberse a una prueba, a la construcción o a que la base de pruebas no llegó a estar lista; el registro del job indica la causa y conserva el recuento de pruebas por clase. La operación `commit` de la skill `do-git-actions` también ejecuta `mvn verify` en local cuando el cambio toca `back/`, pero con las variables de entorno de quien commitea: sin `TERRITORIAL_DB_TEST_URL` omite la integración, así que un commit validado no la acredita y el check `ci-backend` sí. Los checks de CI no son obligatorios todavía (ADR-12 de [Decisiones comunes](ADR.md)); quién los comprueba antes de integrar se cuenta en [Flujo Git](flujo-git.md).
@@ -61,7 +61,8 @@ versiones ni validan automáticamente todas las solicitudes posibles.
 ejercita la implementación del servicio con un doble de `CatalogRepository`, sin
 contexto de Spring ni base de datos: la mezcla parcial del `PATCH` de provincia,
 la validación de referencias y su orden, los borrados sin filas afectadas, el
-mapeo de zonas, cabeceras y detalles a las respuestas y el selector provincial.
+mapeo de los listados con su capacidad de baja y la baja excepcional de la
+última capital.
 Fija además qué transacción declara cada operación: solo lectura las consultas y
 lectura y escritura los cambios, nombrados `create…`, `rename…`, `update…` o
 `delete…`. No acredita el efecto de esas transacciones en ejecución, ni el proxy
@@ -87,7 +88,24 @@ lee municipios; abrir una comunidad o una provincia son dos y no crecen con las
 filas; y cada bloqueo es un `SELECT ... FOR UPDATE` sobre una sola tabla. Sin
 transacción de prueba se comprueba además el texto de los 409 de duplicado y
 de contención de bloqueo, que un alta fallida no deja rastro y que los bloqueos
-se liberan con cada petición.
+se liberan con cada petición, y también que la retirada de la capital se deshace
+si falla la baja excepcional de la última capital y que su contención llega como
+409. La misma clase con transacción que se deshace comprueba que la ordenación
+municipal es estable y que su búsqueda ignora tildes.
+
+`back/src/test/java/es/transporteslevante/modules/logistics/CatalogDevProfileIntegrationTest.java`,
+en la misma carpeta, arranca el contexto con el perfil de desarrollo y comprueba
+que el catálogo se sirve sin autenticación junto con la cookie del token CSRF,
+que toda escritura sin un token válido se rechaza con 403, que el resto de rutas
+exige autenticación, que el servidor escucha solo en la máquina local y que los
+errores del contenedor no se convierten en un reto de acceso
+([Seguridad](../backend/seguridad.md)). `TerritorialContractTest`, en la misma
+carpeta, comprueba que las respuestas cumplen el contrato documentado.
+
+Las pruebas de la gestión territorial en `web/` usan el cliente HTTP de pruebas:
+cubren la tabla, las migas de pan, la confirmación, el estado por territorio, la
+validación de rutas y las tres pantallas con sus diálogos. No hay ninguna prueba
+de extremo a extremo con la aplicación y el backend arrancados.
 
 **Referencias de conocimiento:** notas locales `Java - API First`, `Java - Validacion de Entrada`, `Java - Value Objects` y `Java - Monolito Modular y Spring Modulith`. Fuentes docentes: [API First](https://cesguiro.es/doku.php/clase/daw/dws/api_first), [validación](https://cesguiro.es/doku.php/clase/daw/dws/validacion) y [Modulith](https://cesguiro.es/doku.php/clase/daw/dws/modulith).
 
