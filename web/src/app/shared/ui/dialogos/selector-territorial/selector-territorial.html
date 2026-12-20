@@ -2,7 +2,7 @@
   <form class="selector-territorial__formulario" [formGroup]="formulario" (ngSubmit)="confirmar()">
     <mat-form-field subscriptSizing="dynamic">
       <mat-label>Comunidad autónoma</mat-label>
-      <mat-select formControlName="comunidad">
+      <mat-select formControlName="comunidad" cdkFocusInitial>
         @for (opcion of comunidades().opciones; track opcion.codigo) {
           <mat-option [value]="opcion.codigo">{{ opcion.nombre }}</mat-option>
         }

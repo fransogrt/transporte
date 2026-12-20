@@ -22,7 +22,8 @@ export class DialogoNoDisponibleService {
       width: configuracion.width ?? '480px',
       maxWidth: configuracion.maxWidth ?? '90vw',
       ariaLabel: configuracion.titulo,
-      autoFocus: 'dialog',
+      // El foco abre en su único botón, marcado con `cdkFocusInitial`, y no en la cruz
+      autoFocus: 'first-tabbable',
     });
   }
 }

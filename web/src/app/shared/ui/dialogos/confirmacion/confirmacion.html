@@ -4,7 +4,7 @@
     <p class="confirmacion__detalle">{{ data.detalle }}</p>
   }
   <div class="confirmacion__acciones">
-    <button matButton="outlined" type="button" mat-dialog-close>
+    <button matButton="outlined" type="button" mat-dialog-close cdkFocusInitial>
       {{ data.textoCancelar ?? 'Cancelar' }}
     </button>
     <button matButton="filled" type="button" (click)="aceptar()">
