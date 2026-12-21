@@ -4,7 +4,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
+import { firstValueFrom } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 
 import { Comunidad } from '../../../../api/catalog/catalog.model';
@@ -65,11 +67,50 @@ function campoEnError(campo: string): boolean | undefined {
     ?.classList.contains('mat-form-field-invalid');
 }
 
+/** El campo del diálogo que tiene el foco; `null` si lo tiene otro elemento. */
+function campoConFoco(): string | null {
+  return document.activeElement?.getAttribute('formcontrolname') ?? null;
+}
+
+/** Un control del diálogo por su nombre de campo: un `input` o un `mat-select`. */
+function controlDel(campo: string): HTMLElement {
+  return document.querySelector<HTMLElement>(`mat-dialog-container [formcontrolname="${campo}"]`)!;
+}
+
+/** Identificadores a los que un campo remite con `aria-describedby`. */
+function descripcionesDe(campo: string): string[] {
+  return (controlDel(campo).getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
+}
+
+/** El `mat-error` visible de un campo, que es el que el lector asocia al control. */
+function errorDe(campo: string): HTMLElement | null {
+  return (
+    controlDel(campo).closest('mat-form-field')?.querySelector<HTMLElement>('mat-error') ?? null
+  );
+}
+
+/** El aviso del diálogo, que recibe el foco cuando el servidor no señala ningún campo. */
+function avisoDelDialogo(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('mat-dialog-container .dialogo-comunidad__error');
+}
+
+/** El contenedor del diálogo, en el que el foco espera mientras envía. */
+const CONTENEDOR = 'MAT-DIALOG-CONTAINER';
+
 /** Deja pasar microtareas y macrotareas pendientes sin avanzar el reloj. */
 async function ciclos(veces = 2): Promise<void> {
   for (let i = 0; i < veces; i++) {
     await new Promise((resolver) => setTimeout(resolver, 0));
   }
+}
+
+/** Espera a que termine la apertura del diálogo: Material lleva entonces el foco a su primer control. */
+async function aperturaTerminada(): Promise<void> {
+  // En este DOM de pruebas, que no da geometría a los controles, ese foco es el del contenedor;
+  // si llegara después del guardado, pisaría el foco que se quiere comprobar
+  const contenedor = document.querySelector('mat-dialog-container')!;
+  await firstValueFrom(TestBed.inject(MatDialog).getDialogById(contenedor.id)!.afterOpened());
+  await ciclos();
 }
 
 /** El diálogo abierto cuyo nombre accesible es el dado. */
@@ -129,6 +170,20 @@ describe('Diálogo de comunidad', () => {
 
   async function guardar(): Promise<void> {
     await (await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }))).click();
+  }
+
+  /** Pulsa «Guardar» con el foco en el botón, como al pulsarlo con teclado o con ratón. */
+  async function guardarConFoco(): Promise<void> {
+    const guardar = await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }));
+    await guardar.focus();
+    await guardar.click();
+  }
+
+  /** Responde al guardado pendiente con un rechazo del servidor de ese estado y detalle. */
+  function rechazar(estado: number, detail: string): void {
+    http
+      .expectOne({ method: 'POST', url: '/api/communities' })
+      .flush({ detail }, { status: estado, statusText: '' });
   }
 
   it('valida los campos sin enviar nada y se cierra sin cambios', async () => {
@@ -348,6 +403,188 @@ describe('Diálogo de comunidad', () => {
     await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
     await (await documentos.getHarness(MatButtonHarness.with({ text: 'Descartar' }))).click();
     await expect(resultado).resolves.toBeNull();
+    await cerrado();
+  });
+
+  it('al pulsar Guardar el foco no sale del diálogo mientras envía', async () => {
+    const resultado = abrir({ modo: 'alta' });
+    await documentos.getHarness(MatDialogHarness);
+    await aperturaTerminada();
+    escribir('codigo', '97');
+    escribir('nombre', 'De prueba');
+
+    // «Guardar» tiene el foco al pulsarlo. Se deshabilita al enviar y un control deshabilitado
+    // suelta el foco: antes de que ocurra, este pasa al contenedor del diálogo
+    await guardarConFoco();
+    expect(
+      await (
+        await documentos.getHarness(MatButtonHarness.with({ text: 'Guardando…' }))
+      ).isDisabled(),
+    ).toBe(true);
+    await expect.poll(() => document.activeElement?.tagName).toBe(CONTENEDOR);
+
+    // Un clic en el fondo durante el envío deja el foco en el documento: vuelve al diálogo
+    (document.activeElement as HTMLElement).blur();
+    await expect.poll(() => document.activeElement?.tagName).toBe(CONTENEDOR);
+
+    http.expectOne({ method: 'POST', url: '/api/communities' }).flush(CREADA);
+    await expect(resultado).resolves.toEqual(CREADA);
+    await cerrado();
+  });
+
+  it('si al guardar el foco está fuera del diálogo, vuelve a él mientras envía', async () => {
+    const resultado = abrir({ modo: 'alta' });
+    await documentos.getHarness(MatDialogHarness);
+    await aperturaTerminada();
+    escribir('codigo', '97');
+    escribir('nombre', 'De prueba');
+
+    // El foco está en el documento y el formulario se envía sin pasar por «Guardar»
+    (document.activeElement as HTMLElement | null)?.blur();
+    document.querySelector('mat-dialog-container form')!.dispatchEvent(new Event('submit'));
+    await expect.poll(() => document.activeElement?.tagName).toBe(CONTENEDOR);
+
+    http.expectOne({ method: 'POST', url: '/api/communities' }).flush(CREADA);
+    await expect(resultado).resolves.toEqual(CREADA);
+    await cerrado();
+  });
+
+  it('tras un rechazo del servidor que señala un campo, el foco va a ese campo y su error se lee asociado a él', async () => {
+    const resultado = abrir({ modo: 'alta' });
+    await documentos.getHarness(MatDialogHarness);
+    await aperturaTerminada();
+    escribir('codigo', '18');
+    escribir('nombre', 'Fuera de cobertura');
+
+    // Enviado con Enter desde el nombre: mientras envía, el foco se queda en él
+    const nombre = document.querySelector<HTMLInputElement>(
+      'mat-dialog-container input[formcontrolname="nombre"]',
+    )!;
+    nombre.focus();
+    document.querySelector('mat-dialog-container form')!.dispatchEvent(new Event('submit'));
+    await expect.poll(() => document.activeElement).toBe(nombre);
+    rechazar(400, 'El territorio queda fuera de la cobertura peninsular.');
+    await ciclos();
+
+    // El foco va al código aunque se enviara desde el nombre: se lee como inválido y remite a su error
+    const codigo = controlDel('codigo');
+    await expect.poll(() => document.activeElement).toBe(codigo);
+    expect(codigo.getAttribute('aria-invalid')).toBe('true');
+    expect(campoEnError('codigo')).toBe(true);
+    expect(errorDe('codigo')?.textContent?.trim()).toBe(
+      'El territorio queda fuera de la cobertura peninsular.',
+    );
+    expect(descripcionesDe('codigo')).toContain(errorDe('codigo')!.id);
+    expect(avisoDelDialogo()).toBeNull();
+
+    // El servidor también puede rechazar el nombre: el foco pasa a él y el código deja de ser inválido
+    escribir('codigo', '97');
+    await ciclos();
+    expect(codigo.getAttribute('aria-invalid')).toBe('false');
+    expect(descripcionesDe('codigo')).toEqual([]);
+    escribir('nombre', '   ');
+    await guardar();
+    rechazar(400, 'El nombre es obligatorio y admite como máximo 200 caracteres.');
+    await ciclos();
+    await expect.poll(() => document.activeElement).toBe(nombre);
+    expect(nombre.getAttribute('aria-invalid')).toBe('true');
+    expect(descripcionesDe('nombre')).toContain(errorDe('nombre')!.id);
+
+    // Corregido, guarda y cierra
+    escribir('nombre', 'De prueba');
+    await guardar();
+    http.expectOne({ method: 'POST', url: '/api/communities' }).flush(CREADA);
+    await expect(resultado).resolves.toEqual(CREADA);
+    await cerrado();
+  });
+
+  it('si el rechazo no señala un campo, o señala uno que el diálogo no tiene, el foco va al aviso', async () => {
+    const resultado = abrir({ modo: 'alta' });
+    await documentos.getHarness(MatDialogHarness);
+    await aperturaTerminada();
+    escribir('codigo', '97');
+    escribir('nombre', 'De prueba');
+    await guardarConFoco();
+
+    rechazar(400, 'El formato de la petición no es válido.');
+    await ciclos();
+    const aviso = avisoDelDialogo();
+    expect(aviso?.textContent?.trim()).toBe('El formato de la petición no es válido.');
+    expect(aviso?.getAttribute('role')).toBe('alert');
+    await expect.poll(() => document.activeElement).toBe(aviso);
+
+    // Un campo que este diálogo no tiene, como la zona logística de una provincia
+    await guardar();
+    rechazar(400, 'La zona indicada no existe.');
+    await ciclos();
+    expect(erroresDel('codigo')).toEqual([]);
+    expect(erroresDel('nombre')).toEqual([]);
+    expect(avisoDelDialogo()?.textContent?.trim()).toBe('La zona indicada no existe.');
+    await expect.poll(() => document.activeElement).toBe(avisoDelDialogo());
+
+    // Un fallo de red, igual: se explica en el aviso y el foco lo recoge
+    await guardar();
+    http
+      .expectOne({ method: 'POST', url: '/api/communities' })
+      .error(new ProgressEvent('error'), { status: 0 });
+    await ciclos();
+    expect(avisoDelDialogo()?.textContent?.trim()).toBe(
+      'No se ha podido completar la consulta. Inténtalo de nuevo.',
+    );
+    await expect.poll(() => document.activeElement).toBe(avisoDelDialogo());
+
+    // El aviso tiene el foco, como tras pulsar «Guardar» en un navegador que no lo lleva al
+    // botón: desaparece al reenviar y el foco no cae al documento, espera en el contenedor
+    expect(document.activeElement).toBe(avisoDelDialogo());
+    await guardar();
+    await expect.poll(() => avisoDelDialogo()).toBeNull();
+    await expect.poll(() => document.activeElement?.tagName).toBe(CONTENEDOR);
+    http.expectOne({ method: 'POST', url: '/api/communities' }).flush(CREADA);
+    await expect(resultado).resolves.toEqual(CREADA);
+    await cerrado();
+  });
+
+  it('al editar, un rechazo del nombre lleva el foco al nombre y uno del código, que no se puede corregir, al aviso', async () => {
+    const resultado = abrir({ modo: 'edicion', comunidad: ANDALUCIA });
+    await documentos.getHarness(MatDialogHarness);
+    await aperturaTerminada();
+    const nombre = controlDel('nombre');
+    escribir('nombre', '   ');
+    await guardarConFoco();
+    http
+      .expectOne({ method: 'PATCH', url: '/api/communities/01' })
+      .flush(
+        { detail: 'El nombre es obligatorio y admite como máximo 200 caracteres.' },
+        { status: 400, statusText: '' },
+      );
+    await ciclos();
+    await expect.poll(() => document.activeElement).toBe(nombre);
+    expect(nombre.getAttribute('aria-invalid')).toBe('true');
+    expect(descripcionesDe('nombre')).toContain(errorDe('nombre')!.id);
+
+    // El código INE no se puede corregir al editar: su rechazo se explica en el aviso, que
+    // recibe el foco, y el nombre no se marca
+    escribir('nombre', 'Andalucía occidental');
+    await guardar();
+    http
+      .expectOne({ method: 'PATCH', url: '/api/communities/01' })
+      .flush(
+        { detail: 'El territorio queda fuera de la cobertura peninsular.' },
+        { status: 400, statusText: '' },
+      );
+    await ciclos();
+    expect(errorDe('nombre')).toBeNull();
+    expect(avisoDelDialogo()?.textContent?.trim()).toBe(
+      'El territorio queda fuera de la cobertura peninsular.',
+    );
+    await expect.poll(() => document.activeElement).toBe(avisoDelDialogo());
+
+    // Corregido el nombre, guarda y cierra
+    await guardar();
+    http
+      .expectOne({ method: 'PATCH', url: '/api/communities/01' })
+      .flush({ ...ANDALUCIA, name: 'Andalucía occidental' });
+    await expect(resultado).resolves.toEqual({ ...ANDALUCIA, name: 'Andalucía occidental' });
     await cerrado();
   });
 

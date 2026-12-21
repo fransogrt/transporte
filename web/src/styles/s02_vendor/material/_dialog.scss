@@ -9,3 +9,12 @@ html {
     )
   );
 }
+
+// Mientras un diálogo guarda, el foco espera en su contenedor (ADR-34 de
+// agents_wiki/frontend/ADR.md). No es un control de Material, así que lo marca el contorno
+// general del reset, que el `outline: 0` del contenedor anulaba; sigue el radio del papel
+mat-dialog-container:focus-visible {
+  border-radius: var(--tl-sys-border-radius-4);
+  outline: 2px solid var(--mat-sys-primary);
+  outline-offset: 3px;
+}
