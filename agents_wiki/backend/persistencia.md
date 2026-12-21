@@ -35,9 +35,11 @@ intermedio por DAO. Esta distribución aplica ADR-08 de
 Los records de `internal/domain/model/` son modelos del dominio, no entidades
 JPA: no llevan anotaciones de persistencia ni dependen de Hibernate. La raíz
 guarda los territorios y la zona logística; `ref/`, las referencias ligeras
-(`ProvinceRef`, `MunicipalityRef`); `detail/`, los detalles por nivel
-(`CommunityDetail`, `ProvinceDetail`); y `value/`, los tipos de valor
-(`IneCode`, `TerritorialName`, `MunicipalityOrder`). En la raíz de `model/`,
+(`ProvinceRef`, `MunicipalityRef`); y `value/`, los tipos de valor
+(`IneCode`, `TerritorialName`, `MunicipalityOrder`). Los detalles por nivel
+(`CommunityDetail`, `ProvinceDetail`) no son modelos: son records de datos de
+`internal/domain/dto/`, que reúnen un territorio con la lista completa de sus
+hijos. En la raíz de `model/`,
 `DeletionStatus` expresa si un territorio se puede borrar y con qué motivo. Las entidades solo se usan desde `persistence/`;
 dos reglas de
 `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`

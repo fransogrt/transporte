@@ -69,8 +69,10 @@ lectura y escritura los cambios, nombrados `create…`, `rename…`, `update…`
 ni el contrato HTTP.
 
 `back/src/test/java/es/transporteslevante/modules/logistics/internal/domain/model/CatalogModelsTest.java`
-prueba, sin Spring ni Hibernate, las reglas de los modelos, sus referencias
-ligeras y los detalles por nivel con y sin hijos.
+prueba, sin Spring ni Hibernate, las reglas de los modelos y sus referencias
+ligeras.
+`back/src/test/java/es/transporteslevante/modules/logistics/internal/domain/dto/CatalogDetailsTest.java`,
+también sin Spring ni Hibernate, los detalles por nivel con y sin hijos.
 `back/src/test/java/es/transporteslevante/modules/logistics/internal/persistence/repository/entity/CatalogPersistenceMappingTest.java`
 prueba, también sin Hibernate, los mapeos entre proyecciones, entidades y
 dominio, y las reglas declaradas de las entidades: tablas de Flyway,

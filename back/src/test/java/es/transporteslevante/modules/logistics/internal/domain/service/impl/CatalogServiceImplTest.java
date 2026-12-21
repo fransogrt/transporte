@@ -25,9 +25,11 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityDetail;
 import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.LogisticZoneResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceDetail;
 import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
 import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
 import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
@@ -35,8 +37,6 @@ import es.transporteslevante.modules.logistics.internal.domain.model.AutonomousC
 import es.transporteslevante.modules.logistics.internal.domain.model.LogisticZone;
 import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
 import es.transporteslevante.modules.logistics.internal.domain.model.Province;
-import es.transporteslevante.modules.logistics.internal.domain.model.detail.CommunityDetail;
-import es.transporteslevante.modules.logistics.internal.domain.model.detail.ProvinceDetail;
 import es.transporteslevante.modules.logistics.internal.domain.model.ref.MunicipalityRef;
 import es.transporteslevante.modules.logistics.internal.domain.model.ref.ProvinceRef;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.CommunityCode;

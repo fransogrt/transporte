@@ -51,12 +51,11 @@ distribución por responsabilidad, acordada en ADR-06, ADR-07, ADR-08 y ADR-09 d
 | `controller/handler/` | Conversión de excepciones a respuestas de error HTTP. |
 | `domain/model/` | Territorios (`AutonomousCommunity`, `Province` y `Municipality`) y `LogisticZone`, que protegen sus invariantes, y `DeletionStatus`, que dice si un territorio se puede borrar y con qué motivo. |
 | `domain/model/ref/` | Referencias ligeras de identidad y nombre: `ProvinceRef` y `MunicipalityRef`. |
-| `domain/model/detail/` | Detalles por nivel: `CommunityDetail` y `ProvinceDetail`. |
 | `domain/model/value/` | Tipos de valor y validación: `IneCode`, `TerritorialName` y `MunicipalityOrder`, la ordenación admitida del listado municipal. |
 | `domain/service/` | Interfaz `CatalogService` con las operaciones del catálogo. |
 | `domain/service/impl/` | Implementación `CatalogServiceImpl`, que coordina operaciones, referencias y transacciones. |
 | `domain/exception/` | Excepciones del catálogo y de validación territorial, con el tipo de rechazo que corresponde: inválido, inexistente o conflicto. |
-| `domain/dto/` | Records de respuesta internos, uno por archivo. |
+| `domain/dto/` | Records de datos internos: los de respuesta, uno por archivo, y los detalles por nivel `CommunityDetail` y `ProvinceDetail`. |
 | `persistence/repository/` | `CatalogRepository`: acceso al catálogo con JPA y escrituras volcadas dentro de la operación. |
 | `persistence/repository/entity/` | Entidades JPA del catálogo, separadas del dominio. |
 | `persistence/repository/view/` | Proyecciones de lectura: las de detalle, construidas por JPQL, y los listados con recuento y capacidad de baja; el de municipios, desde SQL nativo. |
@@ -75,8 +74,8 @@ Hay tres ubicaciones distintas relacionadas con los datos:
 - `controller/dto/` pertenece a la entrada HTTP. Su clase `CatalogRequest`
   es una utilidad de validación y conversión sobre cuerpos `Map`, no un DTO
   con campos.
-- `domain/dto/` contiene los records usados como respuesta del catálogo;
-  son internos al módulo.
+- `domain/dto/` contiene los records de datos del catálogo: los usados como
+  respuesta y los detalles por nivel; son internos al módulo.
 - El `dto/` situado junto a `internal/` es el contrato público reservado
   para intercambio entre módulos.
 
@@ -116,7 +115,7 @@ La inyección por constructor hace explícitos los colaboradores y facilita sust
 
 El DTO transporta datos; el modelo protege reglas del negocio. Un value object representa un concepto por su valor y puede comprobar sus invariantes al construirse. Su inmutabilidad debe incluir los objetos que contiene: un record con una colección mutable no es profundamente inmutable por sí solo.
 
-En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/model/` y sus subcarpetas `ref/`, `detail/` y `value/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. Se refieren a otros territorios con referencias ligeras de identidad y nombre, sin ciclos: una provincia conoce su comunidad, su zona y su capital opcional, y un municipio su provincia. `CommunityDetail` reúne una comunidad con sus provincias y `ProvinceDetail` una provincia con sus municipios. `domain/service/` expone la interfaz `CatalogService`; su implementación `CatalogServiceImpl`, en `domain/service/impl/`, coordina las transacciones, comprueba la existencia de las referencias y es la única clase de `domain/` que depende del repositorio de persistencia (ADR-09). El repositorio proyecta las lecturas —DTO internos para los listados y modelos con sus referencias resueltas para las cabeceras y los detalles— y entrega el modelo de la fila bloqueada antes de editarla.
+En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/model/` y sus subcarpetas `ref/` y `value/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. Se refieren a otros territorios con referencias ligeras de identidad y nombre, sin ciclos: una provincia conoce su comunidad, su zona y su capital opcional, y un municipio su provincia. Los detalles por nivel son records de datos de `domain/dto/`, no modelos: `CommunityDetail` reúne una comunidad con sus provincias y `ProvinceDetail` una provincia con sus municipios (ADR-06 de [Decisiones del backend](ADR.md)). `domain/service/` expone la interfaz `CatalogService`; su implementación `CatalogServiceImpl`, en `domain/service/impl/`, coordina las transacciones, comprueba la existencia de las referencias y es la única clase de `domain/` que depende del repositorio de persistencia (ADR-09). El repositorio proyecta las lecturas —DTO internos para los listados y modelos con sus referencias resueltas para las cabeceras y los detalles— y entrega el modelo de la fila bloqueada antes de editarla.
 
 La validación de una petición y la protección del dominio son complementarias. Jakarta Validation se ejecuta cuando se invoca un validador o la integración correspondiente del framework; anotar un tipo no hace que toda construcción con `new` sea validada. Las invariantes del dominio deben proteger también entradas que no pasan por HTTP.
 

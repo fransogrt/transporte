@@ -1,13 +1,8 @@
 package es.transporteslevante.modules.logistics.internal.domain.model;
 
-import java.util.Arrays;
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
 
 import es.transporteslevante.modules.logistics.internal.domain.exception.InvalidTerritory;
-import es.transporteslevante.modules.logistics.internal.domain.model.detail.CommunityDetail;
-import es.transporteslevante.modules.logistics.internal.domain.model.detail.ProvinceDetail;
 import es.transporteslevante.modules.logistics.internal.domain.model.ref.MunicipalityRef;
 import es.transporteslevante.modules.logistics.internal.domain.model.ref.ProvinceRef;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.CommunityCode;
@@ -18,11 +13,11 @@ import es.transporteslevante.modules.logistics.internal.domain.model.value.Munic
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
- * Reglas de los modelos del catálogo, con referencias ligeras y detalles por
- * nivel, sin Spring ni Hibernate.
+ * Reglas de los modelos del catálogo y de sus referencias ligeras, sin Spring
+ * ni Hibernate. Los detalles por nivel, que son records de datos, los prueba
+ * {@code CatalogDetailsTest} en {@code domain/dto/}.
  */
 class CatalogModelsTest {
 
@@ -100,44 +95,6 @@ class CatalogModelsTest {
     }
 
     @Test
-    void detailsAdmitAnEmptyLevelThatIsNeverNull() {
-        CommunityDetail emptyCommunity = new CommunityDetail(andalucia(), List.of());
-        ProvinceDetail emptyProvince = new ProvinceDetail(almeria(), List.of());
-
-        assertTrue(emptyCommunity.provinces().isEmpty());
-        assertTrue(emptyProvince.municipalities().isEmpty());
-        assertThrows(NullPointerException.class, () -> new CommunityDetail(null, List.of()));
-        assertThrows(NullPointerException.class, () -> new CommunityDetail(andalucia(), null));
-        assertThrows(NullPointerException.class,
-                () -> new ProvinceDetail(almeria(), Arrays.asList((Municipality) null)));
-    }
-
-    @Test
-    void detailsGatherOnlyTheirOwnChildrenAndDoNotChange() {
-        Province province = almeria().changeCapital(new MunicipalityRef(CAPITAL_DE_ALMERIA, "Almería"));
-        CommunityDetail community = new CommunityDetail(andalucia(), List.of(province));
-        ProvinceDetail detail = new ProvinceDetail(province,
-                List.of(municipality("04013", "Almería"), municipality("04020", "Adra")));
-
-        assertEquals(andalucia(), community.community());
-        assertEquals(List.of(province), community.provinces());
-        assertEquals(province, detail.province());
-        assertEquals(List.of("04013", "04020"), detail.municipalities().stream().map(m -> m.code().value()).toList());
-        assertThrows(UnsupportedOperationException.class, () -> community.provinces().add(province));
-        assertThrows(UnsupportedOperationException.class, () -> detail.municipalities().clear());
-    }
-
-    @Test
-    void detailsRejectChildrenFromAnotherTerritory() {
-        var paisVasco = new AutonomousCommunity(new CommunityCode("16"), "País Vasco");
-        var alegría = new Municipality(new MunicipalityCode("01001"), "Alegría-Dulantzi",
-                new ProvinceRef(new ProvinceCode("01"), "Araba/Álava"));
-
-        assertThrows(InvalidTerritory.class, () -> new CommunityDetail(paisVasco, List.of(almeria())));
-        assertThrows(InvalidTerritory.class, () -> new ProvinceDetail(almeria(), List.of(alegría)));
-    }
-
-    @Test
     void aTerritoryWithoutChildrenCanBeDeletedAndWithThemReportsTheirNumber() {
         assertEquals(new DeletionStatus(true, null, false), DeletionStatus.withoutChildren(0, "provincia", "provincias"));
         assertEquals(new DeletionStatus(false, "tiene 1 provincia", false),
@@ -182,9 +139,5 @@ class CatalogModelsTest {
 
     private static Province almeria() {
         return Province.create(ALMERIA, "Almería", andalucia(), zona());
-    }
-
-    private static Municipality municipality(String code, String name) {
-        return new Municipality(new MunicipalityCode(code), name, new ProvinceRef(ALMERIA, "Almería"));
     }
 }
