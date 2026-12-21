@@ -108,6 +108,15 @@ describe('Marco del panel del trabajador', () => {
     const activa = marco.querySelector('.panel-trabajador__enlace--activo');
     expect(activa?.textContent?.trim()).toBe('Gestión territorial');
     expect(activa?.getAttribute('aria-current')).toBe('page');
+
+    const sinPantalla = [...marco.querySelectorAll<HTMLButtonElement>('button.panel-trabajador__enlace')];
+    expect(sinPantalla).toHaveLength(9);
+    for (const boton of sinPantalla) {
+      expect(boton.classList.contains('panel-trabajador__enlace--sin-pantalla')).toBe(true);
+      expect(boton.getAttribute('aria-label')).toContain('en construcción');
+      expect(boton.hasAttribute('disabled')).toBe(false);
+      expect(boton.hasAttribute('aria-disabled')).toBe(false);
+    }
   });
 
   it('al llegar, desplaza la franja hasta dejar la sección activa centrada', () => {

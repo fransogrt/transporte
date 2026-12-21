@@ -186,6 +186,24 @@
   }
 }
 
+.panel-trabajador__enlace--sin-pantalla {
+  color: color-mix(in srgb, var(--lateral-tinta) 62%, transparent);
+
+  .panel-trabajador__icono {
+    color: color-mix(in srgb, var(--lateral-tinta) 48%, transparent);
+  }
+
+  &:hover {
+    background: none;
+    color: color-mix(in srgb, var(--lateral-tinta) 62%, transparent);
+
+    .panel-trabajador__icono {
+      color: color-mix(in srgb, var(--lateral-tinta) 48%, transparent);
+    }
+  }
+}
+
+
 .panel-trabajador__enlace--activo,
 .panel-trabajador__enlace--activo:hover {
   background: var(--lateral-tinta);

@@ -43,8 +43,9 @@
               </a>
             } @else {
               <button
-                class="panel-trabajador__enlace"
+                class="panel-trabajador__enlace panel-trabajador__enlace--sin-pantalla"
                 type="button"
+                [attr.aria-label]="seccion.etiqueta + ', en construcción'"
                 (click)="noDisponible.emit(seccion.etiqueta)"
               >
                 <svg class="panel-trabajador__icono" viewBox="0 0 24 24" aria-hidden="true">
