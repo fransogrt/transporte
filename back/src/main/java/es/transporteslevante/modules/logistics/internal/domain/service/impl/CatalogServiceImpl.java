@@ -30,8 +30,9 @@ import es.transporteslevante.modules.logistics.internal.persistence.repository.v
 /**
  * Implementación de {@link CatalogService}: aplica las reglas del catálogo y es
  * la única clase de {@code domain/} que depende de la persistencia. No
- * delimita transacciones: las declara el caso de uso que la llama, así que el
- * servicio corre siempre dentro de la transacción de la operación.
+ * delimita transacciones: las declara el caso de uso que la llama.
+ * {@link #communityDetail} y {@link #provinceDetail} no tienen caso de uso, así
+ * que corren con la transacción que aporte quien las llame.
  */
 @Service
 public class CatalogServiceImpl implements CatalogService {

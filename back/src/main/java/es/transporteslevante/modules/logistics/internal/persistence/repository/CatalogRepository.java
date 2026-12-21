@@ -42,10 +42,11 @@ import es.transporteslevante.modules.logistics.internal.persistence.repository.v
  * Repositorio del catálogo. No contiene consultas: las sentencias y el acceso
  * a JPA viven en los DAO de {@code persistence/dao/}, uno por tabla, que este
  * repositorio llama. Combina sus resultados y los convierte a modelos de
- * dominio o a records de respuesta; nunca expone entidades ni proxies. Una
- * lectura que necesita varias sentencias —abrir un territorio o bloquear su
- * fila y leer su cabecera— es una llamada por sentencia, sin una consulta por
- * cada fila.
+ * dominio o a records de respuesta; nunca expone entidades ni proxies. La única
+ * excepción es {@link #municipalityListing}, que entrega al servicio la
+ * proyección con los hechos de eliminación tal cual. Una lectura que necesita
+ * varias sentencias —abrir un territorio o bloquear su fila y leer su
+ * cabecera— es una llamada por sentencia, sin una consulta por cada fila.
  */
 @Repository
 public class CatalogRepository {

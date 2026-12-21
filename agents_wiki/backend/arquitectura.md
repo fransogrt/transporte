@@ -105,8 +105,8 @@ repositorios de Spring Data. Véase [Persistencia](persistencia.md).
 
 La existencia de una carpeta reservada no acredita una capa implementada.
 En particular, las comprobaciones de Modulith no imponen la distribución
-interna de carpetas descrita arriba: que el repositorio pase por los DAO y
-que nada más hable con JPA lo comprueba `CatalogArchitectureTest`.
+interna de carpetas descrita arriba: que solo los DAO hablan con JPA o con
+Hibernate lo comprueba `CatalogArchitectureTest`.
 
 ## Conceptos para interpretar el diseño
 
@@ -120,7 +120,7 @@ La inyección por constructor hace explícitos los colaboradores y facilita sust
 
 El DTO transporta datos; el modelo protege reglas del negocio. Un value object representa un concepto por su valor y puede comprobar sus invariantes al construirse. Su inmutabilidad debe incluir los objetos que contiene: un record con una colección mutable no es profundamente inmutable por sí solo.
 
-En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/model/` y sus subcarpetas `ref/` y `value/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. Se refieren a otros territorios con referencias ligeras de identidad y nombre, sin ciclos: una provincia conoce su comunidad, su zona y su capital opcional, y un municipio su provincia. Los detalles por nivel son records de datos de `domain/dto/`, no modelos: `CommunityDetail` reúne una comunidad con sus provincias y `ProvinceDetail` una provincia con sus municipios (ADR-06 de [Decisiones del backend](ADR.md)). `domain/service/` expone la interfaz `CatalogService`; su implementación `CatalogServiceImpl`, en `domain/service/impl/`, comprueba la existencia de las referencias y es la única clase de `domain/` que depende del repositorio de persistencia (ADR-09). Los casos de uso de `usecase/` la llaman y delimitan las transacciones. El repositorio no contiene consultas: los DAO le devuelven proyecciones o la entidad de la fila bloqueada, y él las convierte en DTO internos para los listados y en modelos con sus referencias resueltas para las cabeceras y los detalles (ADR-08 de [Decisiones del backend](ADR.md)).
+En el catálogo territorial, los modelos Java de `back/src/main/java/es/transporteslevante/modules/logistics/internal/domain/model/` y sus subcarpetas `ref/` y `value/` conservan la identidad INE y protegen el alcance peninsular y las relaciones de pertenencia. Se refieren a otros territorios con referencias ligeras de identidad y nombre, sin ciclos: una provincia conoce su comunidad, su zona y su capital opcional, y un municipio su provincia. Los detalles por nivel son records de datos de `domain/dto/`, no modelos: `CommunityDetail` reúne una comunidad con sus provincias y `ProvinceDetail` una provincia con sus municipios (ADR-06 de [Decisiones del backend](ADR.md)). `domain/service/` expone la interfaz `CatalogService`; su implementación `CatalogServiceImpl`, en `domain/service/impl/`, comprueba la existencia de las referencias y es la única clase de `domain/` que depende del repositorio de persistencia (ADR-09). Los casos de uso de `usecase/` llaman a esa interfaz y delimitan las transacciones. El repositorio no contiene consultas: los DAO le devuelven proyecciones o la entidad de la fila bloqueada, y él las convierte en DTO internos para los listados y en modelos con sus referencias resueltas para las cabeceras y los detalles (ADR-08 de [Decisiones del backend](ADR.md)).
 
 La validación de una petición y la protección del dominio son complementarias. Jakarta Validation se ejecuta cuando se invoca un validador o la integración correspondiente del framework; anotar un tipo no hace que toda construcción con `new` sea validada. Las invariantes del dominio deben proteger también entradas que no pasan por HTTP.
 

@@ -11,9 +11,10 @@ La implementación está en
 
 - `dao/` contiene un DAO por tabla: `CommunityDao`, `ProvinceDao`,
   `MunicipalityDao` y `ZoneDao`. Son el único lugar con `EntityManager`, JPQL,
-  SQL nativo y sesión de Hibernate: cada uno tiene las consultas, el bloqueo y
-  las escrituras de su tabla, que vuelca antes de devolver. Devuelven
-  proyecciones o la entidad de la fila bloqueada.
+  SQL nativo y sesión de Hibernate: cada uno tiene las consultas de su tabla y,
+  donde el catálogo las usa, su bloqueo y sus escrituras, que vuelca antes de
+  devolver; las zonas solo se consultan. Devuelven proyecciones, la entidad de
+  la fila bloqueada o una referencia a una fila sin leerla.
 - `repository/` contiene `CatalogRepository`, que no tiene consultas ni usa
   JPA: llama a los DAO, combina sus resultados y los convierte a modelos de
   dominio o a records de respuesta, y no expone entidades ni proxies.
@@ -92,8 +93,9 @@ ligeras resueltas:
 
 En ambos detalles una lista vacía significa que no hay hijos, nunca que se
 omitiera la consulta. Ninguno de los dos tiene endpoint ni caso de uso: no
-delimita una transacción propia y solo los llama `CatalogIntegrationTest`,
-dentro de su transacción de prueba.
+delimita una transacción propia y ninguna clase de `main/` los llama. Solo los
+llaman las pruebas, `CatalogServiceImplTest` con un doble del repositorio y
+`CatalogIntegrationTest` dentro de su transacción de prueba.
 
 ## Escrituras, bloqueos y errores
 

@@ -13,7 +13,8 @@ import es.transporteslevante.modules.logistics.internal.persistence.repository.v
 
 /**
  * Acceso a {@code logistic_zones}: sus consultas. Las zonas no se editan desde
- * el catálogo. Devuelve proyecciones; el repositorio las convierte al dominio.
+ * el catálogo. Devuelve proyecciones o una referencia a una fila sin leerla; el
+ * repositorio las convierte al dominio.
  */
 @Repository
 public class ZoneDao {

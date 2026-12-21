@@ -20,9 +20,10 @@ import es.transporteslevante.modules.logistics.internal.persistence.repository.v
 
 /**
  * Acceso a {@code provinces}: sus consultas, su bloqueo y sus escrituras.
- * Devuelve proyecciones o la entidad de la fila bloqueada; el repositorio las
- * convierte al dominio. Cada escritura se vuelca antes de devolver para que la
- * base de datos responda dentro de la operación.
+ * Devuelve proyecciones, la entidad de la fila bloqueada o una referencia a una
+ * fila sin leerla; el repositorio las convierte al dominio. Cada escritura se
+ * vuelca antes de devolver para que la base de datos responda dentro de la
+ * operación.
  */
 @Repository
 public class ProvinceDao {
@@ -103,8 +104,8 @@ public class ProvinceDao {
     }
 
     /**
-     * Cambia el nombre, la comunidad y la zona de una fila ya bloqueada por la
-     * operación que llama.
+     * Cambia el nombre, la comunidad, la zona y la capital de una fila ya
+     * bloqueada por la operación que llama.
      */
     public void update(String code, Province province, AutonomousCommunityEntity community,
                        LogisticZoneEntity zone) {

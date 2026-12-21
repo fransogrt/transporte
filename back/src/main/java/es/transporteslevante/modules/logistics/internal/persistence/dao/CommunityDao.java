@@ -16,9 +16,10 @@ import es.transporteslevante.modules.logistics.internal.persistence.repository.v
 
 /**
  * Acceso a {@code autonomous_communities}: sus consultas, su bloqueo y sus
- * escrituras. Devuelve proyecciones o la entidad de la fila bloqueada; el
- * repositorio las convierte al dominio. Cada escritura se vuelca antes de
- * devolver para que la base de datos responda dentro de la operación.
+ * escrituras. Devuelve proyecciones, la entidad de la fila bloqueada o una
+ * referencia a una fila sin leerla; el repositorio las convierte al dominio.
+ * Cada escritura se vuelca antes de devolver para que la base de datos responda
+ * dentro de la operación.
  */
 @Repository
 public class CommunityDao {
