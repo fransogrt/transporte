@@ -105,9 +105,9 @@
           @if (admiteSinCapital) {
             <mat-option [value]="null">Sin capital</mat-option>
           }
-          @for (municipio of capitalesFiltradas(); track municipio.code) {
-            <mat-option [value]="municipio.code"
-              >{{ municipio.name }} ({{ municipio.code }})</mat-option
+          @for (municipio of capitalesFiltradas(); track municipio.id) {
+            <mat-option [value]="municipio.id"
+              >{{ nombreCapital(municipio.id) }} ({{ municipio.code }})</mat-option
             >
           }
         </mat-autocomplete>

@@ -26,7 +26,6 @@ import {
 } from '../../../../api/catalog/catalog.model';
 import { TituloDocumento } from '../../../../core/titulo-documento/titulo-documento';
 
-
 @Component({ template: '<p>inicio</p>' })
 class InicioFalsa {}
 
@@ -46,6 +45,7 @@ const CADIZ: Provincia = {
   communityCode: '01',
   zoneId: 1,
   capitalCode: '11012',
+  capitalId: 12,
   zoneCenterCode: '14021',
   capitalName: 'Cádiz',
   zoneName: 'Andalucía',
@@ -68,6 +68,7 @@ const PROVINCIA_DE_PRUEBA: Provincia = {
   communityCode: '97',
   zoneId: 1,
   capitalCode: '98001',
+  capitalId: 1,
   zoneCenterCode: '14021',
   capitalName: 'Última capital',
   zoneName: 'Andalucía',
@@ -83,6 +84,7 @@ const PROVINCIA_VACIA: Provincia = {
   communityCode: '97',
   zoneId: 1,
   capitalCode: null,
+  capitalId: null,
   zoneCenterCode: '14021',
   capitalName: null,
   zoneName: 'Andalucía',
@@ -93,6 +95,7 @@ const PROVINCIA_VACIA: Provincia = {
 
 function municipio(n: number, cambios: Partial<Municipio> = {}): Municipio {
   return {
+    id: n,
     code: `11${String(n).padStart(3, '0')}`,
     name: `Municipio ${n}`,
     provinceCode: '11',
@@ -347,7 +350,9 @@ describe('Municipios de una provincia', () => {
       '/gestion-territorial',
       '/gestion-territorial/01',
     ]);
-    expect(migas.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Municipios de Cádiz');
+    expect(migas.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe(
+      'Municipios de Cádiz',
+    );
 
     // Solo los municipios paginan en el servidor
     const paginador = await documentos.getHarness(MatPaginatorHarness);
@@ -540,7 +545,7 @@ describe('Municipios de una provincia', () => {
     expect(await confirmacion.getText()).toContain('¿Seguro que quieres eliminar «Municipio 1»?');
     await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
     await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
-    http.expectNone({ method: 'DELETE', url: '/api/municipalities/11001' });
+    http.expectNone({ method: 'DELETE', url: '/api/municipalities/11001?id=1' });
 
     // Como ocurre con teclado: «Eliminar» tiene el foco al abrirse la confirmación
     const eliminar = botonDe(filaPorCodigo(pagina_, '11001'), 'Eliminar');
@@ -690,11 +695,12 @@ describe('Municipios de una provincia', () => {
   it('edita el nombre de un municipio desde el diálogo', async () => {
     await abrir();
     botonDe(filaPorCodigo(pagina_, '11001'), 'Editar').click();
+    http.expectOne('/api/provinces').flush([]);
     await harness.fixture.whenStable();
     escribirEnDialogo('nombre', 'Renombrado');
     await (await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }))).click();
     http
-      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001' })
+      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001?id=1' })
       .flush({ ...municipio(1), name: 'Renombrado' }, { status: 200, statusText: '' });
     await responderPagina(
       PRIMERA_PAGINA,
@@ -826,6 +832,7 @@ describe('Municipios de una provincia', () => {
       code: '14',
       name: 'Córdoba',
       capitalCode: '14021',
+      capitalId: 21,
       capitalName: 'Córdoba',
     };
     await harness.navigateByUrl('/gestion-territorial/01/14');

@@ -14,14 +14,14 @@ import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCo
  */
 public record ProvinceView(String code, String name, String communityCode, String communityName, Long zoneId,
                            String zoneName, String centerCode, String centerName, String capitalCode,
-                           String capitalName) {
+                           String capitalName, Long capitalId, Long centerId) {
 
     public Province toProvince() {
         MunicipalityRef capital = capitalCode == null ? null
-                : new MunicipalityRef(new MunicipalityCode(capitalCode), capitalName);
+                : new MunicipalityRef(new MunicipalityCode(capitalCode), capitalName, capitalId);
         return new Province(new ProvinceCode(code), name,
                 new AutonomousCommunity(new CommunityCode(communityCode), communityName),
-                new LogisticZone(zoneId, zoneName, new MunicipalityRef(new MunicipalityCode(centerCode), centerName)),
+                new LogisticZone(zoneId, zoneName, new MunicipalityRef(new MunicipalityCode(centerCode), centerName, centerId)),
                 capital);
     }
 }

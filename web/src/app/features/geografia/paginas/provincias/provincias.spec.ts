@@ -28,7 +28,6 @@ import {
 } from '../../../../api/catalog/catalog.model';
 import { TituloDocumento } from '../../../../core/titulo-documento/titulo-documento';
 
-
 @Component({ template: '<p>inicio</p>' })
 class InicioFalsa {}
 
@@ -66,6 +65,7 @@ function provincia(
     communityCode: '01',
     zoneId: zona.id,
     capitalCode: capital,
+    capitalId: capital ? Number(capital.slice(2)) : null,
     zoneCenterCode: zona.centerCode,
     capitalName: capital === '04013' ? 'Almería' : capital === '14021' ? 'Córdoba' : null,
     zoneName: zona.name,
@@ -78,6 +78,7 @@ function provincia(
 /** Municipios de Cádiz que el diálogo ofrece como capital. */
 const MUNICIPIOS_DE_CADIZ: Municipio[] = [
   {
+    id: 1,
     code: '11001',
     name: 'Alcalá de los Gazules',
     provinceCode: '11',
@@ -86,6 +87,7 @@ const MUNICIPIOS_DE_CADIZ: Municipio[] = [
     lastCapital: false,
   },
   {
+    id: 2,
     code: '11002',
     name: 'Alcalá del Valle',
     provinceCode: '11',
@@ -94,6 +96,7 @@ const MUNICIPIOS_DE_CADIZ: Municipio[] = [
     lastCapital: false,
   },
   {
+    id: 12,
     code: '11012',
     name: 'Cádiz',
     provinceCode: '11',
@@ -399,7 +402,9 @@ describe('Provincias de una comunidad', () => {
     // Las migas llevan a la raíz y marcan la comunidad como actual
     const migas = pagina.querySelector('tl-migas-pan nav')!;
     expect(migas.querySelector('a')?.getAttribute('href')).toBe('/gestion-territorial');
-    expect(migas.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Provincias de Andalucía');
+    expect(migas.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe(
+      'Provincias de Andalucía',
+    );
     expect(migas.textContent?.trim()).toBe('Comunidades autónomasProvincias de Andalucía');
 
     // La ayuda explica el código INE provincial
@@ -539,6 +544,23 @@ describe('Provincias de una comunidad', () => {
     expect(await textoDelUltimoAviso()).toContain('«Granada renovada» se ha actualizado.');
   });
 
+  it('distingue capitales con igual nombre e INE y permite cambiar entre ellas', async () => {
+    await abrir();
+    const capital = MUNICIPIOS_DE_CADIZ[2]!;
+    await editarEnDialogo('11', [capital, { ...capital, id: 73 }]);
+    const selector = await documentos.getHarness(MatAutocompleteHarness);
+    await selector.clear();
+    expect(await opcionesDe(selector)).toEqual(['Cádiz · ID 12 (11012)', 'Cádiz · ID 73 (11012)']);
+    await (await selector.getOptions())[1]!.click();
+    await guardarEnDialogo();
+    const edicion = await responder(
+      { method: 'PATCH', url: '/api/provinces/11' },
+      { ...provincia('11', 'Cádiz', ZONAS[0]!, '11012', 44), capitalId: 73 },
+    );
+    expect(edicion.request.body).toMatchObject({ capitalCode: '11012', capitalId: 73 });
+    await servirListado(ANDALUCIA, PROVINCIAS);
+  });
+
   it('sustituye la capital buscando entre los municipios de la provincia, sin tildes', async () => {
     await abrir();
     await editarEnDialogo('11', MUNICIPIOS_DE_CADIZ);
@@ -578,6 +600,7 @@ describe('Provincias de una comunidad', () => {
       communityCode: '01',
       zoneId: 1,
       capitalCode: '11001',
+      capitalId: 1,
     });
     // Guardada, la pantalla vuelve a leer el listado
     await servirListado(ANDALUCIA, PROVINCIAS);
@@ -691,6 +714,7 @@ describe('Provincias de una comunidad', () => {
       communityCode: '01',
       zoneId: 1,
       capitalCode: '11002',
+      capitalId: 2,
     });
 
     const campoCapital = dialogo()

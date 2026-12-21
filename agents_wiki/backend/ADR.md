@@ -86,7 +86,7 @@ No se garantiza la vigencia posterior de la lista.
 **Contexto:** La clave ajena de la capital y el centro de zona impiden borrar esos municipios, y la edición no permite retirar una capital. Sin una vía concreta, una provincia cuya capital fuera su último municipio no podría quedar vacía.
 **Decisión:** `DELETE /api/municipalities/{code}?allowLastCapital=true` activa la baja excepcional. En una sola transacción de lectura y escritura bloquea primero la provincia, como hace `updateProvince`, y después el municipio; lee los hechos en una sentencia y, solo si es capital, el último municipio y no centro de zona, retira la capital y elimina el municipio. Si ya no se cumple, se aplican las reglas ordinarias y se responde 409 con el motivo.
 **Alternativas descartadas:** El borrado en cascada, que eliminaría datos sin control; permitir `capitalCode: null` en la edición, que dejaría retirar capitales libremente; y retirar la capital y borrar el municipio en dos peticiones desde la interfaz, que deja una provincia sin capital si falla la segunda.
-**Consecuencias:** La respuesta del municipio lleva `lastCapital` para que la interfaz pida una confirmación expresa. Un fallo en la baja deshace la retirada de la capital y la contención de bloqueo llega como 409. `ProvinceEntity.clearCapital()` solo existe para esta vía. La baja ordinaria no toma bloqueos: la decide la integridad referencial de la base, con un 409 que no explica el motivo; por eso el motivo viaja en cada respuesta (ADR-12).
+**Consecuencias:** La respuesta del municipio lleva `lastCapital` para que la interfaz pida una confirmación expresa. Un fallo en la baja deshace la retirada de la capital y la contención de bloqueo llega como 409. `ProvinceEntity.clearCapital()` solo existe para esta vía. La baja ordinaria por identificador la decide la integridad referencial de la base, con un 409 que no explica el motivo; por eso el motivo viaja en cada respuesta (ADR-12).
 
 ## ADR-11 · El acceso anónimo al catálogo se limita al perfil de desarrollo local
 
@@ -101,6 +101,13 @@ No se garantiza la vigencia posterior de la lista.
 **Decisión:** Toda respuesta del catálogo lleva `canDelete` y `deleteBlockedReason`. Los municipios añaden `lastCapital`; comunidades y provincias, `childCount`; y las provincias, `capitalName` y `zoneName`. Se calcula en la misma sentencia que el listado y se vuelve a evaluar bajo bloqueo en la baja excepcional.
 **Alternativas descartadas:** Evaluarlo en la interfaz; un endpoint de comprobación por fila, que añade una petición por territorio; y no informar, dejando el motivo solo en el 409.
 **Consecuencias:** El contrato gana campos obligatorios, así que un consumidor anterior debe tolerarlos. Los motivos son textos del servidor que la interfaz muestra tal cual. `canDelete` es informativo: el servidor sigue decidiendo en cada baja.
+
+## ADR-13 · El municipio conserva su identidad al cambiar de provincia
+
+**Contexto:** Dos municipios pueden compartir INE después de un traslado. El alta sigue exigiendo un código libre.
+**Decisión:** Identificar la fila y las referencias de capital y centro por un identificador estable. Un traslado cambia solo el prefijo, sin mover capitales ni centros. Si falta el identificador, una operación singular con varias coincidencias responde 409.
+**Alternativas descartadas:** Rechazar el traslado o renumerar el sufijo incumple la regla de conservar ambos municipios con sus tres cifras. Escoger la primera coincidencia permitiría modificar el registro equivocado.
+**Consecuencias:** El cliente conserva el identificador devuelto y lo envía junto con el INE actual. La migración resuelve las referencias antes de admitir coincidencias. Véanse [Persistencia](persistencia.md) y [API](api-e-integraciones.md).
 
 ## Fuentes
 

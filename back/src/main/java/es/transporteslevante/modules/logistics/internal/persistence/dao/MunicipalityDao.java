@@ -2,7 +2,6 @@ package es.transporteslevante.modules.logistics.internal.persistence.dao;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.Optional;
 
 import jakarta.persistence.EntityManager;
@@ -14,7 +13,10 @@ import org.hibernate.Session;
 import org.hibernate.query.Query;
 import org.springframework.stereotype.Repository;
 
+import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
+import es.transporteslevante.modules.logistics.internal.domain.model.Municipality;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.MunicipalityOrder;
+import es.transporteslevante.modules.logistics.internal.persistence.repository.entity.ProvinceEntity;
 import es.transporteslevante.modules.logistics.internal.persistence.repository.entity.MunicipalityEntity;
 import es.transporteslevante.modules.logistics.internal.persistence.repository.view.MunicipalityListingView;
 import es.transporteslevante.modules.logistics.internal.persistence.repository.view.MunicipalityView;
@@ -32,12 +34,12 @@ public class MunicipalityDao {
 
     /** Municipios de una provincia con su identidad y su nombre, sin cargar entidades. */
     private static final String OF_PROVINCE = """
-            SELECT NEW %sMunicipalityView(m.code, m.name)
-            FROM MunicipalityEntity m WHERE m.province.code = :province ORDER BY m.code
+            SELECT NEW %sMunicipalityView(m.code, m.name, m.id)
+            FROM MunicipalityEntity m WHERE m.province.code = :province ORDER BY m.code, m.id
             """.formatted(VIEWS);
 
     private static final String REFERENCE = """
-            SELECT NEW %sMunicipalityView(m.code, m.name)
+            SELECT NEW %sMunicipalityView(m.code, m.name, m.id)
             FROM MunicipalityEntity m WHERE m.code = :code
             """.formatted(VIEWS);
 
@@ -47,10 +49,10 @@ public class MunicipalityDao {
      * ninguna fila dispara una consulta aparte.
      */
     private static final String FACTS = """
-            SELECT m.code AS code, m.name AS name, m.province_code AS province_code,
+            SELECT m.id AS id, m.code AS code, m.name AS name, m.province_code AS province_code,
                    (SELECT COUNT(*) FROM municipalities h WHERE h.province_code = m.province_code) AS hermanos,
-                   (SELECT COUNT(*) FROM provinces p WHERE p.capital_code = m.code) AS es_capital,
-                   (SELECT z.name FROM logistic_zones z WHERE z.center_code = m.code) AS centro_zona
+                   (SELECT COUNT(*) FROM provinces p WHERE p.capital_id = m.id) AS es_capital,
+                   (SELECT z.name FROM logistic_zones z WHERE z.center_id = m.id) AS centro_zona
             FROM municipalities m
             """;
 
@@ -71,9 +73,10 @@ public class MunicipalityDao {
     private EntityManager em;
 
     /** Identidad y nombre de un municipio; vacío si no existe. */
-    public Optional<MunicipalityView> findByCode(String code) {
-        return em.createQuery(REFERENCE, MunicipalityView.class).setParameter("code", code)
-                .setMaxResults(1).getResultList().stream().findFirst();
+    public Optional<MunicipalityView> findByCode(String code, Long id) {
+        var query = em.createQuery(REFERENCE + byId(id), MunicipalityView.class).setParameter("code", code);
+        if (id != null) query.setParameter("id", id);
+        return unique(query.setMaxResults(2).getResultList());
     }
 
     public List<MunicipalityView> listOfProvince(String provinceCode) {
@@ -82,9 +85,21 @@ public class MunicipalityDao {
     }
 
     /** Municipio con los hechos de su eliminación; vacío si no existe. */
-    public Optional<MunicipalityListingView> findListing(String code) {
-        return listing(FACTS + "WHERE m.code = :code").setParameter("code", code).setMaxResults(1).getResultList()
-                .stream().map(MunicipalityDao::toListing).findFirst();
+    public Optional<MunicipalityListingView> findListing(String code, Long id) {
+        var query = listing(FACTS + "WHERE m.code = :code" + byId(id)).setParameter("code", code);
+        if (id != null) query.setParameter("id", id);
+        return unique(query.setMaxResults(2).getResultList()).map(MunicipalityDao::toListing);
+    }
+
+    private static String byId(Long id) {
+        return id == null ? "" : " AND m.id = :id";
+    }
+
+    private static <T> Optional<T> unique(List<T> rows) {
+        if (rows.size() > 1) {
+            throw CatalogException.conflict("Hay varios municipios con ese código INE. Indica el identificador del municipio.");
+        }
+        return rows.stream().findFirst();
     }
 
     /** Número de municipios que cumplen el filtro de una página: una sentencia. */
@@ -107,7 +122,7 @@ public class MunicipalityDao {
 
     /** Todos los municipios de una provincia con los hechos de su eliminación, en una sentencia. */
     public List<MunicipalityListingView> listListingOfProvince(String provinceCode) {
-        return listing(FACTS + "WHERE m.province_code = :province ORDER BY m.code")
+        return listing(FACTS + "WHERE m.province_code = :province ORDER BY m.code, m.id")
                 .setParameter("province", provinceCode).getResultList().stream()
                 .map(MunicipalityDao::toListing).toList();
     }
@@ -116,23 +131,35 @@ public class MunicipalityDao {
      * Bloquea la fila con {@code SELECT ... FOR UPDATE} sobre una sola tabla;
      * vacía si no existe.
      */
-    public Optional<MunicipalityEntity> findForUpdate(String code) {
-        return Optional.ofNullable(em.find(MunicipalityEntity.class, code, LockModeType.PESSIMISTIC_WRITE));
+    public Optional<MunicipalityEntity> findForUpdate(String code, Long id) {
+        var query = em.createQuery("FROM MunicipalityEntity m WHERE m.code = :code" + byId(id),
+                MunicipalityEntity.class).setParameter("code", code).setLockMode(LockModeType.PESSIMISTIC_WRITE);
+        if (id != null) query.setParameter("id", id);
+        return unique(query.setMaxResults(2).getResultList());
     }
 
-    public void insert(MunicipalityEntity entity) {
+    public void insert(MunicipalityEntity entity, String code) {
+        // Lectura actual bajo bloqueo, incluso si ya se abrió una instantánea de lectura.
+        if (findForUpdate(code, null).isPresent()) {
+            throw CatalogException.conflict("El código indicado ya existe.");
+        }
         em.persist(entity);
         em.flush();
     }
 
-    /** Cambia el nombre de una fila ya bloqueada por la operación que llama. */
-    public void rename(String code, String name) {
-        locked(code).rename(name);
+    public void update(Municipality municipality, ProvinceEntity province) {
+        em.find(MunicipalityEntity.class, municipality.id()).update(municipality, province);
         em.flush();
     }
 
-    public int delete(String code) {
-        return em.createQuery("DELETE FROM MunicipalityEntity m WHERE m.code = :code").setParameter("code", code)
+    public int delete(String code, Long id) {
+        if (id == null) {
+            var row = findForUpdate(code, null);
+            if (row.isEmpty()) return 0;
+            id = row.get().getId();
+        }
+        return em.createQuery("DELETE FROM MunicipalityEntity m WHERE m.code = :code AND m.id = :id")
+                .setParameter("code", code).setParameter("id", id)
                 .executeUpdate();
     }
 
@@ -144,7 +171,7 @@ public class MunicipalityDao {
     private static MunicipalityListingView toListing(Tuple row) {
         return new MunicipalityListingView(row.get("code", String.class), row.get("name", String.class),
                 row.get("province_code", String.class), ((Number) row.get("hermanos")).longValue(),
-                ((Number) row.get("es_capital")).longValue(), row.get("centro_zona", String.class));
+                ((Number) row.get("es_capital")).longValue(), row.get("centro_zona", String.class), ((Number) row.get("id")).longValue());
     }
 
     /** Término de búsqueda convertido en patrón literal: sus comodines quedan escapados. */
@@ -157,20 +184,13 @@ public class MunicipalityDao {
 
     /**
      * La ordenación solo sale de los campos admitidos por {@link MunicipalityOrder},
-     * nunca de texto del cliente. El código desempata siempre en sentido
-     * ascendente, de modo que el orden es estable entre páginas.
+     * nunca de texto del cliente. El identificador desempata los INE iguales.
      */
     private static String orderBy(MunicipalityOrder order) {
         String direction = order.direction().name().toUpperCase(Locale.ROOT);
         return switch (order.field()) {
-            case code -> "ORDER BY m.code " + direction + " ";
-            case name -> "ORDER BY m.name " + direction + ", m.code ASC ";
+            case code -> "ORDER BY m.code " + direction + ", m.id ASC ";
+            case name -> "ORDER BY m.name " + direction + ", m.code ASC, m.id ASC ";
         };
-    }
-
-    /** Fila ya bloqueada por la operación que llama. */
-    private MunicipalityEntity locked(String code) {
-        return Objects.requireNonNull(em.find(MunicipalityEntity.class, code),
-                "La fila debe estar bloqueada por la operación");
     }
 }

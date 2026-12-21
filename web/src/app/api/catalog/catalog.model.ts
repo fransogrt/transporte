@@ -17,6 +17,7 @@ export interface Provincia {
   communityCode: string;
   zoneId: number;
   capitalCode: string | null;
+  capitalId: number | null;
   zoneCenterCode: string;
   /** Nombre de la capital; nulo mientras la provincia no tiene capital. */
   capitalName: string | null;
@@ -29,6 +30,7 @@ export interface Provincia {
 
 /** Municipio del catálogo territorial. Código INE de cinco dígitos, como texto. */
 export interface Municipio {
+  id: number;
   code: string;
   name: string;
   provinceCode: string;
@@ -94,6 +96,7 @@ export interface CambiosProvincia {
   communityCode?: string;
   zoneId?: number;
   capitalCode?: string | null;
+  capitalId?: number;
 }
 
 /** Datos del alta y del cambio de nombre de un municipio. */

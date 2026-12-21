@@ -8,8 +8,8 @@ import { Comunidad, Municipio, Provincia, PaginaMunicipios } from '../../../api/
 
 const ANDALUCIA: Comunidad = { code: '01', name: 'Andalucía', childCount: 8, canDelete: false, deleteBlockedReason: 'tiene 8 provincias' };
 const CATALUNA: Comunidad = { code: '09', name: 'Cataluña', childCount: 4, canDelete: false, deleteBlockedReason: 'tiene 4 provincias' };
-const CADIZ: Provincia = { code: '11', name: 'Cádiz', communityCode: '01', zoneId: 1, capitalCode: '11012', zoneCenterCode: '14021', capitalName: 'Cádiz', zoneName: 'Andalucía', childCount: 45, canDelete: false, deleteBlockedReason: 'tiene 45 municipios' };
-const CORDOBA: Provincia = { code: '14', name: 'Córdoba', communityCode: '01', zoneId: 1, capitalCode: '14021', zoneCenterCode: '14021', capitalName: 'Córdoba', zoneName: 'Andalucía', childCount: 77, canDelete: false, deleteBlockedReason: 'tiene 77 municipios' };
+const CADIZ: Provincia = { code: '11', name: 'Cádiz', communityCode: '01', zoneId: 1, capitalCode: '11012', capitalId: 12, zoneCenterCode: '14021', capitalName: 'Cádiz', zoneName: 'Andalucía', childCount: 45, canDelete: false, deleteBlockedReason: 'tiene 45 municipios' };
+const CORDOBA: Provincia = { code: '14', name: 'Córdoba', communityCode: '01', zoneId: 1, capitalCode: '14021', capitalId: 21, zoneCenterCode: '14021', capitalName: 'Córdoba', zoneName: 'Andalucía', childCount: 77, canDelete: false, deleteBlockedReason: 'tiene 77 municipios' };
 
 async function responder(http: HttpTestingController, url: string, cuerpo: unknown, params?: Record<string,string>): Promise<void> {
   let req: import('@angular/common/http/testing').TestRequest | undefined;
@@ -49,7 +49,7 @@ describe('Integración real de resolución territorial', () => {
     const navegando = RouterTestingHarness.create('/gestion-territorial/01/11');
     await responder(http, '/api/communities/01', ANDALUCIA);
     await responder(http, '/api/provinces/11', CADIZ);
-    const municipios: Municipio[] = [{ code: '11012', name: 'Cádiz', provinceCode: '11', canDelete: false, deleteBlockedReason: 'es la capital', lastCapital: false }];
+    const municipios: Municipio[] = [{ id: 12, code: '11012', name: 'Cádiz', provinceCode: '11', canDelete: false, deleteBlockedReason: 'es la capital', lastCapital: false }];
     const pagina: PaginaMunicipios = { items: municipios, page: 0, size: 10, totalElements: 1 };
     await responder(http, '/api/municipalities', pagina, { provinceCode: '11', page: '0', size: '10', sort: 'code', order: 'asc' });
     const harness = await navegando;

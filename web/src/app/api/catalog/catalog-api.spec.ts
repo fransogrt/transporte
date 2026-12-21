@@ -24,6 +24,7 @@ const PROVINCIAS: Provincia[] = [
     communityCode: '01',
     zoneId: 1,
     capitalCode: '11012',
+    capitalId: 12,
     zoneCenterCode: '14021',
     capitalName: 'Cádiz',
     zoneName: 'Andalucía',
@@ -35,6 +36,7 @@ const PROVINCIAS: Provincia[] = [
 
 const MUNICIPIOS: Municipio[] = [
   {
+    id: 12,
     code: '11012',
     name: 'Cádiz',
     provinceCode: '11',
@@ -43,6 +45,7 @@ const MUNICIPIOS: Municipio[] = [
     lastCapital: false,
   },
   {
+    id: 1,
     code: '11001',
     name: 'Alcalá de los Gazules',
     provinceCode: '11',
@@ -126,6 +129,7 @@ describe('CatalogApi', () => {
 
     http.expectOne(urlApi('provinces', '03', 'municipalities')).flush([
       {
+        id: 1,
         code: '03001',
         name: 'Alacant',
         provinceCode: '03',
@@ -252,21 +256,27 @@ describe('CatalogApi', () => {
     alta.flush(MUNICIPIOS[1]!);
     await creado;
 
-    const renombrado = api.renombrarMunicipio('11099', 'Renombrado');
-    const edicion = http.expectOne({ method: 'PATCH', url: urlApi('municipalities', '11099') });
+    const renombrado = api.actualizarMunicipio('11099', 1, 'Renombrado');
+    const edicion = http.expectOne({
+      method: 'PATCH',
+      url: urlApi('municipalities', '11099') + '?id=1',
+    });
     expect(edicion.request.body).toEqual({ name: 'Renombrado' });
     edicion.flush(MUNICIPIOS[1]!);
     await renombrado;
 
-    const eliminado = api.eliminarMunicipio('11099');
-    const baja = http.expectOne({ method: 'DELETE', url: urlApi('municipalities', '11099') });
+    const eliminado = api.eliminarMunicipio('11099', 1);
+    const baja = http.expectOne({
+      method: 'DELETE',
+      url: urlApi('municipalities', '11099') + '?id=1',
+    });
     expect(baja.request.params.has('allowLastCapital')).toBeFalsy();
     baja.flush(null, { status: 204, statusText: 'No Content' });
     await eliminado;
   });
 
   it('expresa la confirmación de la última capital al eliminarla', async () => {
-    const eliminado = api.eliminarMunicipio('11012', true);
+    const eliminado = api.eliminarMunicipio('11012', 12, true);
 
     const baja = http.expectOne(
       (req) => req.method === 'DELETE' && req.url === urlApi('municipalities', '11012'),

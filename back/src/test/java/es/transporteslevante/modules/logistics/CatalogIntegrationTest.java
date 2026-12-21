@@ -83,7 +83,7 @@ class CatalogIntegrationTest {
         perform(get("/api/provinces/03"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.capitalCode").value("03014"))
                 .andExpect(jsonPath("$.zoneCenterCode").value("46250"));
-        assertThat(jdbc.sql("SELECT COUNT(*) FROM provinces WHERE capital_code IS NULL OR zone_id IS NULL")
+        assertThat(jdbc.sql("SELECT COUNT(*) FROM provinces WHERE capital_id IS NULL OR zone_id IS NULL")
                 .query(Long.class).single()).isZero();
         assertThat(jdbc.sql("SELECT COUNT(*) FROM provinces WHERE code IN ('07', '35', '38', '51', '52')")
                 .query(Long.class).single()).isZero();
@@ -284,7 +284,7 @@ class CatalogIntegrationTest {
                 "El cuerpo debe incluir al menos un campo permitido.");
         invalid(json(patch("/api/provinces/01"), "{\"code\":\"02\"}"),
                 "El cuerpo debe incluir al menos un campo permitido.");
-        invalid(json(patch("/api/municipalities/01001"), "{\"provinceCode\":\"02\"}"),
+        invalid(json(patch("/api/municipalities/01001"), "{\"code\":\"02\"}"),
                 "El cuerpo debe incluir al menos un campo permitido.");
         invalid(json(patch("/api/provinces/01"), "{\"capitalCode\":\"03014\"}"),
                 "La capital debe ser un municipio de la propia provincia.");
@@ -303,7 +303,7 @@ class CatalogIntegrationTest {
         conflict(perform(delete("/api/municipalities/03014").with(csrf())), referenced);
         // La API no retira una capital asignada; se sustituye aquí para comprobar que el centro
         // de zona sigue impidiendo la baja aunque Córdoba ya no sea capital de su provincia.
-        jdbc.sql("UPDATE provinces SET capital_code = '14001' WHERE code = '14'").update();
+        jdbc.sql("UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '14001') WHERE code = '14'").update();
         conflict(perform(delete("/api/municipalities/14021").with(csrf())), referenced);
         // Tampoco la confirmación de la última capital salta la dependencia del centro de zona.
         conflict(perform(delete("/api/municipalities/14021").param("allowLastCapital", "true").with(csrf())),
@@ -335,7 +335,7 @@ class CatalogIntegrationTest {
 
     @Test
     void databaseAlsoRejectsACapitalFromAnotherProvince() {
-        assertThatThrownBy(() -> jdbc.sql("UPDATE provinces SET capital_code = '03014' WHERE code = '01'").update())
+        assertThatThrownBy(() -> jdbc.sql("UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '03014') WHERE code = '01'").update())
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 
@@ -433,8 +433,8 @@ class CatalogIntegrationTest {
     @Test
     void locksOnlyTheRowBeingEdited() {
         List<String> community = SqlCollector.record(() -> service.renameCommunity("01", "Nombre de prueba"));
-        List<String> municipality = SqlCollector.record(() -> service.renameMunicipality("01001", "Nombre de prueba"));
-        List<String> province = SqlCollector.record(() -> service.updateProvince("01", "Nombre de prueba", null, null, false, null));
+        List<String> municipality = SqlCollector.record(() -> service.updateMunicipality("01001", "Nombre de prueba", null, null));
+        List<String> province = SqlCollector.record(() -> service.updateProvince("01", "Nombre de prueba", null, null, false, null, null));
 
         // La asociación diferida a la provincia se lee aparte, nunca arrastrada por el bloqueo, y
         // la respuesta se compone con una proyección agregada: el número no depende de las filas.
@@ -476,16 +476,17 @@ class CatalogIntegrationTest {
                 .andExpect(status().isCreated());
         json(patch("/api/provinces/97"), "{\"capitalCode\":\"97001\"}").andExpect(status().isOk());
 
-        List<String> statements = SqlCollector.record(() -> service.deleteMunicipality("97001", true));
+        List<String> statements = SqlCollector.record(() -> service.deleteMunicipality("97001", true, null));
 
         // Los hechos se leen en una sola sentencia agregada y la capital se retira antes de la
         // baja. Las filas ya están en el contexto de persistencia de la prueba, así que los
         // bloqueos los comprueba la clase sin transacción de prueba.
-        assertThat(statements).hasSize(4);
+        assertThat(statements).hasSize(5);
         assertThat(statements.get(0)).contains("from provinces");
-        assertThat(statements.get(1)).contains("centro_zona").doesNotContain("for update");
-        assertThat(statements.get(2)).startsWith("update provinces");
-        assertThat(statements.get(3)).startsWith("delete").contains("from municipalities");
+        assertThat(statements.get(1)).contains("from municipalities").contains("for update");
+        assertThat(statements.get(2)).contains("centro_zona").doesNotContain("for update");
+        assertThat(statements.get(3)).startsWith("update provinces");
+        assertThat(statements.get(4)).startsWith("delete").contains("from municipalities");
         assertThat(service.province("97").capitalCode()).isNull();
         assertThat(service.municipalities("97", null, 0, 25, MunicipalityOrder.BY_CODE).totalElements()).isZero();
     }
@@ -501,7 +502,7 @@ class CatalogIntegrationTest {
         json(post("/api/municipalities"), "{\"code\":\"97002\",\"name\":\"Hermano\",\"provinceCode\":\"97\"}")
                 .andExpect(status().isCreated());
 
-        assertThatThrownBy(() -> service.deleteMunicipality("97001", true))
+        assertThatThrownBy(() -> service.deleteMunicipality("97001", true, null))
                 .isInstanceOf(CatalogException.class)
                 .hasMessage("El municipio no se puede eliminar: es la capital de su provincia.");
 
@@ -679,7 +680,7 @@ class CatalogIntegrationTest {
                 46:46250:2 47:47186:4 48:48020:3 49:49275:4 50:50297:3
                 """;
         assertThat(jdbc.sql("""
-                SELECT CONCAT(code, ':', capital_code, ':', zone_id) FROM provinces ORDER BY code
+                SELECT CONCAT(code, ':', (SELECT code FROM municipalities WHERE id = capital_id), ':', zone_id) FROM provinces ORDER BY code
                 """).query(String.class).list()).containsExactly(expected.strip().split("\\s+"));
     }
 
@@ -688,12 +689,50 @@ class CatalogIntegrationTest {
         for (String sql : new String[]{
                 "INSERT INTO autonomous_communities VALUES ('04', 'Excluida')",
                 "INSERT INTO provinces VALUES ('07', 'Excluida', '01', 1, NULL)",
-                "INSERT INTO municipalities VALUES ('98001', 'Prefijo incorrecto', '01')",
+                "INSERT INTO municipalities (code,name,province_code) VALUES ('98001', 'Prefijo incorrecto', '01')",
                 "UPDATE provinces SET zone_id = NULL WHERE code = '01'",
                 "UPDATE provinces SET community_code = '98' WHERE code = '01'"}) {
             assertThatThrownBy(() -> jdbc.sql(sql).update())
                     .isInstanceOf(DataIntegrityViolationException.class);
         }
+    }
+
+    @Test
+    void onlyTransfersCanDuplicateCodesAndEachMunicipalityRemainsIndependent() throws Exception {
+        var source = service.municipality("01001", null);
+        var target = service.municipality("02001", null);
+        json(patch("/api/municipalities/01001").param("id", source.id().toString()),
+                "{\"provinceCode\":\"02\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.code").value("02001")).andExpect(jsonPath("$.name").value(source.name()));
+        perform(get("/api/municipalities/01001")).andExpect(status().isNotFound());
+        assertThat(service.provinceMunicipalities("01")).doesNotContain(source);
+        assertThat(service.provinceMunicipalities("02")).filteredOn(m -> m.code().equals("02001"))
+                .extracting(m -> m.id()).containsExactlyInAnyOrder(source.id(), target.id());
+        perform(get("/api/municipalities/02001")).andExpect(status().isConflict());
+        perform(delete("/api/municipalities/02001").with(csrf())).andExpect(status().isConflict());
+        json(patch("/api/municipalities/02001"), "{\"name\":\"Ambiguo\"}").andExpect(status().isConflict());
+        json(post("/api/municipalities"), "{\"code\":\"02001\",\"name\":\"Otro\",\"provinceCode\":\"02\"}")
+                .andExpect(status().isConflict());
+        json(patch("/api/provinces/02"), "{\"capitalCode\":\"02001\"}").andExpect(status().isConflict());
+        for (Long id : List.of(target.id(), source.id())) {
+            json(patch("/api/provinces/02"), "{\"capitalCode\":\"02001\",\"capitalId\":" + id + "}")
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.capitalId").value(id.intValue()));
+            json(patch("/api/municipalities/02001").param("id", id.toString()), "{\"provinceCode\":\"03\"}")
+                    .andExpect(status().isConflict());
+        }
+        json(patch("/api/municipalities/02001").param("id", target.id().toString()), "{\"name\":\"Otro\"}")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Otro"));
+        perform(delete("/api/municipalities/02001").param("id", target.id().toString()).with(csrf()))
+                .andExpect(status().isNoContent());
+        perform(get("/api/municipalities/02001")).andExpect(jsonPath("$.name").value(source.name()));
+    }
+
+    @Test
+    void aZoneCenterCannotMoveEvenAfterReplacingTheCapital() throws Exception {
+        json(patch("/api/provinces/14"), "{\"capitalCode\":\"14001\"}").andExpect(status().isOk());
+        json(patch("/api/municipalities/14021"), "{\"provinceCode\":\"01\",\"name\":\"Otro\"}")
+                .andExpect(status().isConflict());
+        perform(get("/api/municipalities/14021")).andExpect(jsonPath("$.name").value("Córdoba"));
     }
 
     private ResultActions perform(MockHttpServletRequestBuilder request) throws Exception {

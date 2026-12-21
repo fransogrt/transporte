@@ -22,7 +22,7 @@ public class UpdateProvinceUseCase {
     }
 
     public ProvinceResponse execute(String code, String name, String communityCode, Long zoneId,
-                                     boolean updateCapital, String capitalCode) {
-        return catalog.updateProvince(code, name, communityCode, zoneId, updateCapital, capitalCode);
+                                     boolean updateCapital, String capitalCode, Long capitalId) {
+        return catalog.updateProvince(code, name, communityCode, zoneId, updateCapital, capitalCode, capitalId);
     }
 }

@@ -20,7 +20,7 @@ public class DeleteMunicipalityUseCase {
         this.catalog = catalog;
     }
 
-    public void execute(String code, boolean allowLastCapital) {
-        catalog.deleteMunicipality(code, allowLastCapital);
+    public void execute(String code, boolean allowLastCapital, Long id) {
+        catalog.deleteMunicipality(code, allowLastCapital, id);
     }
 }

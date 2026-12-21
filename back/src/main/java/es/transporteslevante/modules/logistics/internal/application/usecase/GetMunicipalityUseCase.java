@@ -20,7 +20,7 @@ public class GetMunicipalityUseCase {
         this.catalog = catalog;
     }
 
-    public MunicipalityResponse execute(String code) {
-        return catalog.municipality(code);
+    public MunicipalityResponse execute(String code, Long id) {
+        return catalog.municipality(code, id);
     }
 }

@@ -6,6 +6,7 @@ import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatButtonHarness } from '@angular/material/button/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
+import { MatSelectHarness } from '@angular/material/select/testing';
 import { firstValueFrom } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 
@@ -30,6 +31,7 @@ const CADIZ: Provincia = {
   communityCode: '01',
   zoneId: 1,
   capitalCode: '11012',
+  capitalId: 12,
   zoneCenterCode: '14021',
   capitalName: 'Cádiz',
   zoneName: 'Andalucía',
@@ -39,6 +41,7 @@ const CADIZ: Provincia = {
 };
 
 const ALCALA: Municipio = {
+  id: 1,
   code: '11001',
   name: 'Alcalá de los Gazules',
   provinceCode: '11',
@@ -196,13 +199,37 @@ describe('Diálogo de municipio', () => {
     await cerrado();
   });
 
-  it('al editar no deja cambiar el código ni la provincia, y solo envía el nombre', async () => {
+  it('previsualiza el nuevo prefijo y guarda con la identidad y el código originales', async () => {
     const resultado = abrir({
       modo: 'edicion',
       comunidad: ANDALUCIA,
       provincia: CADIZ,
       municipio: ALCALA,
     });
+    http.expectOne('/api/provinces').flush([CADIZ, { ...CADIZ, code: '04', name: 'Almería' }]);
+    await ciclos();
+    const selector = await documentos.getHarness(MatSelectHarness);
+    await selector.open();
+    await selector.clickOptions({ text: 'Almería (04)' });
+    expect(document.querySelector('.dialogo-municipio__nota')?.textContent).toContain('04001');
+    await guardar();
+    const peticion = http.expectOne({ method: 'PATCH', url: '/api/municipalities/11001?id=1' });
+    expect(peticion.request.body).toEqual({ name: ALCALA.name, provinceCode: '04' });
+    const trasladado = { ...ALCALA, code: '04001', provinceCode: '04' };
+    peticion.flush(trasladado);
+    await expect(resultado).resolves.toEqual(trasladado);
+    await cerrado();
+  });
+
+  it('al renombrar conserva el código y solo envía el nombre', async () => {
+    const resultado = abrir({
+      modo: 'edicion',
+      comunidad: ANDALUCIA,
+      provincia: CADIZ,
+      municipio: ALCALA,
+    });
+    http.expectOne('/api/provinces').flush([CADIZ]);
+    await ciclos();
     await documentos.getHarness(MatDialogHarness);
     // El código INE no se modifica: no hay campo que parezca editable, sino texto de solo lectura
     expect(
@@ -210,16 +237,15 @@ describe('Diálogo de municipio', () => {
     ).toBeNull();
     const fijos = document.querySelector('mat-dialog-container .dialogo-municipio__fijo')!;
     expect(fijos.textContent?.replace(/\s+/g, ' ').trim()).toBe(
-      'Provincia: Cádiz · Andalucía Código INE: 11001 (no se modifica)',
+      'Provincia actual: Cádiz · Andalucía Código INE: 11001',
     );
-    // En la edición no hace falta explicar la regla del código
-    expect(document.querySelector('mat-dialog-container .dialogo-municipio__nota')).toBeNull();
-    expect(document.querySelector('mat-dialog-container mat-select')).toBeNull();
+    expect(document.querySelector('mat-dialog-container .dialogo-municipio__nota')).not.toBeNull();
+    expect(document.querySelector('mat-dialog-container mat-select')).not.toBeNull();
 
     escribir('nombre', 'Alcalá nueva');
     await guardar();
 
-    const edicion = http.expectOne({ method: 'PATCH', url: '/api/municipalities/11001' });
+    const edicion = http.expectOne({ method: 'PATCH', url: '/api/municipalities/11001?id=1' });
     expect(edicion.request.body).toEqual({ name: 'Alcalá nueva' });
     edicion.flush({ ...ALCALA, name: 'Alcalá nueva' });
     await expect(resultado).resolves.toEqual({ ...ALCALA, name: 'Alcalá nueva' });
@@ -240,6 +266,8 @@ describe('Diálogo de municipio', () => {
         provincia: CADIZ,
         municipio: ALCALA,
       });
+      http.expectOne('/api/provinces').flush([CADIZ]);
+      await ciclos();
       await documentos.getHarness(MatDialogHarness);
 
       await expect
@@ -430,12 +458,14 @@ describe('Diálogo de municipio', () => {
       provincia: CADIZ,
       municipio: ALCALA,
     });
+    http.expectOne('/api/provinces').flush([CADIZ]);
+    await ciclos();
     await documentos.getHarness(MatDialogHarness);
     await aperturaTerminada();
     escribir('nombre', '   ');
     await guardarConFoco();
     http
-      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001' })
+      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001?id=1' })
       .flush(
         { detail: 'El nombre es obligatorio y admite como máximo 200 caracteres.' },
         { status: 400, statusText: '' },
@@ -448,7 +478,7 @@ describe('Diálogo de municipio', () => {
     escribir('nombre', 'Alcalá nueva');
     await guardar();
     http
-      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001' })
+      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001?id=1' })
       .flush(
         { detail: 'El código del municipio debe empezar por el de su provincia existente.' },
         { status: 400, statusText: '' },
@@ -462,7 +492,7 @@ describe('Diálogo de municipio', () => {
     // Corregido, guarda y cierra
     await guardar();
     http
-      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001' })
+      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001?id=1' })
       .flush({ ...ALCALA, name: 'Alcalá nueva' });
     await expect(resultado).resolves.toEqual({ ...ALCALA, name: 'Alcalá nueva' });
     await cerrado();

@@ -287,7 +287,8 @@ export class Municipios {
   /** Lo que cada fila explica sobre su eliminación, antes de pulsar «Eliminar». */
   protected readonly seElimina = seElimina;
   protected readonly motivoDeEliminacion = motivoDeEliminacion;
-  protected readonly idDelMotivo = idDelMotivo;
+  protected readonly idDelMotivo = (municipio: Municipio) =>
+    `${idDelMotivo(municipio)}-${municipio.id}`;
 
   private readonly comunidad = signal<Comunidad | null>(null);
   private readonly provincia = signal<Provincia | null>(null);
@@ -320,7 +321,7 @@ export class Municipios {
     this.estado().valor().busqueda.trim() === '' ? null : 'Borrar búsqueda',
   );
 
-  protected readonly porCodigo = (municipio: Municipio): string => municipio.code;
+  protected readonly porId = (municipio: Municipio): string => String(municipio.id);
 
   constructor() {
     toObservable(this.codigoProvincia)
@@ -335,11 +336,10 @@ export class Municipios {
     const codigo = this.codigoProvincia();
     try {
       const resuelta = this.datos()['territorio'] as
-        | { comunidad: Comunidad; provincia: Provincia | null }
-        | undefined;
+        { comunidad: Comunidad; provincia: Provincia | null } | undefined;
       const provincia = resuelta?.provincia ?? (await this.catalogo.provincia(codigo));
-      const comunidad = resuelta?.comunidad
-        ?? (await this.catalogo.comunidad(provincia.communityCode));
+      const comunidad =
+        resuelta?.comunidad ?? (await this.catalogo.comunidad(provincia.communityCode));
       if (codigo === this.codigoProvincia()) {
         this.provincia.set(provincia);
         this.comunidad.set(comunidad);
@@ -432,7 +432,11 @@ export class Municipios {
     );
     if (guardado) {
       this.notificaciones.exito(`«${guardado.name}» se ha actualizado.`);
-      this.refresco.update((valor) => valor + 1);
+      if (guardado.provinceCode !== municipio.provinceCode) {
+        this.refrescarTrasSalida(municipio);
+      } else {
+        this.refresco.update((valor) => valor + 1);
+      }
     }
   }
 
@@ -457,23 +461,27 @@ export class Municipios {
     }
     try {
       // La última capital exige la confirmación expresa que retira la capital en el servidor
-      await this.catalogo.eliminarMunicipio(municipio.code, municipio.lastCapital);
+      await this.catalogo.eliminarMunicipio(municipio.code, municipio.id, municipio.lastCapital);
       this.notificaciones.exito(`«${municipio.name}» se ha eliminado.`);
-      // La posición se toma antes de releer: la fila aún está en la página
-      const estado = this.estado();
-      if (this.filas().length === 1 && estado.valor().pagina > 1) {
-        // Si desaparece la última fila de una página, se recupera la anterior disponible
-        this.focoPendiente = { posicion: POSICION_TRAS_RETROCEDER };
-        estado.actualizar({ pagina: estado.valor().pagina - 1 });
-      } else {
-        this.focoPendiente = {
-          posicion: this.filas().findIndex((fila) => fila.code === municipio.code),
-        };
-        this.refresco.update((valor) => valor + 1);
-      }
+      this.refrescarTrasSalida(municipio);
     } catch (error) {
       this.notificaciones.error(mensajeErrorApi(error));
       this.reintentar();
+    }
+  }
+
+  private refrescarTrasSalida(municipio: Municipio): void {
+    // La posición se toma antes de releer: la fila aún está en la página
+    const estado = this.estado();
+    if (this.filas().length === 1 && estado.valor().pagina > 1) {
+      // Si desaparece la última fila de una página, se recupera la anterior disponible
+      this.focoPendiente = { posicion: POSICION_TRAS_RETROCEDER };
+      estado.actualizar({ pagina: estado.valor().pagina - 1 });
+    } else {
+      this.focoPendiente = {
+        posicion: this.filas().findIndex((fila) => fila.id === municipio.id),
+      };
+      this.refresco.update((valor) => valor + 1);
     }
   }
 }

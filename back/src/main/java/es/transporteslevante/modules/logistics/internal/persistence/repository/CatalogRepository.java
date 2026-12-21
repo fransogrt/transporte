@@ -104,13 +104,13 @@ public class CatalogRepository {
         return provinceDao.findReference(code.value()).map(ProvinceRefView::toRef);
     }
 
-    public Optional<MunicipalityRef> municipalityRef(MunicipalityCode code) {
-        return municipalityDao.findByCode(code.value()).map(MunicipalityView::toRef);
+    public Optional<MunicipalityRef> municipalityRef(MunicipalityCode code, Long id) {
+        return municipalityDao.findByCode(code.value(), id).map(MunicipalityView::toRef);
     }
 
     /** Municipio con los hechos de su eliminación; vacío si no existe. */
-    public Optional<MunicipalityListingView> municipalityListing(String code) {
-        return municipalityDao.findListing(code);
+    public Optional<MunicipalityListingView> municipalityListing(String code, Long id) {
+        return municipalityDao.findListing(code, id);
     }
 
     /** Página de municipios: una sentencia para el recuento y otra para las filas. */
@@ -177,21 +177,22 @@ public class CatalogRepository {
         return provinceDao.delete(code);
     }
 
-    public Optional<Municipality> lockMunicipality(MunicipalityCode code) {
-        return municipalityDao.findForUpdate(code.value()).map(MunicipalityEntity::toDomain);
+    public Optional<Municipality> lockMunicipality(MunicipalityCode code, Long id) {
+        return municipalityDao.findForUpdate(code.value(), id).map(MunicipalityEntity::toDomain);
     }
 
-    public void insertMunicipality(Municipality municipality) {
-        municipalityDao.insert(MunicipalityEntity.from(municipality,
-                provinceDao.reference(municipality.province().code().value())));
+    public Long insertMunicipality(Municipality municipality) {
+        var entity = MunicipalityEntity.from(municipality, provinceDao.reference(municipality.province().code().value()));
+        municipalityDao.insert(entity, municipality.code().value());
+        return entity.getId();
     }
 
-    public void renameMunicipality(Municipality municipality) {
-        municipalityDao.rename(municipality.code().value(), municipality.name());
+    public void updateMunicipality(Municipality municipality) {
+        municipalityDao.update(municipality, provinceDao.reference(municipality.province().code().value()));
     }
 
-    public int deleteMunicipality(String code) {
-        return municipalityDao.delete(code);
+    public int deleteMunicipality(String code, Long id) {
+        return municipalityDao.delete(code, id);
     }
 
     private List<Province> provincesOf(CommunityCode community) {

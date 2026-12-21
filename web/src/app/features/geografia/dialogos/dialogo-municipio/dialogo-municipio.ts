@@ -4,6 +4,7 @@ import { MatButton } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogClose, MatDialogRef } from '@angular/material/dialog';
 import { MatError, MatFormField, MatLabel, MatPrefix } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
+import { MatOption, MatSelect } from '@angular/material/select';
 
 import { CatalogApi } from '../../../../api/catalog/catalog-api';
 import { Comunidad, Municipio, Provincia } from '../../../../api/catalog/catalog.model';
@@ -15,10 +16,10 @@ import { FocoDelGuardado } from '../foco-del-guardado';
 export interface DatosDialogoMunicipio {
   titulo: string;
   modo: 'alta' | 'edicion';
-  /** Comunidad y provincia a las que pertenece; se muestran y no se eligen. */
+  /** Comunidad y provincia de origen. */
   comunidad: Comunidad;
   provincia: Provincia;
-  /** Municipio a editar; en alta no llega. Su código INE y su provincia quedan fijos. */
+  /** Municipio a editar; en alta no llega. */
   municipio?: Municipio;
 }
 
@@ -41,6 +42,8 @@ const ICONO_CANDADO: readonly string[] = [
     MatInput,
     MatLabel,
     MatPrefix,
+    MatSelect,
+    MatOption,
     ReactiveFormsModule,
   ],
   templateUrl: './dialogo-municipio.html',
@@ -59,9 +62,12 @@ export class DialogoMunicipio {
   protected readonly editando = this.data.modo === 'edicion';
   protected readonly guardando = signal(false);
   protected readonly errorServidor = signal('');
+  protected readonly provincias = signal<Provincia[]>([]);
+  protected readonly falloCarga = signal(false);
   private guardado = false;
 
   protected readonly formulario = new FormGroup({
+    provincia: new FormControl(this.data.provincia.code, { nonNullable: true }),
     // En el alta son los tres dígitos propios, tras el prefijo fijo de la provincia
     codigo: new FormControl(this.data.municipio?.code ?? '', {
       nonNullable: true,
@@ -76,10 +82,19 @@ export class DialogoMunicipio {
   private readonly inicial = this.valor();
 
   constructor() {
-    // Los códigos INE existentes no se modifican: al editar se muestran como texto
-    // y el control queda deshabilitado, así un rechazo que lo señale va al aviso
     if (this.editando) {
       this.formulario.controls.codigo.disable();
+      if (this.data.municipio?.canDelete) void this.cargarProvincias();
+    }
+  }
+
+  protected async cargarProvincias(): Promise<void> {
+    this.falloCarga.set(false);
+    try {
+      const provincias = await this.catalogo.provincias();
+      this.provincias.set(provincias.sort((a, b) => a.name.localeCompare(b.name, 'es')));
+    } catch {
+      this.falloCarga.set(true);
     }
   }
 
@@ -109,12 +124,17 @@ export class DialogoMunicipio {
     this.foco.alEmpezarAGuardar();
     this.guardando.set(true);
     this.errorServidor.set('');
-    const { codigo, nombre } = this.formulario.getRawValue();
+    const { codigo, nombre, provincia } = this.formulario.getRawValue();
     try {
       // El código municipal incorpora automáticamente el prefijo provincial
       const codigoCompleto = this.editando ? codigo : `${this.data.provincia.code}${codigo}`;
-      const municipio = this.editando
-        ? await this.catalogo.renombrarMunicipio(codigoCompleto, nombre)
+      const municipio = this.data.municipio
+        ? await this.catalogo.actualizarMunicipio(
+            codigo,
+            this.data.municipio.id,
+            nombre,
+            provincia === this.data.provincia.code ? undefined : provincia,
+          )
         : await this.catalogo.crearMunicipio({
             code: codigoCompleto,
             name: nombre,

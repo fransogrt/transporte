@@ -21,6 +21,9 @@ import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCo
 public class MunicipalityEntity {
 
     @Id
+    @jakarta.persistence.GeneratedValue(strategy = jakarta.persistence.GenerationType.IDENTITY)
+    private Long id;
+
     @Column(name = "code")
     private String code;
 
@@ -44,10 +47,16 @@ public class MunicipalityEntity {
 
     public Municipality toDomain() {
         return new Municipality(new MunicipalityCode(code), name,
-                new ProvinceRef(new ProvinceCode(province.getCode()), province.getName()));
+                new ProvinceRef(new ProvinceCode(province.getCode()), province.getName()), id);
     }
 
-    public void rename(String name) {
-        this.name = name;
+    public Long getId() {
+        return id;
+    }
+
+    public void update(Municipality municipality, ProvinceEntity province) {
+        this.code = municipality.code().value();
+        this.name = municipality.name();
+        this.province = province;
     }
 }

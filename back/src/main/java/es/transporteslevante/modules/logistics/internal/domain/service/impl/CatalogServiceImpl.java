@@ -100,12 +100,12 @@ public class CatalogServiceImpl implements CatalogService {
         // Una provincia recién creada no tiene municipios ni capital.
         return new ProvinceResponse(province.code().value(), province.name(),
                 province.community().code().value(), province.zone().id(), null, province.zone().center().code().value(),
-                null, province.zone().name(), 0, true, null);
+                null, province.zone().name(), 0, true, null, null);
     }
 
     @Override
     public ProvinceResponse updateProvince(String code, String name, String communityCode, Long zoneId,
-                                           boolean updateCapital, String capitalCode) {
+                                           boolean updateCapital, String capitalCode, Long capitalId) {
         if (zoneId != null) {
             LogisticZone.validateId(zoneId);
         }
@@ -120,7 +120,7 @@ public class CatalogServiceImpl implements CatalogService {
                 community == null ? current.community() : existingCommunity(community),
                 zoneId == null ? current.zone() : existingZone(zoneId));
         if (capital != null) {
-            updated = updated.changeCapital(existingCapital(capital));
+            updated = updated.changeCapital(existingCapital(capital, capitalId));
         }
         catalog.updateProvince(updated);
         return catalog.provinceListing(updated.code().value()).orElseThrow(CatalogException::missing);
@@ -152,36 +152,43 @@ public class CatalogServiceImpl implements CatalogService {
     }
 
     @Override
-    public MunicipalityResponse municipality(String code) {
-        return catalog.municipalityListing(new MunicipalityCode(code).value()).map(MunicipalityListingView::toResponse)
+    public MunicipalityResponse municipality(String code, Long id) {
+        return catalog.municipalityListing(new MunicipalityCode(code).value(), id).map(MunicipalityListingView::toResponse)
                 .orElseThrow(CatalogException::missing);
     }
 
     @Override
     public MunicipalityResponse createMunicipality(String code, String name, String provinceCode) {
-        var municipality = new Municipality(new MunicipalityCode(code), name, existingProvince(provinceCode));
-        catalog.insertMunicipality(municipality);
+        var municipality = new Municipality(new MunicipalityCode(code), name, existingProvince(provinceCode), null);
+        Long id = catalog.insertMunicipality(municipality);
         // Un municipio recién creado no es capital ni centro de zona.
         return new MunicipalityResponse(municipality.code().value(), municipality.name(),
-                municipality.province().code().value(), true, null, false);
+                municipality.province().code().value(), true, null, false, id);
     }
 
     @Override
-    public MunicipalityResponse renameMunicipality(String code, String name) {
-        var updated = catalog.lockMunicipality(new MunicipalityCode(code)).orElseThrow(CatalogException::missing)
-                .rename(name);
-        catalog.renameMunicipality(updated);
-        return catalog.municipalityListing(updated.code().value()).map(MunicipalityListingView::toResponse)
-                .orElseThrow(CatalogException::missing);
+    public MunicipalityResponse updateMunicipality(String code, String name, String provinceCode, Long id) {
+        var current = catalog.lockMunicipality(new MunicipalityCode(code), id).orElseThrow(CatalogException::missing);
+        ProvinceRef destination = current.province();
+        if (provinceCode != null && !provinceCode.equals(destination.code().value())) {
+            var facts = catalog.municipalityListing(code, current.id()).orElseThrow(CatalogException::missing);
+            if (facts.capitalOf() > 0 || facts.centerZoneName() != null) {
+                throw CatalogException.conflict("No se puede cambiar de provincia: " + facts.status().blockedReason() + ".");
+            }
+            destination = existingProvince(provinceCode);
+        }
+        var updated = current.update(name, destination);
+        catalog.updateMunicipality(updated);
+        return municipality(updated.code().value(), current.id());
     }
 
     @Override
-    public void deleteMunicipality(String code, boolean allowLastCapital) {
+    public void deleteMunicipality(String code, boolean allowLastCapital, Long id) {
         MunicipalityCode identity = new MunicipalityCode(code);
         if (allowLastCapital) {
-            deleteLastCapital(identity);
+            deleteLastCapital(identity, id);
         } else {
-            requireDeleted(catalog.deleteMunicipality(code));
+            requireDeleted(catalog.deleteMunicipality(code, id));
         }
     }
 
@@ -195,11 +202,11 @@ public class CatalogServiceImpl implements CatalogService {
      * bloqueado ninguna lo asigna como capital o como centro de zona. Si ya no
      * cumple las condiciones se aplican las reglas ordinarias.
      */
-    private void deleteLastCapital(MunicipalityCode identity) {
+    private void deleteLastCapital(MunicipalityCode identity, Long id) {
         ProvinceCode province = new ProvinceCode(identity.value().substring(0, 2));
         catalog.lockProvince(province).orElseThrow(CatalogException::missing);
-        catalog.lockMunicipality(identity).orElseThrow(CatalogException::missing);
-        DeletionStatus status = catalog.municipalityListing(identity.value()).orElseThrow(CatalogException::missing)
+        var locked = catalog.lockMunicipality(identity, id).orElseThrow(CatalogException::missing);
+        DeletionStatus status = catalog.municipalityListing(identity.value(), locked.id()).orElseThrow(CatalogException::missing)
                 .status();
         if (!status.canDelete() && !status.lastCapital()) {
             throw CatalogException.conflict("El municipio no se puede eliminar: " + status.blockedReason() + ".");
@@ -208,7 +215,7 @@ public class CatalogServiceImpl implements CatalogService {
             // Se vuelca antes de la baja: la clave ajena de la capital exige este orden.
             catalog.clearCapital(province);
         }
-        requireDeleted(catalog.deleteMunicipality(identity.value()));
+        requireDeleted(catalog.deleteMunicipality(identity.value(), locked.id()));
     }
 
     @Override
@@ -238,8 +245,8 @@ public class CatalogServiceImpl implements CatalogService {
         return catalog.zone(id).orElseThrow(() -> CatalogException.invalid("La zona indicada no existe."));
     }
 
-    private MunicipalityRef existingCapital(MunicipalityCode code) {
-        return catalog.municipalityRef(code).orElseThrow(
+    private MunicipalityRef existingCapital(MunicipalityCode code, Long id) {
+        return catalog.municipalityRef(code, id).orElseThrow(
                 () -> CatalogException.invalid("La capital debe ser un municipio de la propia provincia."));
     }
 

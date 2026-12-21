@@ -71,7 +71,7 @@ class CatalogCommitIntegrationTest {
     @AfterEach
     void removeTestCatalog() {
         // Una capital asignada no se puede retirar por la API y protege a su municipio de la baja.
-        jdbc.sql("UPDATE provinces SET capital_code = NULL WHERE code = :code").param("code", PROVINCIA).update();
+        jdbc.sql("UPDATE provinces SET capital_id = NULL WHERE code = :code").param("code", PROVINCIA).update();
         jdbc.sql("DELETE FROM municipalities WHERE code LIKE '96%'").update();
         jdbc.sql("DELETE FROM provinces WHERE code = :code").param("code", PROVINCIA).update();
         jdbc.sql("DELETE FROM autonomous_communities WHERE code = :code").param("code", COMUNIDAD).update();
@@ -320,7 +320,7 @@ class CatalogCommitIntegrationTest {
     }
 
     private String capital() {
-        return jdbc.sql("SELECT capital_code FROM provinces WHERE code = :code").param("code", PROVINCIA)
+        return jdbc.sql("SELECT (SELECT code FROM municipalities WHERE id = capital_id) FROM provinces WHERE code = :code").param("code", PROVINCIA)
                 .query((rs, rowNum) -> rs.getString(1)).list().getFirst();
     }
 

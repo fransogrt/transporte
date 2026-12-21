@@ -32,6 +32,30 @@ public final class CatalogRequest {
         return new MunicipalityCode(value instanceof String text ? text : null).value();
     }
 
+    public static Long municipalityId(Object value) {
+        if (value instanceof Number number) {
+            try {
+                long id = new BigDecimal(number.toString()).longValueExact();
+                if (id > 0) {
+                    return id;
+                }
+            } catch (NumberFormatException | ArithmeticException ignored) {
+                // No redondear un identificador fraccionario o fuera de rango.
+            }
+        }
+        throw CatalogException.invalid("El identificador del municipio debe ser un entero positivo.");
+    }
+
+    public static Long capitalId(Map<String, Object> input) {
+        if (!input.containsKey("capitalId")) {
+            return null;
+        }
+        if (input.get("capitalCode") == null) {
+            throw CatalogException.invalid("Indica el código de la capital.");
+        }
+        return municipalityId(input.get("capitalId"));
+    }
+
     public static String name(Object value) {
         return TerritorialName.normalize(value instanceof String text ? text : null);
     }
