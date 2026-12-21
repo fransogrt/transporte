@@ -24,23 +24,23 @@ import es.transporteslevante.modules.logistics.internal.domain.dto.LogisticZoneR
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityPage;
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
-import es.transporteslevante.modules.logistics.internal.usecase.CreateCommunityUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.CreateMunicipalityUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.CreateProvinceUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.DeleteCommunityUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.DeleteMunicipalityUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.DeleteProvinceUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.GetCommunityUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.GetMunicipalityUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.GetProvinceUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.ListCommunitiesUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.ListMunicipalitiesUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.ListProvinceMunicipalitiesUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.ListProvincesUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.ListZonesUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.RenameCommunityUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.RenameMunicipalityUseCase;
-import es.transporteslevante.modules.logistics.internal.usecase.UpdateProvinceUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.CreateCommunityUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.CreateMunicipalityUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.CreateProvinceUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.DeleteCommunityUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.DeleteMunicipalityUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.DeleteProvinceUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.GetCommunityUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.GetMunicipalityUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.GetProvinceUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.ListCommunitiesUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.ListMunicipalitiesUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.ListProvinceMunicipalitiesUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.ListProvincesUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.ListZonesUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.RenameCommunityUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.RenameMunicipalityUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.UpdateProvinceUseCase;
 
 /**
  * Adaptación HTTP del catálogo territorial: valida la entrada, llama al caso

@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.usecase;
+package es.transporteslevante.modules.logistics.internal.application.usecase;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verify;
@@ -42,7 +42,7 @@ import es.transporteslevante.modules.logistics.internal.domain.service.CatalogSe
 @ExtendWith(MockitoExtension.class)
 class CatalogUseCasesTest {
 
-    private static final String USE_CASES = "es.transporteslevante.modules.logistics.internal.usecase";
+    private static final String USE_CASES = "es.transporteslevante.modules.logistics.internal.application.usecase";
 
     /** Consultas: su transacción es de solo lectura. */
     private static final List<Class<?>> READS = List.of(

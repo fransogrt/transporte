@@ -1,6 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.usecase;
-
-import java.util.List;
+package es.transporteslevante.modules.logistics.internal.application.usecase;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -9,20 +7,20 @@ import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResp
 import es.transporteslevante.modules.logistics.internal.domain.service.CatalogService;
 
 /**
- * Caso de uso: listar las comunidades del catálogo. Delega en el servicio y
+ * Caso de uso: consultar una comunidad del catálogo. Delega en el servicio y
  * delimita la transacción de solo lectura de la operación.
  */
 @Component
 @Transactional(readOnly = true)
-public class ListCommunitiesUseCase {
+public class GetCommunityUseCase {
 
     private final CatalogService catalog;
 
-    public ListCommunitiesUseCase(CatalogService catalog) {
+    public GetCommunityUseCase(CatalogService catalog) {
         this.catalog = catalog;
     }
 
-    public List<CommunityResponse> execute() {
-        return catalog.communities();
+    public CommunityResponse execute(String code) {
+        return catalog.community(code);
     }
 }

@@ -19,6 +19,7 @@ import com.tngtech.archunit.core.importer.ClassFileImporter;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.lang.ArchRule;
 
+import es.transporteslevante.modules.logistics.internal.application.usecase.ListZonesUseCase;
 import es.transporteslevante.modules.logistics.internal.domain.service.impl.CatalogServiceImpl;
 
 /**
@@ -36,6 +37,14 @@ class CatalogArchitectureTest {
 
     private static final String BASE_PACKAGE = "es.transporteslevante.modules.logistics.internal";
 
+    /**
+     * Paquete de los casos de uso, tomado de una clase conocida. Si el paquete
+     * se mueve, las reglas lo siguen; escrito a mano, un nombre que no
+     * coincidiera con ninguna clase dejaría la regla sin nada que comprobar, y
+     * ArchUnit la daría por buena.
+     */
+    private static final String USE_CASES = ListZonesUseCase.class.getPackageName() + "..";
+
     /** Las clases de main de toda la aplicación, infrastructure incluida. */
     private static final JavaClasses MAIN_CLASSES = new ClassFileImporter()
             .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
@@ -48,7 +57,7 @@ class CatalogArchitectureTest {
             .because("el controlador consume casos de uso: no llega al servicio ni a la persistencia (ADR-09)");
 
     private static final ArchRule USE_CASES_ONLY_KNOW_THE_SERVICE_INTERFACE = noClasses()
-            .that().resideInAPackage(BASE_PACKAGE + ".usecase..")
+            .that().resideInAPackage(USE_CASES)
             .should().dependOnClassesThat(resideInAnyPackage(BASE_PACKAGE + ".persistence..",
                             BASE_PACKAGE + ".controller..")
                     .or(resideInAPackage(BASE_PACKAGE + ".domain.service..").and(not(INTERFACES))))
@@ -63,7 +72,7 @@ class CatalogArchitectureTest {
 
     private static final ArchRule BUSINESS_MODELS_DO_NOT_DEPEND_ON_JPA = noClasses()
             .that().resideInAnyPackage(BASE_PACKAGE + ".domain..", BASE_PACKAGE + ".controller..",
-                    BASE_PACKAGE + ".usecase..")
+                    USE_CASES)
             .should().dependOnClassesThat().resideInAnyPackage("jakarta.persistence..", "org.hibernate..",
                     "org.springframework.data..")
             .because("los modelos de negocio, los casos de uso y el controlador no dependen de JPA ni de Hibernate"
@@ -104,7 +113,7 @@ class CatalogArchitectureTest {
             .because(TRANSACTIONS_BELONG_TO_THE_USE_CASES);
 
     private static final ArchRule EVERY_USE_CASE_DELIMITS_ITS_TRANSACTION = classes()
-            .that().resideInAPackage(BASE_PACKAGE + ".usecase..")
+            .that().resideInAPackage(USE_CASES)
             .should().beAnnotatedWith(Transactional.class)
             .because("cada caso de uso delimita la transacción de su operación (ADR-09)");
 

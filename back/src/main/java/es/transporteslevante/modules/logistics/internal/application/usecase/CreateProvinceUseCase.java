@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.usecase;
+package es.transporteslevante.modules.logistics.internal.application.usecase;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;

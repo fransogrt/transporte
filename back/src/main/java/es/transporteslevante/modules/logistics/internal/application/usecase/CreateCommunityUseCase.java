@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.usecase;
+package es.transporteslevante.modules.logistics.internal.application.usecase;
 
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -7,20 +7,20 @@ import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResp
 import es.transporteslevante.modules.logistics.internal.domain.service.CatalogService;
 
 /**
- * Caso de uso: renombrar una comunidad. Delega en el servicio y delimita la
+ * Caso de uso: crear una comunidad. Delega en el servicio y delimita la
  * transacción de lectura y escritura de la operación.
  */
 @Component
 @Transactional
-public class RenameCommunityUseCase {
+public class CreateCommunityUseCase {
 
     private final CatalogService catalog;
 
-    public RenameCommunityUseCase(CatalogService catalog) {
+    public CreateCommunityUseCase(CatalogService catalog) {
         this.catalog = catalog;
     }
 
     public CommunityResponse execute(String code, String name) {
-        return catalog.renameCommunity(code, name);
+        return catalog.createCommunity(code, name);
     }
 }
