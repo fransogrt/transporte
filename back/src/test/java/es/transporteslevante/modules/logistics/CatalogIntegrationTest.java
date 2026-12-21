@@ -714,6 +714,11 @@ class CatalogIntegrationTest {
         json(post("/api/municipalities"), "{\"code\":\"02001\",\"name\":\"Otro\",\"provinceCode\":\"02\"}")
                 .andExpect(status().isConflict());
         json(patch("/api/provinces/02"), "{\"capitalCode\":\"02001\"}").andExpect(status().isConflict());
+        json(patch("/api/municipalities/02001").param("id", target.id().toString()),
+                "{\"name\":\"" + source.name() + "\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.sameNameAndCode").value(true));
+        perform(get("/api/municipalities").param("search", "02001").param("size", "1"))
+                .andExpect(jsonPath("$.items[0].sameNameAndCode").value(true));
         for (Long id : List.of(target.id(), source.id())) {
             json(patch("/api/provinces/02"), "{\"capitalCode\":\"02001\",\"capitalId\":" + id + "}")
                     .andExpect(status().isOk()).andExpect(jsonPath("$.capitalId").value(id.intValue()));
@@ -724,11 +729,15 @@ class CatalogIntegrationTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Otro"));
         perform(delete("/api/municipalities/02001").param("id", target.id().toString()).with(csrf()))
                 .andExpect(status().isNoContent());
-        perform(get("/api/municipalities/02001")).andExpect(jsonPath("$.name").value(source.name()));
+        perform(get("/api/municipalities/02001")).andExpect(jsonPath("$.name").value(source.name()))
+                .andExpect(jsonPath("$.sameNameAndCode").value(false));
     }
 
     @Test
     void aZoneCenterCannotMoveEvenAfterReplacingTheCapital() throws Exception {
+        int center = service.municipality("14021", null).id().intValue();
+        perform(get("/api/logistic-zones")).andExpect(jsonPath("$[0].centerId").value(center));
+        perform(get("/api/provinces/14")).andExpect(jsonPath("$.zoneCenterId").value(center));
         json(patch("/api/provinces/14"), "{\"capitalCode\":\"14001\"}").andExpect(status().isOk());
         json(patch("/api/municipalities/14021"), "{\"provinceCode\":\"01\",\"name\":\"Otro\"}")
                 .andExpect(status().isConflict());

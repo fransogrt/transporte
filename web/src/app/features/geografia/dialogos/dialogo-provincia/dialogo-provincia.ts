@@ -19,6 +19,7 @@ import { CatalogApi } from '../../../../api/catalog/catalog-api';
 import {
   Comunidad,
   Municipio,
+  nombreMunicipio,
   Provincia,
   ZonaLogistica,
 } from '../../../../api/catalog/catalog.model';
@@ -112,21 +113,9 @@ export class DialogoProvincia {
   );
 
   /** Nombre del municipio elegido como capital; el autocompletado lo muestra en su lugar. */
-  protected readonly nombresCapital = computed(() => {
-    const vistos = new Set<string>();
-    const repetidos = new Set<string>();
-    const clave = (m: Municipio) => `${m.code}:${m.name}`;
-    for (const municipio of this.municipios()) {
-      if (vistos.has(clave(municipio))) repetidos.add(clave(municipio));
-      vistos.add(clave(municipio));
-    }
-    return new Map(
-      this.municipios().map((m) => [
-        m.id,
-        repetidos.has(clave(m)) ? `${m.name} · ID ${m.id}` : m.name,
-      ]),
-    );
-  });
+  protected readonly nombresCapital = computed(
+    () => new Map(this.municipios().map((m) => [m.id, nombreMunicipio(m)])),
+  );
 
   protected readonly nombreCapital = (id: number | string | null): string => {
     return typeof id === 'number' ? (this.nombresCapital().get(id) ?? '') : (id ?? '');

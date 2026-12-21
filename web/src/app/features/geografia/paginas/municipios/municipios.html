@@ -69,7 +69,7 @@
 </tl-panel-trabajador>
 
 <ng-template #nombreMunicipio let-municipio>
-  {{ municipio.name }}
+  {{ nombreVisible(municipio) }}
   <!-- Lo que el servidor no permite eliminar no se lee en la fila: el motivo queda
        como descripción accesible del «Eliminar» deshabilitado. En la última capital la
        acción sigue disponible y el motivo se ve: avisa de la confirmación expresa -->

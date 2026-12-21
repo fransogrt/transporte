@@ -637,6 +637,9 @@ components:
       additionalProperties: false
       properties:
         id: {type: integer, format: int64, minimum: 1}
+        sameNameAndCode:
+          type: boolean
+          description: Hay otro municipio con el mismo nombre e INE, incluso en otra página.
         code:
           "$ref": "#/components/schemas/MunicipalityCode"
         name:
@@ -663,6 +666,7 @@ components:
       - deleteBlockedReason
       - lastCapital
       - id
+      - sameNameAndCode
     MunicipalityCreate:
       type: object
       additionalProperties: false
@@ -714,6 +718,7 @@ components:
           - type: 'null'
         zoneCenterCode:
           "$ref": "#/components/schemas/MunicipalityCode"
+        zoneCenterId: {type: integer, format: int64, minimum: 1}
         zoneName:
           type: string
           minLength: 1
@@ -733,6 +738,7 @@ components:
       - capitalId
       - capitalName
       - zoneCenterCode
+      - zoneCenterId
       - zoneName
       - childCount
       - canDelete
@@ -752,10 +758,12 @@ components:
           description: Debe contener al menos un carácter no blanco.
         centerCode:
           "$ref": "#/components/schemas/MunicipalityCode"
+        centerId: {type: integer, format: int64, minimum: 1}
       required:
       - id
       - name
       - centerCode
+      - centerId
     CommunityUpdate:
       type: object
       additionalProperties: false

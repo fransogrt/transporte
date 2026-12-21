@@ -25,6 +25,7 @@ const PROVINCIAS: Provincia[] = [
     zoneId: 1,
     capitalCode: '11012',
     capitalId: 12,
+    zoneCenterId: 21,
     zoneCenterCode: '14021',
     capitalName: 'Cádiz',
     zoneName: 'Andalucía',
@@ -42,6 +43,7 @@ const MUNICIPIOS: Municipio[] = [
     provinceCode: '11',
     canDelete: false,
     deleteBlockedReason: 'es la capital de su provincia',
+    sameNameAndCode: false,
     lastCapital: false,
   },
   {
@@ -51,13 +53,14 @@ const MUNICIPIOS: Municipio[] = [
     provinceCode: '11',
     canDelete: true,
     deleteBlockedReason: null,
+    sameNameAndCode: false,
     lastCapital: false,
   },
 ];
 
 const PAGINA: PaginaMunicipios = { items: MUNICIPIOS, page: 2, size: 10, totalElements: 44 };
 
-const ZONAS: ZonaLogistica[] = [{ id: 1, name: 'Andalucía', centerCode: '14021' }];
+const ZONAS: ZonaLogistica[] = [{ id: 1, name: 'Andalucía', centerId: 21, centerCode: '14021' }];
 
 describe('CatalogApi', () => {
   let api: CatalogApi;
@@ -135,6 +138,7 @@ describe('CatalogApi', () => {
         provinceCode: '03',
         canDelete: true,
         deleteBlockedReason: null,
+        sameNameAndCode: false,
         lastCapital: false,
       },
     ]);

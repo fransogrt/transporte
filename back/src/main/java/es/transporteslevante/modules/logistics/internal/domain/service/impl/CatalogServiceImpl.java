@@ -100,7 +100,7 @@ public class CatalogServiceImpl implements CatalogService {
         // Una provincia recién creada no tiene municipios ni capital.
         return new ProvinceResponse(province.code().value(), province.name(),
                 province.community().code().value(), province.zone().id(), null, province.zone().center().code().value(),
-                null, province.zone().name(), 0, true, null, null);
+                null, province.zone().name(), 0, true, null, null, province.zone().center().id());
     }
 
     @Override
@@ -163,7 +163,7 @@ public class CatalogServiceImpl implements CatalogService {
         Long id = catalog.insertMunicipality(municipality);
         // Un municipio recién creado no es capital ni centro de zona.
         return new MunicipalityResponse(municipality.code().value(), municipality.name(),
-                municipality.province().code().value(), true, null, false, id);
+                municipality.province().code().value(), true, null, false, id, false);
     }
 
     @Override
@@ -221,7 +221,8 @@ public class CatalogServiceImpl implements CatalogService {
     @Override
     public List<LogisticZoneResponse> zones() {
         return catalog.zones().stream()
-                .map(zone -> new LogisticZoneResponse(zone.id(), zone.name(), zone.center().code().value()))
+                .map(zone -> new LogisticZoneResponse(zone.id(), zone.name(), zone.center().code().value(),
+                        zone.center().id()))
                 .toList();
     }
 

@@ -259,6 +259,6 @@ description: Decisiones vigentes sobre Angular, la estructura docente, los diál
 ## ADR-37 · La edición municipal y la selección de capital distinguen registros por su identificador
 
 **Contexto:** El traslado de un municipio puede producir coincidencias de INE, incluso de nombre (ADR-13 de [Decisiones del backend](../backend/ADR.md)).
-**Decisión:** `web/src/app/features/geografia/` identifica las filas y las opciones de capital por su identificador estable. El selector añade ese dato al nombre si también coincide el INE. Un código escrito solo se acepta si hay una única coincidencia.
+**Decisión:** `web/src/app/features/geografia/` identifica las filas y las opciones de capital por su identificador estable. Si coinciden nombre e INE, la tabla, la edición, la confirmación de baja y el selector muestran ese identificador, incluso si las filas están en páginas distintas. Un código escrito solo se acepta si hay una única coincidencia.
 **Alternativas descartadas:** Usar el nombre para desempatar no resuelve homónimos. Mostrar siempre identificadores internos recarga la lista de capitales.
 **Consecuencias:** Se puede sustituir una capital por otro municipio del mismo INE y la edición o baja afecta solo a la fila elegida. Véase [Experiencia](experiencia.md).

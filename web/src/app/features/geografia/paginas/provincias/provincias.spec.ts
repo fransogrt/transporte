@@ -48,8 +48,8 @@ const CATALUNA: Comunidad = {
 };
 
 const ZONAS: ZonaLogistica[] = [
-  { id: 1, name: 'Andalucía', centerCode: '14021' },
-  { id: 2, name: 'Levante', centerCode: '46250' },
+  { id: 1, name: 'Andalucía', centerId: 21, centerCode: '14021' },
+  { id: 2, name: 'Levante', centerId: 250, centerCode: '46250' },
 ];
 
 function provincia(
@@ -66,6 +66,7 @@ function provincia(
     zoneId: zona.id,
     capitalCode: capital,
     capitalId: capital ? Number(capital.slice(2)) : null,
+    zoneCenterId: zona.centerId,
     zoneCenterCode: zona.centerCode,
     capitalName: capital === '04013' ? 'Almería' : capital === '14021' ? 'Córdoba' : null,
     zoneName: zona.name,
@@ -84,6 +85,7 @@ const MUNICIPIOS_DE_CADIZ: Municipio[] = [
     provinceCode: '11',
     canDelete: true,
     deleteBlockedReason: null,
+    sameNameAndCode: false,
     lastCapital: false,
   },
   {
@@ -93,6 +95,7 @@ const MUNICIPIOS_DE_CADIZ: Municipio[] = [
     provinceCode: '11',
     canDelete: true,
     deleteBlockedReason: null,
+    sameNameAndCode: false,
     lastCapital: false,
   },
   {
@@ -102,6 +105,7 @@ const MUNICIPIOS_DE_CADIZ: Municipio[] = [
     provinceCode: '11',
     canDelete: false,
     deleteBlockedReason: 'es la capital de su provincia',
+    sameNameAndCode: false,
     lastCapital: false,
   },
 ];
@@ -546,7 +550,7 @@ describe('Provincias de una comunidad', () => {
 
   it('distingue capitales con igual nombre e INE y permite cambiar entre ellas', async () => {
     await abrir();
-    const capital = MUNICIPIOS_DE_CADIZ[2]!;
+    const capital = { ...MUNICIPIOS_DE_CADIZ[2]!, sameNameAndCode: true };
     await editarEnDialogo('11', [capital, { ...capital, id: 73 }]);
     const selector = await documentos.getHarness(MatAutocompleteHarness);
     await selector.clear();

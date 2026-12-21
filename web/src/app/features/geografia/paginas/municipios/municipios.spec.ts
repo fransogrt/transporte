@@ -46,6 +46,7 @@ const CADIZ: Provincia = {
   zoneId: 1,
   capitalCode: '11012',
   capitalId: 12,
+  zoneCenterId: 21,
   zoneCenterCode: '14021',
   capitalName: 'Cádiz',
   zoneName: 'Andalucía',
@@ -69,6 +70,7 @@ const PROVINCIA_DE_PRUEBA: Provincia = {
   zoneId: 1,
   capitalCode: '98001',
   capitalId: 1,
+  zoneCenterId: 21,
   zoneCenterCode: '14021',
   capitalName: 'Última capital',
   zoneName: 'Andalucía',
@@ -85,6 +87,7 @@ const PROVINCIA_VACIA: Provincia = {
   zoneId: 1,
   capitalCode: null,
   capitalId: null,
+  zoneCenterId: 21,
   zoneCenterCode: '14021',
   capitalName: null,
   zoneName: 'Andalucía',
@@ -101,6 +104,7 @@ function municipio(n: number, cambios: Partial<Municipio> = {}): Municipio {
     provinceCode: '11',
     canDelete: true,
     deleteBlockedReason: null,
+    sameNameAndCode: false,
     lastCapital: false,
     ...cambios,
   };
@@ -534,6 +538,22 @@ describe('Municipios de una provincia', () => {
     expect(document.activeElement).toBe(pagina_.querySelector('input[type="search"]'));
     await responderPagina(PRIMERA_PAGINA, pagina(municipios(1, 10), 0, 10));
     expect(codigos(pagina_).slice(0, 2)).toEqual(['11001', '11002']);
+  });
+
+  it('distingue homónimos con el mismo INE en la tabla y al borrar el segundo', async () => {
+    const uno = municipio(1, { sameNameAndCode: true });
+    const dos = { ...uno, id: 83 };
+    await abrir('/gestion-territorial/01/11', ANDALUCIA, CADIZ, pagina([uno, dos], 0, 10, 2));
+    const filas = pagina_.querySelectorAll('tbody tr');
+    expect(filas[0]!.textContent).toContain('Municipio 1 · ID 1');
+    expect(filas[1]!.textContent).toContain('Municipio 1 · ID 83');
+    botonDe(filas[1]! as HTMLElement, 'Eliminar').click();
+    const confirmacion = await documentos.getHarness(MatDialogHarness);
+    expect(await confirmacion.getText()).toContain('«Municipio 1 · ID 83»');
+    await (await confirmacion.getHarness(MatButtonHarness.with({ text: 'Eliminar' }))).click();
+    await responder({ method: 'DELETE', url: '/api/municipalities/11001?id=83' }, null, 204);
+    await responderPagina(PRIMERA_PAGINA, pagina([municipio(1)], 0, 10, 1));
+    expect(pagina_.textContent).not.toContain('ID 83');
   });
 
   it('elimina un municipio ordinario solo al confirmar y vuelve a leer la página', async () => {

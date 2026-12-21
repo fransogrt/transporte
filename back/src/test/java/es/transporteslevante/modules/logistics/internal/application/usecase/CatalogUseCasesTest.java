@@ -131,9 +131,9 @@ class CatalogUseCasesTest {
     @Test
     void provinceUseCasesDelegateToTheService() {
         var province = new ProvinceResponse("04", "Almería", "01", 2L, "04013", "46250", "Almería", "Levante", 1,
-                false, "tiene 1 municipio", null);
+                false, "tiene 1 municipio", null, null);
         var municipalities = List.of(
-                new MunicipalityResponse("04013", "Almería", "04", false, "es la capital de su provincia", false, null));
+                new MunicipalityResponse("04013", "Almería", "04", false, "es la capital de su provincia", false, null, false));
         when(catalog.provinces("01")).thenReturn(List.of(province));
         when(catalog.province("04")).thenReturn(province);
         when(catalog.provinceMunicipalities("04")).thenReturn(municipalities);
@@ -160,8 +160,8 @@ class CatalogUseCasesTest {
     @Test
     void municipalityAndZoneUseCasesDelegateToTheService() {
         var page = new MunicipalityPage(List.of(), 3, 25, 0);
-        var municipality = new MunicipalityResponse("01001", "Alegría-Dulantzi", "01", true, null, false, null);
-        var zones = List.of(new LogisticZoneResponse(1, "Andalucía", "14021"));
+        var municipality = new MunicipalityResponse("01001", "Alegría-Dulantzi", "01", true, null, false, null, false);
+        var zones = List.of(new LogisticZoneResponse(1, "Andalucía", "14021", null));
         var order = MunicipalityOrder.BY_NAME;
         when(catalog.municipalities("01", "a", 3, 25, order)).thenReturn(page);
         when(catalog.municipality("01001", null)).thenReturn(municipality);

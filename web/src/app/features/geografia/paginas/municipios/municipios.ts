@@ -34,6 +34,7 @@ import {
   CampoOrdenMunicipios,
   Comunidad,
   Municipio,
+  nombreMunicipio,
   PaginaMunicipios,
   Provincia,
   SentidoOrden,
@@ -284,6 +285,8 @@ export class Municipios {
     viewChild.required<TemplateRef<PlantillaColumna<Municipio>>>('accionesFila');
   private readonly buscador = viewChild.required<ElementRef<HTMLInputElement>>('buscador');
 
+  protected readonly nombreVisible = nombreMunicipio;
+
   /** Lo que cada fila explica sobre su eliminación, antes de pulsar «Eliminar». */
   protected readonly seElimina = seElimina;
   protected readonly motivoDeEliminacion = motivoDeEliminacion;
@@ -417,7 +420,7 @@ export class Municipios {
       { modo: 'alta', comunidad: this.comunidad()!, provincia: this.provincia()! },
     );
     if (municipio) {
-      this.notificaciones.exito(`«${municipio.name}» se ha creado.`);
+      this.notificaciones.exito(`«${nombreMunicipio(municipio)}» se ha creado.`);
       this.refresco.update((valor) => valor + 1);
     }
   }
@@ -427,11 +430,15 @@ export class Municipios {
       return;
     }
     const guardado = await this.dialogoMunicipio.open(
-      { titulo: 'Editar municipio' },
+      {
+        titulo: municipio.sameNameAndCode
+          ? `Editar municipio · ID ${municipio.id}`
+          : 'Editar municipio',
+      },
       { modo: 'edicion', comunidad: this.comunidad()!, provincia: this.provincia()!, municipio },
     );
     if (guardado) {
-      this.notificaciones.exito(`«${guardado.name}» se ha actualizado.`);
+      this.notificaciones.exito(`«${nombreMunicipio(guardado)}» se ha actualizado.`);
       if (guardado.provinceCode !== municipio.provinceCode) {
         this.refrescarTrasSalida(municipio);
       } else {
@@ -449,8 +456,8 @@ export class Municipios {
       { titulo: municipio.lastCapital ? 'Eliminar la última capital' : 'Eliminar municipio' },
       {
         mensaje: municipio.lastCapital
-          ? `«${municipio.name}» es la capital y el último municipio de «${this.provincia()?.name}». Al eliminarlo, la provincia se queda sin capital y sin municipios.`
-          : `¿Seguro que quieres eliminar «${municipio.name}»?`,
+          ? `«${nombreMunicipio(municipio)}» es la capital y el último municipio de «${this.provincia()?.name}». Al eliminarlo, la provincia se queda sin capital y sin municipios.`
+          : `¿Seguro que quieres eliminar «${nombreMunicipio(municipio)}»?`,
         detalle: 'Esta acción no se puede deshacer.',
         textoAceptar: 'Eliminar',
         peligrosa: true,
@@ -462,7 +469,7 @@ export class Municipios {
     try {
       // La última capital exige la confirmación expresa que retira la capital en el servidor
       await this.catalogo.eliminarMunicipio(municipio.code, municipio.id, municipio.lastCapital);
-      this.notificaciones.exito(`«${municipio.name}» se ha eliminado.`);
+      this.notificaciones.exito(`«${nombreMunicipio(municipio)}» se ha eliminado.`);
       this.refrescarTrasSalida(municipio);
     } catch (error) {
       this.notificaciones.error(mensajeErrorApi(error));

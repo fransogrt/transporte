@@ -50,6 +50,8 @@ public class MunicipalityDao {
      */
     private static final String FACTS = """
             SELECT m.id AS id, m.code AS code, m.name AS name, m.province_code AS province_code,
+                   (SELECT COUNT(*) FROM municipalities d
+                    WHERE d.code = m.code AND d.name = m.name AND d.id <> m.id) AS homonimos,
                    (SELECT COUNT(*) FROM municipalities h WHERE h.province_code = m.province_code) AS hermanos,
                    (SELECT COUNT(*) FROM provinces p WHERE p.capital_id = m.id) AS es_capital,
                    (SELECT z.name FROM logistic_zones z WHERE z.center_id = m.id) AS centro_zona
@@ -171,7 +173,8 @@ public class MunicipalityDao {
     private static MunicipalityListingView toListing(Tuple row) {
         return new MunicipalityListingView(row.get("code", String.class), row.get("name", String.class),
                 row.get("province_code", String.class), ((Number) row.get("hermanos")).longValue(),
-                ((Number) row.get("es_capital")).longValue(), row.get("centro_zona", String.class), ((Number) row.get("id")).longValue());
+                ((Number) row.get("es_capital")).longValue(), row.get("centro_zona", String.class),
+                ((Number) row.get("id")).longValue(), ((Number) row.get("homonimos")).longValue() > 0);
     }
 
     /** Término de búsqueda convertido en patrón literal: sus comodines quedan escapados. */

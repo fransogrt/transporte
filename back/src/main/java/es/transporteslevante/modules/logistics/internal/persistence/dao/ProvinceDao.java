@@ -34,7 +34,7 @@ public class ProvinceDao {
     private static final String LISTING = """
             SELECT NEW %sProvinceListingView(p.code, p.name, p.community.code, p.zone.id, m.code,
                    p.zone.center.code, m.name, z.name,
-                   (SELECT COUNT(x) FROM MunicipalityEntity x WHERE x.province.code = p.code), m.id)
+                   (SELECT COUNT(x) FROM MunicipalityEntity x WHERE x.province.code = p.code), m.id, z.center.id)
             FROM ProvinceEntity p JOIN p.zone z LEFT JOIN p.capital m
             """.formatted(VIEWS);
 

@@ -68,7 +68,9 @@ frontend](../frontend/datos-y-estado.md)).
 La implementación en `back/src/main/java/es/transporteslevante/modules/logistics/internal/`
 rechaza campos desconocidos, cuerpos vacíos y referencias inválidas. Los códigos
 son texto y no se editan directamente. Cambiar `provinceCode` recalcula solo el prefijo del INE.
-Las respuestas municipales incluyen `id` y las provinciales `capitalId`. La consulta,
+Las respuestas municipales incluyen `id` y `sameNameAndCode`, que señala coincidencias
+de nombre e INE en todo el catálogo, no solo en la página visible. Las provincias
+incluyen `capitalId` y `zoneCenterId` y las zonas identifican su centro con `centerId`. La consulta,
 edición y baja de un municipio aceptan `id` junto al INE actual. Si no coinciden,
 se responde 404. Si el INE se repite y se omite el identificador, se responde 409,
 también al asignar una capital solo por `capitalCode`. Para elegir entre coincidencias

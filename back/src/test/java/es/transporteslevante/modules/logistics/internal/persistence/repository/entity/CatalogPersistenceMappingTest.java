@@ -140,20 +140,20 @@ class CatalogPersistenceMappingTest {
                 new CommunityListingView("01", "Andalucía", 8).toResponse());
         assertEquals(new CommunityResponse("97", "Sin provincias", 0, true, null),
                 new CommunityListingView("97", "Sin provincias", 0).toResponse());
-        assertEquals(new ProvinceResponse("04", "Almería", "01", 2L, null, "46250", null, "Levante", 0, true, null, null),
-                new ProvinceListingView("04", "Almería", "01", 2L, null, "46250", null, "Levante", 0, null).toResponse());
+        assertEquals(new ProvinceResponse("04", "Almería", "01", 2L, null, "46250", null, "Levante", 0, true, null, null, null),
+                new ProvinceListingView("04", "Almería", "01", 2L, null, "46250", null, "Levante", 0, null, null).toResponse());
         assertEquals(
                 new ProvinceResponse("04", "Almería", "01", 2L, "04013", "46250", "Almería", "Levante", 1, false,
-                        "tiene 1 municipio", null),
-                new ProvinceListingView("04", "Almería", "01", 2L, "04013", "46250", "Almería", "Levante", 1, null).toResponse());
+                        "tiene 1 municipio", null, null),
+                new ProvinceListingView("04", "Almería", "01", 2L, "04013", "46250", "Almería", "Levante", 1, null, null).toResponse());
         assertEquals(new MunicipalityResponse("14021", "Córdoba", "14", false,
-                "es la capital y el último municipio de su provincia", true, null),
-                new MunicipalityListingView("14021", "Córdoba", "14", 1, 1, null, null).toResponse());
-        assertEquals(new MunicipalityResponse("14021", "Córdoba", "14", true, null, false, null),
-                new MunicipalityListingView("14021", "Córdoba", "14", 45, 0, null, null).toResponse());
+                "es la capital y el último municipio de su provincia", true, null, false),
+                new MunicipalityListingView("14021", "Córdoba", "14", 1, 1, null, null, false).toResponse());
+        assertEquals(new MunicipalityResponse("14021", "Córdoba", "14", true, null, false, null, false),
+                new MunicipalityListingView("14021", "Córdoba", "14", 45, 0, null, null, false).toResponse());
         assertEquals(new MunicipalityResponse("14021", "Córdoba", "14", false,
-                "es la capital de su provincia y es el centro de la zona logística Andalucía", false, null),
-                new MunicipalityListingView("14021", "Córdoba", "14", 8, 1, "Andalucía", null).toResponse());
+                "es la capital de su provincia y es el centro de la zona logística Andalucía", false, null, false),
+                new MunicipalityListingView("14021", "Córdoba", "14", 8, 1, "Andalucía", null, false).toResponse());
     }
 
     @Test

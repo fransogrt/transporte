@@ -19,6 +19,7 @@ export interface Provincia {
   capitalCode: string | null;
   capitalId: number | null;
   zoneCenterCode: string;
+  zoneCenterId: number;
   /** Nombre de la capital; nulo mientras la provincia no tiene capital. */
   capitalName: string | null;
   zoneName: string;
@@ -31,6 +32,7 @@ export interface Provincia {
 /** Municipio del catálogo territorial. Código INE de cinco dígitos, como texto. */
 export interface Municipio {
   id: number;
+  sameNameAndCode: boolean;
   code: string;
   name: string;
   provinceCode: string;
@@ -48,6 +50,11 @@ export interface ZonaLogistica {
   id: number;
   name: string;
   centerCode: string;
+  centerId: number;
+}
+
+export function nombreMunicipio(municipio: Municipio): string {
+  return municipio.sameNameAndCode ? `${municipio.name} · ID ${municipio.id}` : municipio.name;
 }
 
 /** Página de municipios del servidor. La página empieza en cero. */
