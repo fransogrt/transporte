@@ -103,10 +103,12 @@ errores del contenedor no se convierten en un reto de acceso
 carpeta, comprueba que las respuestas cumplen el contrato documentado.
 
 Las pruebas de la gestión territorial en `web/` usan el cliente HTTP de pruebas:
-cubren la tabla, las migas de pan, la confirmación, el estado por territorio, la
-validación de rutas y las tres pantallas con sus diálogos, incluidos sus estados de
-carga, error y vacío, el foco tras eliminar, reintentar o recargar con un resultado
-vacío o un fallo, el título de la pestaña y el marco del panel. No hay ninguna prueba
+cubren la tabla (ordenación anunciada en cada encabezado, ayuda de una columna y
+foco de su región según si su contenido se desplaza), las migas de pan, la
+confirmación, el estado por territorio, la validación de rutas y las tres pantallas
+con sus diálogos, incluidos sus estados de carga, error y vacío, el foco tras
+eliminar, reintentar o recargar con un resultado vacío o un fallo, el título de la
+pestaña y el marco del panel (sección activa centrada en la franja). No hay ninguna prueba
 de extremo a extremo con la aplicación y el backend arrancados; el foco visible de los
 controles se comprueba en el navegador.
 

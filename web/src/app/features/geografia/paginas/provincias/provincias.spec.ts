@@ -835,7 +835,7 @@ describe('Provincias de una comunidad', () => {
       recuento: pagina.querySelector('.l-gestion__recuento')?.textContent?.trim(),
       vacio: pagina.querySelector('.c-tabla__vacio')?.textContent?.trim(),
       ordenActiva: pagina.querySelector('th .c-tabla__orden--activo') !== null,
-      flechaDeOrden: pagina.querySelector('th .c-tabla__orden svg') !== null,
+      flechaDeOrden: pagina.querySelector('th .c-tabla__flecha') !== null,
     };
     await servirListado(ANDALUCIA, PROVINCIAS);
 
@@ -844,7 +844,7 @@ describe('Provincias de una comunidad', () => {
     expect(duranteLaCarga.ordenActiva).toBe(false);
     expect(duranteLaCarga.flechaDeOrden).toBe(false);
     expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('5 provincias');
-    expect(pagina.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(pagina.querySelector('th .c-tabla__flecha')).not.toBeNull();
   });
 
   it('si falla la lectura, avisa sin decir que la comunidad está vacía y reintenta con el foco en el listado', async () => {

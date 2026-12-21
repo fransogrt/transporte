@@ -271,6 +271,7 @@ export class Municipios {
       valor: (municipio) => municipio.code,
       clase: 'c-tabla__codigo',
       clave: 'code',
+      ajuste: 'contenido',
       ayuda: AYUDA_INE.municipio,
     },
     { titulo: 'Municipio', clave: 'name', plantilla: this.nombre() },

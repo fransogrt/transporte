@@ -1,17 +1,15 @@
 <div
   class="c-tabla"
-  tabindex="0"
+  #region
   role="region"
+  [attr.tabindex]="desplaza() ? 0 : -1"
   [attr.aria-label]="etiqueta()"
   [attr.aria-busy]="cargando()"
+  (keydown.escape)="cerrarAyuda()"
+  (scroll)="medir()"
 >
   @if (cargando()) {
     <div class="c-tabla__carga" aria-hidden="true"></div>
-  }
-  <!-- La explicación va sobre la tabla, pegada al encabezado que la abre: bajo un -->
-  <!-- listado largo quedaría fuera de la vista -->
-  @if (ayudaVisible(); as texto) {
-    <p class="c-tabla__explicacion" [id]="idAyuda"><strong>Ayuda.</strong> {{ texto }}</p>
   }
   <table>
     <thead>
@@ -19,28 +17,38 @@
         @for (columna of columnas(); track $index) {
           <th
             scope="col"
+            class="c-tabla__cabecera"
             [class.c-tabla__cabecera--derecha]="columna.alineacion === 'derecha'"
+            [class.c-tabla__columna--contenido]="columna.ajuste === 'contenido'"
             [attr.aria-sort]="ordenAria(columna)"
           >
             @if (columna.clave) {
+              <!-- El glifo dice que ordena antes de ordenar; la flecha, solo en la columna vigente -->
               <button
                 type="button"
                 class="c-tabla__orden"
                 [class.c-tabla__orden--activo]="ordenVigente()?.clave === columna.clave"
+                [attr.title]="tituloDeOrden(columna)"
                 (click)="alOrdenar(columna)"
               >
                 {{ columna.titulo }}
-                @if (ordenVigente()?.clave === columna.clave) {
-                  <svg
-                    class="c-tabla__icono"
-                    viewBox="0 0 24 24"
-                    aria-hidden="true"
-                    [class.c-tabla__icono--asc]="ordenVigente()?.direccion === 'asc'"
-                  >
+                <svg
+                  class="c-tabla__icono"
+                  [class.c-tabla__flecha]="ordenVigente()?.clave === columna.clave"
+                  [class.c-tabla__icono--asc]="
+                    ordenVigente()?.clave === columna.clave && ordenVigente()?.direccion === 'asc'
+                  "
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  @if (ordenVigente()?.clave === columna.clave) {
                     <path d="M12 5v14" />
                     <path d="M19 12l-7 7-7-7" />
-                  </svg>
-                }
+                  } @else {
+                    <path d="M7 9l5-5 5 5" />
+                    <path d="M7 15l5 5 5-5" />
+                  }
+                </svg>
               </button>
             } @else {
               {{ columna.titulo }}
@@ -51,7 +59,8 @@
                 class="c-tabla__ayuda"
                 [attr.aria-label]="'Ayuda sobre ' + columna.titulo"
                 [attr.aria-expanded]="ayudaAbierta() === $index"
-                [attr.aria-controls]="idAyuda"
+                [attr.aria-controls]="ayudaAbierta() === $index ? idAyuda : null"
+                [attr.aria-describedby]="ayudaAbierta() === $index ? idTextoAyuda : null"
                 (click)="alternarAyuda($index)"
               >
                 <!-- Lucide «circle-help»: el icono es decorativo, el botón lleva el nombre -->
@@ -61,11 +70,36 @@
                   <path d="M12 17h.01" />
                 </svg>
               </button>
+              <!-- Flota bajo la cabecera, desde el borde izquierdo de la tabla: no desplaza las filas -->
+              @if (ayudaAbierta() === $index) {
+                <p
+                  class="c-tabla__explicacion"
+                  [id]="idAyuda"
+                  (keydown.escape)="cerrarAyudaYVolver($index)"
+                >
+                  <span [id]="idTextoAyuda"><strong>Ayuda.</strong> {{ columna.ayuda }}</span>
+                  <button
+                    type="button"
+                    class="c-tabla__cerrar-ayuda"
+                    aria-label="Cerrar la ayuda"
+                    title="Cerrar la ayuda"
+                    (click)="cerrarAyudaYVolver($index)"
+                  >
+                    <!-- Lucide «x»: el icono es decorativo, el botón lleva el nombre -->
+                    <svg class="c-tabla__icono" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                </p>
+              }
             }
           </th>
         }
         @if (plantillaAcciones()) {
-          <th scope="col" class="c-tabla__cabecera-acciones">{{ etiquetaAcciones() }}</th>
+          <th scope="col" class="c-tabla__cabecera c-tabla__cabecera-acciones">
+            {{ etiquetaAcciones() }}
+          </th>
         }
       </tr>
     </thead>
@@ -95,26 +129,33 @@
       @for (fila of filas(); track rastrear()(fila)) {
         <tr>
           @for (columna of columnas(); track $index) {
+            <!-- El rótulo se ve solo con la fila apilada: en tabla lo dice el encabezado -->
             <td
               [class]="'c-tabla__celda ' + (columna.clase ?? '')"
               [class.c-tabla__celda--derecha]="columna.alineacion === 'derecha'"
+              [class.c-tabla__columna--contenido]="columna.ajuste === 'contenido'"
+              [attr.data-rotulo]="columna.titulo"
             >
-              @if (columna.plantilla) {
-                <ng-container
-                  [ngTemplateOutlet]="columna.plantilla"
-                  [ngTemplateOutletContext]="{ $implicit: fila }"
-                />
-              } @else {
-                {{ columna.valor?.(fila) ?? '' }}
-              }
+              <div class="c-tabla__valor">
+                @if (columna.plantilla) {
+                  <ng-container
+                    [ngTemplateOutlet]="columna.plantilla"
+                    [ngTemplateOutletContext]="{ $implicit: fila }"
+                  />
+                } @else {
+                  {{ columna.valor?.(fila) ?? '' }}
+                }
+              </div>
             </td>
           }
           @if (plantillaAcciones()) {
             <td class="c-tabla__celda c-tabla__acciones">
-              <ng-container
-                [ngTemplateOutlet]="plantillaAcciones()!"
-                [ngTemplateOutletContext]="{ $implicit: fila }"
-              />
+              <div class="c-tabla__valor">
+                <ng-container
+                  [ngTemplateOutlet]="plantillaAcciones()!"
+                  [ngTemplateOutletContext]="{ $implicit: fila }"
+                />
+              </div>
             </td>
           }
         </tr>

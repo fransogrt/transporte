@@ -111,6 +111,7 @@ export class Comunidades {
       valor: (comunidad) => comunidad.code,
       clase: 'c-tabla__codigo',
       clave: 'code',
+      ajuste: 'contenido',
       ayuda: AYUDA_INE.comunidad,
     },
     { titulo: 'Comunidad autónoma', clave: 'name', plantilla: this.enlaceNombre() },
@@ -119,6 +120,7 @@ export class Comunidades {
       valor: (comunidad) => String(comunidad.childCount),
       clave: 'childCount',
       alineacion: 'derecha',
+      ajuste: 'contenido',
     },
   ]);
 

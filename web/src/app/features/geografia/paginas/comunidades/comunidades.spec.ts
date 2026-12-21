@@ -266,7 +266,7 @@ describe('Comunidades autónomas del panel de trabajador', () => {
       vacio: pagina.querySelector('.c-tabla__vacio')?.textContent?.trim(),
       rolDelVacio: pagina.querySelector('.c-tabla__vacio')?.getAttribute('role'),
       ordenActiva: pagina.querySelector('th .c-tabla__orden--activo') !== null,
-      flechaDeOrden: pagina.querySelector('th .c-tabla__orden svg') !== null,
+      flechaDeOrden: pagina.querySelector('th .c-tabla__flecha') !== null,
       ordenAria: [...pagina.querySelectorAll('th[aria-sort]')].map((th) =>
         th.getAttribute('aria-sort'),
       ),
@@ -282,7 +282,7 @@ describe('Comunidades autónomas del panel de trabajador', () => {
 
     expect(pagina.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe('5 comunidades');
     expect(pagina.querySelector('th .c-tabla__orden--activo')).not.toBeNull();
-    expect(pagina.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(pagina.querySelector('th .c-tabla__flecha')).not.toBeNull();
     expect(pagina.querySelectorAll('th')[0]!.getAttribute('aria-sort')).toBe('ascending');
   });
 
@@ -295,7 +295,7 @@ describe('Comunidades autónomas del panel de trabajador', () => {
     );
     expect(pagina.querySelector('[role="alert"]')).toBeNull();
     // Leído y vacío: la ordenación pedida sigue marcada, porque sigue vigente
-    expect(pagina.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(pagina.querySelector('th .c-tabla__flecha')).not.toBeNull();
     expect(pagina.querySelectorAll('th')[0]!.getAttribute('aria-sort')).toBe('ascending');
   });
 
