@@ -55,7 +55,8 @@ provincia. La carga versionada tiene como máximo 371 municipios por provincia
 Un código provincial mal formado produce 400; una provincia inexistente,
 incluidas las excluidas del catálogo, produce 404; una provincia existente sin
 municipios devuelve 200 y un array vacío. La lista se obtiene dentro de la
-transacción de solo lectura que abre `CatalogServiceImpl`, sin concatenar
+transacción de solo lectura que abre su caso de uso,
+`ListProvinceMunicipalitiesUseCase`, sin concatenar
 páginas: una sentencia comprueba que la provincia existe y otra devuelve sus
 municipios. No se garantiza que el catálogo permanezca igual tras la respuesta.
 El consumidor debe descartar respuestas de una selección provincial anterior

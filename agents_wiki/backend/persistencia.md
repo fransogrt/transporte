@@ -29,10 +29,11 @@ La implementación está en
   públicas porque cruzan paquetes, y siguen siendo internas al módulo.
 
 La implementación `CatalogServiceImpl`, en `internal/domain/service/impl/`,
-utiliza el repositorio directamente y delimita las transacciones; es la única
-clase de `domain/` que lo hace y la interfaz `CatalogService` no depende de
-persistencia (ADR-09 de [Decisiones del backend](ADR.md)). Esta distribución
-aplica ADR-08 de [Decisiones del backend](ADR.md), que fija el paso por DAO.
+utiliza el repositorio directamente y es la única clase de `domain/` que lo
+hace; la interfaz `CatalogService` no depende de persistencia (ADR-09 de
+[Decisiones del backend](ADR.md)). No delimita transacciones: las declara el
+caso de uso que la llama. Esta distribución aplica ADR-08 de
+[Decisiones del backend](ADR.md), que fija el paso por DAO.
 
 Los records de `internal/domain/model/` son modelos del dominio, no entidades
 JPA: no llevan anotaciones de persistencia ni dependen de Hibernate. La raíz
@@ -90,9 +91,9 @@ ligeras resueltas:
   página del mantenimiento es parcial y no equivale al detalle.
 
 En ambos detalles una lista vacía significa que no hay hijos, nunca que se
-omitiera la consulta. El servicio mapea los modelos a los records de respuesta
-dentro de la transacción, de modo que el controlador no trata con los
-detalles, y ninguno de los dos tiene endpoint.
+omitiera la consulta. Ninguno de los dos tiene endpoint ni caso de uso: no
+delimita una transacción propia y solo los llama `CatalogIntegrationTest`,
+dentro de su transacción de prueba.
 
 ## Escrituras, bloqueos y errores
 

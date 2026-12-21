@@ -10,11 +10,8 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.lang.reflect.Method;
-import java.lang.reflect.Modifier;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
@@ -23,7 +20,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.transaction.annotation.Transactional;
 
 import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityDetail;
 import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResponse;
@@ -48,9 +44,10 @@ import es.transporteslevante.modules.logistics.internal.persistence.repository.v
 
 /**
  * Lógica de {@link CatalogServiceImpl} aislada de Spring y de MariaDB: el
- * repositorio es un doble. Solo comprueba qué transacciones declaran las
- * operaciones, no su efecto en ejecución, ni el proxy ni el contrato HTTP, que
- * cubre la prueba de integración.
+ * repositorio es un doble. El servicio no declara transacciones: las fija
+ * {@code CatalogUseCasesTest} para cada caso de uso. Aquí no se comprueba el
+ * efecto de esas transacciones en ejecución, ni el proxy ni el contrato HTTP,
+ * que cubre la prueba de integración.
  */
 @ExtendWith(MockitoExtension.class)
 class CatalogServiceImplTest {
@@ -75,15 +72,6 @@ class CatalogServiceImplTest {
 
     private static final MunicipalityResponse MUNICIPIO_LISTADO =
             new MunicipalityResponse("98001", "Nombre nuevo", "98", true, null, false);
-
-    /** Consultas: heredan de la clase la transacción de solo lectura. */
-    private static final Set<String> READS = Set.of("communities", "community", "communityDetail", "provinces",
-            "province", "municipalities", "provinceDetail", "provinceMunicipalities", "municipality", "zones");
-
-    /** Cambios: cada uno declara su propia transacción de lectura y escritura. */
-    private static final Set<String> CHANGES = Set.of("createCommunity", "renameCommunity", "deleteCommunity",
-            "createProvince", "updateProvince", "deleteProvince", "createMunicipality", "renameMunicipality",
-            "deleteMunicipality");
 
     @Mock
     private CatalogRepository catalog;
@@ -370,26 +358,6 @@ class CatalogServiceImplTest {
     }
 
     @Test
-    void declaresReadOnlyTransactionsForReadsAndReadWriteForChanges() {
-        Transactional classTransaction = CatalogServiceImpl.class.getAnnotation(Transactional.class);
-
-        assertThat(classTransaction).as("@Transactional de la clase").isNotNull();
-        assertThat(classTransaction.readOnly()).isTrue();
-
-        for (Method method : CatalogServiceImpl.class.getDeclaredMethods()) {
-            if (!Modifier.isPublic(method.getModifiers()) || method.isSynthetic()) {
-                continue;
-            }
-            String name = method.getName();
-            assertThat(READS.contains(name) ^ CHANGES.contains(name)).as("operación sin clasificar: " + name)
-                    .isTrue();
-            Transactional transactional = method.getAnnotation(Transactional.class);
-            boolean readOnly = transactional == null || transactional.readOnly();
-            assertThat(readOnly).as(name).isEqualTo(READS.contains(name));
-        }
-    }
-
-    @Test
     void reportsAMissingRecordWhenADeleteAffectsNoRow() {
         when(catalog.deleteCommunity("98")).thenReturn(0);
         when(catalog.deleteProvince("98")).thenReturn(0);
@@ -507,7 +475,7 @@ class CatalogServiceImplTest {
         assertThatThrownBy(() -> service.deleteMunicipality("98001", true)).isInstanceOf(IllegalStateException.class)
                 .hasMessage("fallo inyectado");
 
-        // La excepción sale de la operación: la transacción de lectura y escritura se deshace entera.
+        // La excepción sale de la operación: la transacción del caso de uso se deshace entera.
         verify(catalog).clearCapital(PROVINCIA);
     }
 

@@ -6,7 +6,7 @@ description: Estrategia de pruebas, verificación de contratos, ejecución en lo
 
 La estrategia prioriza pruebas unitarias de rutas, clasificación, precios y estados; pruebas de integración para persistencia e integraciones; y pruebas de interfaz y extremo a extremo para los flujos de usuario.
 
-Los contratos de cálculo, contratación, cancelación, mensajes y seguridad requieren pruebas específicas de tipos, literales, códigos de respuesta, orden de validación e idempotencia. En el backend existen dos pruebas de arquitectura: `back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java`, que verifica el descubrimiento de módulos, los contratos expuestos y los límites generales con `verify()` de Modulith, y `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`, que verifica con ArchUnit las reglas del catálogo territorial (ADR-08 y ADR-09 de [Decisiones del backend](../backend/ADR.md)): el controlador consume la interfaz del servicio, solo su implementación accede a la persistencia, nada de `domain/` ni de `controller/` depende de JPA, las entidades no salen de `persistence/`, `CatalogRepository` no depende de JPA ni de Hibernate y ninguna clase fuera de `persistence/dao/` usa `EntityManager` ni Hibernate. El grafo de dependencias entre módulos y las restricciones de infraestructura siguen sin configurar.
+Los contratos de cálculo, contratación, cancelación, mensajes y seguridad requieren pruebas específicas de tipos, literales, códigos de respuesta, orden de validación e idempotencia. En el backend existen dos pruebas de arquitectura: `back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java`, que verifica el descubrimiento de módulos, los contratos expuestos y los límites generales con `verify()` de Modulith, y `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`, que verifica con ArchUnit las reglas del catálogo territorial (ADR-08 y ADR-09 de [Decisiones del backend](../backend/ADR.md)): el controlador solo conoce los casos de uso, los casos de uso solo la interfaz del servicio, solo la implementación del servicio accede a la persistencia, nada de `domain/`, de `controller/` o de `usecase/` depende de JPA, las entidades no salen de `persistence/`, `CatalogRepository` no depende de JPA ni de Hibernate, ninguna clase fuera de `persistence/dao/` usa `EntityManager` ni Hibernate y `@Transactional` solo aparece en los casos de uso. El grafo de dependencias entre módulos y las restricciones de infraestructura siguen sin configurar.
 
 La fuente también propone cobertura, análisis estático, linters, aceptación, seguridad, carga y observabilidad. Cada práctica solo se considera realizada con una evidencia de ejecución; la selección de herramientas y umbrales se concretará al implementar.
 
@@ -63,10 +63,15 @@ contexto de Spring ni base de datos: la mezcla parcial del `PATCH` de provincia,
 la validación de referencias y su orden, los borrados sin filas afectadas, el
 mapeo de los listados con su capacidad de baja y la baja excepcional de la
 última capital.
-Fija además qué transacción declara cada operación: solo lectura las consultas y
-lectura y escritura los cambios, nombrados `create…`, `rename…`, `update…` o
-`delete…`. No acredita el efecto de esas transacciones en ejecución, ni el proxy
-ni el contrato HTTP.
+`back/src/test/java/es/transporteslevante/modules/logistics/internal/usecase/CatalogUseCasesTest.java`
+ejercita cada caso de uso con un doble de `CatalogService`, también sin Spring
+ni base de datos: delega en la interfaz con los mismos argumentos, es un
+componente cuyo único colaborador es el servicio y cuyo único punto de entrada
+es `execute`, y fija qué transacción declara cada uno: solo lectura las
+consultas y lectura y escritura los cambios. Un caso de uso nuevo sin
+clasificar falla, porque la lista de casos de uso sale del paquete. Ninguna de
+las dos pruebas acredita el efecto de esas transacciones en ejecución, ni el
+proxy ni el contrato HTTP.
 
 `back/src/test/java/es/transporteslevante/modules/logistics/internal/domain/model/CatalogModelsTest.java`
 prueba, sin Spring ni Hibernate, las reglas de los modelos y sus referencias

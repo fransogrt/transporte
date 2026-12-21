@@ -12,9 +12,9 @@ import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceRespo
 import es.transporteslevante.modules.logistics.internal.domain.model.value.MunicipalityOrder;
 
 /**
- * Operaciones del catálogo territorial que consume el controlador. No lleva
- * anotaciones de Spring: las transacciones se declaran en la implementación,
- * que es quien recibe el proxy.
+ * Operaciones del catálogo territorial que consumen los casos de uso. No lleva
+ * anotaciones de Spring ni delimita transacciones: las declara el caso de uso
+ * que la llama, que es quien recibe el proxy.
  */
 public interface CatalogService {
 
