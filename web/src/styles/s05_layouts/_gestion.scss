@@ -93,10 +93,11 @@
   line-height: 1.55;
 }
 
-// Acciones de fila en línea, alineadas con el título «Acciones» de su columna
+// Acciones de fila en línea, centradas en su columna como el resto de celdas
 .l-gestion__acciones {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: var(--tl-sys-margin-3);
 }
 
@@ -108,14 +109,29 @@
   --mat-button-text-state-layer-color: var(--tl-sys-color-gris-2);
 }
 
-// Motivo por el que una fila no se puede eliminar: bajo su nombre, se lee antes de
-// llegar a «Eliminar». Va en el texto pequeño de las ayudas de campo y ocupa la
-// segunda línea de la celda, que ya tiene la fila por sus botones; es también la
-// descripción accesible del botón deshabilitado.
+// Motivo por el que una fila no se puede eliminar. Ya no se lee en la fila: queda
+// en el DOM como descripción accesible del «Eliminar» deshabilitado, que lo cita
+// con `aria-describedby`. Solo se ve cuando la acción sigue disponible —la última
+// capital, que se elimina con una confirmación expresa—: entonces es un aviso que
+// se lee antes de pulsar, con el texto pequeño de las ayudas de campo.
 .l-gestion__motivo {
   margin: 0.125rem 0 0;
   color: var(--tl-sys-color-gris-2);
   font: var(--mat-sys-body-small);
+}
+
+// Descripción solo para lectores de pantalla: fuera del flujo y recortada a un píxel
+.l-gestion__motivo:not(.l-gestion__motivo--aviso) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
 // El nombre de un territorio superior es el enlace a su nivel

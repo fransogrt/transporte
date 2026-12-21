@@ -22,12 +22,15 @@
   }
 }
 
-// Prefijo fijo de la provincia dentro del campo, cerrado con el candado
+// Prefijo fijo de la provincia dentro del campo, cerrado con el candado. Una línea
+// fina lo separa de los dígitos que se escriben, para que se lea «05 | 000»
 .dialogo-municipio__prefijo {
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
-  margin-right: 0.25rem;
+  padding-right: 0.5rem;
+  margin-right: 0.5rem;
+  border-right: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 16%, transparent);
   color: var(--tl-sys-color-gris-2);
   font-variant-numeric: tabular-nums;
 }
