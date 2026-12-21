@@ -15,9 +15,12 @@
     }
 
     @if (!data.municipio) {
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
+      <!-- El prefijo de la provincia va como prefijo de texto, dentro del campo: en la
+           franja de los iconos quedaría pegado al borde del contorno. La etiqueta flota
+           siempre: en reposo se colaría entre el prefijo y los dígitos, pegada a la línea -->
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" floatLabel="always">
         <mat-label>Código INE</mat-label>
-        <span matPrefix class="dialogo-municipio__prefijo" aria-hidden="true">
+        <span matTextPrefix class="dialogo-municipio__prefijo" aria-hidden="true">
           {{ data.provincia.code }}
           <svg class="dialogo-municipio__icono" viewBox="0 0 24 24">
             @for (trazo of iconoCandado; track $index) {

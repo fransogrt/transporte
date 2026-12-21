@@ -65,9 +65,16 @@
   <a class="l-gestion__enlace" [routerLink]="[rutaGestion, codigoComunidad(), provincia.code]">
     {{ provincia.name }}
   </a>
-  <!-- Lo que el servidor no permite eliminar se explica en la fila, bajo su nombre -->
+  <!-- Lo que el servidor no permite eliminar no se lee en la fila: el motivo queda
+       como descripción accesible del «Eliminar» deshabilitado -->
   @if (motivoDeEliminacion(provincia); as motivo) {
-    <p class="l-gestion__motivo" [id]="idDelMotivo(provincia)">{{ motivo }}</p>
+    <p
+      class="l-gestion__motivo"
+      [class.l-gestion__motivo--aviso]="seElimina(provincia)"
+      [id]="idDelMotivo(provincia)"
+    >
+      {{ motivo }}
+    </p>
   }
 </ng-template>
 
