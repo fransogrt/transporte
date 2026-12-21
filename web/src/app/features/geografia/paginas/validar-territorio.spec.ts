@@ -3,12 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
-import { provideRouter, Router } from '@angular/router';
+import { convertToParamMap, provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { CatalogApi } from '../../../api/catalog/catalog-api';
 import { Comunidad, Provincia } from '../../../api/catalog/catalog.model';
-import { validarTerritorio } from './validar-territorio';
+import { resolverTerritorio } from './validar-territorio';
 
 // Componentes de pega: la guarda decide antes de que la pantalla llegue a abrirse
 @Component({ template: '<p>comunidades</p>', host: { 'data-prueba': 'comunidades' } })
@@ -62,12 +62,12 @@ describe('Validación de las rutas territoriales', () => {
           { path: 'gestion-territorial', component: ComunidadesFalsa },
           {
             path: 'gestion-territorial/:codigoComunidad',
-            canActivate: [validarTerritorio],
+            resolve: { territorio: resolverTerritorio },
             component: ProvinciasFalsa,
           },
           {
             path: 'gestion-territorial/:codigoComunidad/:codigoProvincia',
-            canActivate: [validarTerritorio],
+            resolve: { territorio: resolverTerritorio },
             component: MunicipiosFalsa,
           },
         ]),
@@ -87,11 +87,41 @@ describe('Validación de las rutas territoriales', () => {
     return (await avisos[avisos.length - 1]!.host()).text();
   }
 
+  it('el resolver de provincias entrega la comunidad resuelta y pide una sola vez', () => {
+    const valor = TestBed.runInInjectionContext(() =>
+      resolverTerritorio(
+        { paramMap: convertToParamMap({ codigoComunidad: '01' }) } as never,
+        {} as never,
+      ),
+    );
+    return Promise.resolve(valor).then((resultado) => {
+      expect(resultado).toMatchObject({ comunidad: ANDALUCIA, provincia: null });
+      expect(catalogo.comunidad).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('el resolver de municipios entrega ambos territorios pidiendo cada uno una vez', () => {
+    const valor = TestBed.runInInjectionContext(() =>
+      resolverTerritorio(
+        {
+          paramMap: convertToParamMap({ codigoComunidad: '01', codigoProvincia: '11' }),
+        } as never,
+        {} as never,
+      ),
+    );
+    return Promise.resolve(valor).then((resultado) => {
+      expect(resultado).toMatchObject({ comunidad: ANDALUCIA, provincia: CADIZ });
+      expect(catalogo.comunidad).toHaveBeenCalledTimes(1);
+      expect(catalogo.provincia).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('deja pasar a las provincias de una comunidad que existe', async () => {
     const harness = await RouterTestingHarness.create('/gestion-territorial/01');
 
     expect(TestBed.inject(Router).url).toBe('/gestion-territorial/01');
     expect(harness.routeNativeElement?.textContent).toContain('provincias');
+    expect(catalogo.comunidad).toHaveBeenCalledTimes(1);
     expect(catalogo.comunidad).toHaveBeenCalledWith('01');
     expect(catalogo.provincia).not.toHaveBeenCalled();
   });
@@ -101,6 +131,8 @@ describe('Validación de las rutas territoriales', () => {
 
     expect(TestBed.inject(Router).url).toBe('/gestion-territorial/01/11');
     expect(harness.routeNativeElement?.textContent).toContain('municipios');
+    expect(catalogo.comunidad).toHaveBeenCalledTimes(1);
+    expect(catalogo.provincia).toHaveBeenCalledTimes(1);
     expect(catalogo.provincia).toHaveBeenCalledWith('11');
   });
 

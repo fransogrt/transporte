@@ -143,6 +143,7 @@ export class Municipios {
   private readonly params = toSignal(this.ruta.paramMap, {
     initialValue: this.ruta.snapshot.paramMap,
   });
+  private readonly datos = toSignal(this.ruta.data, { initialValue: this.ruta.snapshot.data });
   protected readonly codigoComunidad = computed(() => this.params().get('codigoComunidad') ?? '');
   protected readonly codigoProvincia = computed(() => this.params().get('codigoProvincia') ?? '');
 
@@ -292,12 +293,12 @@ export class Municipios {
   private readonly provincia = signal<Provincia | null>(null);
 
   protected readonly migas = computed<readonly MigaPan[]>(() => [
-    { etiqueta: 'Gestión territorial', ruta: RUTA_GESTION },
+    { etiqueta: 'Comunidades autónomas', ruta: RUTA_GESTION },
     {
-      etiqueta: this.comunidad()?.name ?? this.codigoComunidad(),
+      etiqueta: `Provincias de ${this.comunidad()?.name ?? this.codigoComunidad()}`,
       ruta: `${RUTA_GESTION}/${this.codigoComunidad()}`,
     },
-    { etiqueta: this.provincia()?.name ?? this.codigoProvincia() },
+    { etiqueta: `Municipios de ${this.provincia()?.name ?? this.codigoProvincia()}` },
   ]);
 
   protected readonly titulo = computed(() => {
@@ -333,14 +334,18 @@ export class Municipios {
   private async cargarCabecera(): Promise<void> {
     const codigo = this.codigoProvincia();
     try {
-      const provincia = await this.catalogo.provincia(codigo);
-      const comunidad = await this.catalogo.comunidad(provincia.communityCode);
+      const resuelta = this.datos()['territorio'] as
+        | { comunidad: Comunidad; provincia: Provincia | null }
+        | undefined;
+      const provincia = resuelta?.provincia ?? (await this.catalogo.provincia(codigo));
+      const comunidad = resuelta?.comunidad
+        ?? (await this.catalogo.comunidad(provincia.communityCode));
       if (codigo === this.codigoProvincia()) {
         this.provincia.set(provincia);
         this.comunidad.set(comunidad);
       }
     } catch {
-      // La ruta ya validó los códigos; si falla la lectura, el listado lo avisa.
+      // Fuera de la guarda, si falla una lectura, el listado conserva su aviso.
     }
   }
 

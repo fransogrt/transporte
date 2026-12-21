@@ -1,5 +1,5 @@
 ---
-description: Decisiones vigentes sobre Angular, la estructura docente, los diálogos y sus confirmaciones destructivas, la cabecera de portal, el panel de trabajador, la gestión territorial y las dos variantes de color.
+description: Decisiones vigentes sobre Angular, la estructura docente, los diálogos y sus confirmaciones destructivas, la cabecera de portal, el panel de trabajador, la gestión territorial, las migas por nivel, las zonas y las dos variantes de color.
 ---
 
 # Decisiones de frontend
@@ -213,3 +213,24 @@ description: Decisiones vigentes sobre Angular, la estructura docente, los diál
 **Decisión:** Tras cada render, si cambió la sección activa, `tl-panel-trabajador` ajusta el desplazamiento de la navegación para centrarla en la franja o dejarla visible en la barra lateral; lo repite cuando cambia el ancho de la navegación (al girar un móvil o al aparecer la barra de desplazamiento de la página después del primer render). No usa `scrollIntoView`, que desplazaría también la ventana cuando la franja está fuera de la vista. Los bordes con contenido escondido se funden en 1.5rem con degradados fijos al borde visible, y se muestran solo cuando de verdad esconden secciones (medido al desplazar, tras cada render y con un `ResizeObserver`). No se añade un menú con la sección actual.
 **Alternativas descartadas:** un menú con la sección actual a 35rem, que esconde tras una pulsación las nueve secciones sin pantalla y obliga a mantener dos presentaciones de las secciones; `scrollIntoView({ inline: 'center' })`, que lleva la ventana arriba al cambiar de ruta con la página desplazada; degradados siempre visibles, que afirman contenido oculto al inicio y al final; y `animation-timeline: scroll()`, que no está disponible en Firefox.
 **Consecuencias:** La sección activa se ve al llegar, al cambiar de ruta y al redimensionar la franja; las demás siguen a un gesto. Los degradados no ocupan sitio: que aparezcan no mueve las secciones ni cambia el recorrido de la franja. Las pruebas del marco comprueban el centrado inicial, el recentrado cuando cambia la sección activa o el ancho de la franja y qué borde se funde según el desplazamiento.
+
+## ADR-31 · Las migas nombran el nivel y alinean su anfitrión con el canal
+
+**Contexto:** Las migas territoriales repetían «Gestión territorial» y nombraban lugares sin indicar provincias o municipios. Además, el anfitrión del componente era `inline`, por lo que no quedaba en el mismo canal horizontal que la tarjeta y podía escapar del contenido en móvil.
+**Decisión:** Construir las migas desde los nombres de los niveles de destino —«Comunidades autónomas», «Provincias de Andalucía» y «Municipios de Cádiz»—, mantener enlazados los niveles anteriores y marcar solo el actual con `aria-current="page"`. `tl-migas-pan` ocupa como bloque el ancho del canal y sus enlaces llevan la tinta del sistema, sin subrayado base del navegador, con subrayado al pasar y foco visible.
+**Alternativas descartadas:** conservar nombres de lugares con nivel entre paréntesis, que no coincide con el `h1` de destino; mantener «Gestión territorial» como raíz, que repite la barra lateral y no identifica comunidades; y usar un ancho fijo o un punto de ventana, que fallaría al partir nombres largos.
+**Consecuencias:** Las migas quedan alineadas con migas y tarjeta en los tres niveles y se pueden leer o recorrer con teclado. Las pruebas de los tres componentes comprueban texto por nivel, enlaces reales y `aria-current`.
+
+## ADR-32 · La validación territorial deja su territorio resuelto en los datos de la ruta
+
+**Contexto:** El guard y las páginas de provincias y municipios consultaban la misma comunidad o provincia al navegar, de forma que provincias hacía la lectura comunitaria dos veces y municipios la provincia y comunidad dos veces además de cargar el listado.
+**Decisión:** El `ResolveFn` de la ruta valida la comunidad y, cuando corresponde, la provincia. Si el territorio no es válido, devuelve un `RedirectCommand` al último nivel válido. Las páginas reciben los datos validados en `territorio` a través de `ActivatedRoute` y solo hacen una lectura de respaldo si faltan esos datos.
+**Alternativas descartadas:** una caché global persistente de `CatalogApi`, que podría mostrar territorios obsoletos tras mutaciones o navegación a otro parámetro; duplicar servicios por pantalla, que conservaría la inconsistencia; y compartir objetos por un `Map` externo, que no sigue el ciclo de Angular Router.
+**Consecuencias:** Al entrar directamente o cambiar los parámetros, se consulta una sola vez cada territorio de la ruta válida. El listado municipal mantiene su petición propia y las mutaciones vuelven a leer sus datos.
+
+## ADR-33 · Las zonas logísticas muestran nombre e identificador; las secciones futuras se atenúan sin deshabilitarlas
+
+**Contexto:** La columna «Zona logística» puede mostrar el mismo nombre que una comunidad aunque la referencia real sea otra. También las nueve secciones futuras tenían el mismo peso que Gestión territorial y no anunciaban que estaban en construcción.
+**Decisión:** En provincias se muestra `zoneName` y su `zoneId` real, por ejemplo «Andalucía (zona 1)». Las secciones sin pantalla conservan botones operables, usan blanco al 62 % en texto y al 48 % en icono sobre la lateral, no usan `aria-disabled` ni `disabled`, no cambian de peso al pasar y reciben `en construcción` en su nombre accesible. La apertura del diálogo ADR-14 se conserva.
+**Alternativas descartadas:** ocultar el identificador, que confundiría zona y comunidad cuando compartan nombre; añadir una etiqueta visible «Próximamente» a las nueve secciones, que repetiría rótulos y estrecharía la franja móvil; y deshabilitar los botones, que impediría conservar el diálogo solicitado.
+**Consecuencias:** Se distingue el dominio geográfico real sin inventar datos. Las secciones futuras se distinguen visualmente y siguen siendo operables, mantienen el foco y siguen anunciando su estado a tecnologías de apoyo.

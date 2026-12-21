@@ -1,6 +1,6 @@
 import { Routes } from '@angular/router';
 
-import { validarTerritorio } from './validar-territorio';
+import { resolverTerritorio } from './validar-territorio';
 
 /**
  * Gestión territorial del panel del trabajador: un nivel por ruta. Cada nivel
@@ -17,13 +17,13 @@ export const routes: Routes = [
   {
     path: ':codigoComunidad',
     title: 'Provincias',
-    canActivate: [validarTerritorio],
+    resolve: { territorio: resolverTerritorio },
     loadComponent: () => import('./provincias/provincias').then((module) => module.Provincias),
   },
   {
     path: ':codigoComunidad/:codigoProvincia',
     title: 'Municipios',
-    canActivate: [validarTerritorio],
+    resolve: { territorio: resolverTerritorio },
     loadComponent: () => import('./municipios/municipios').then((module) => module.Municipios),
   },
 ];

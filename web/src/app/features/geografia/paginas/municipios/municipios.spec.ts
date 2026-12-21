@@ -26,6 +26,7 @@ import {
 } from '../../../../api/catalog/catalog.model';
 import { TituloDocumento } from '../../../../core/titulo-documento/titulo-documento';
 
+
 @Component({ template: '<p>inicio</p>' })
 class InicioFalsa {}
 
@@ -346,7 +347,7 @@ describe('Municipios de una provincia', () => {
       '/gestion-territorial',
       '/gestion-territorial/01',
     ]);
-    expect(migas.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Cádiz');
+    expect(migas.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Municipios de Cádiz');
 
     // Solo los municipios paginan en el servidor
     const paginador = await documentos.getHarness(MatPaginatorHarness);

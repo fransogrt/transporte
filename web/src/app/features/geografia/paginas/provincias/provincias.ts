@@ -81,6 +81,7 @@ const acceso = (provincia: Provincia, campo: string): string | number => {
 export class Provincias {
   private readonly catalogo = inject(CatalogApi);
   private readonly ruta = inject(ActivatedRoute);
+  private readonly datos = toSignal(this.ruta.data, { initialValue: this.ruta.snapshot.data });
   private readonly estados = inject(EstadoTablaService);
   private readonly dialogoProvincia = inject(DialogoProvinciaService);
   private readonly confirmacion = inject(ConfirmacionService);
@@ -134,7 +135,11 @@ export class Provincias {
     },
     { titulo: 'Provincia', clave: 'name', plantilla: this.enlaceNombre() },
     { titulo: 'Capital', valor: (provincia) => provincia.capitalName ?? '—', clave: 'capitalName' },
-    { titulo: 'Zona logística', valor: (provincia) => provincia.zoneName, clave: 'zoneName' },
+    {
+      titulo: 'Zona logística',
+      valor: (provincia) => `${provincia.zoneName} (zona ${provincia.zoneId})`,
+      clave: 'zoneName',
+    },
     {
       titulo: 'Municipios',
       valor: (provincia) => String(provincia.childCount),
@@ -164,8 +169,8 @@ export class Provincias {
   protected readonly acciones = computed(() => this.accionesFila());
 
   protected readonly migas = computed<readonly MigaPan[]>(() => [
-    { etiqueta: 'Gestión territorial', ruta: RUTA_GESTION },
-    { etiqueta: this.comunidad()?.name ?? this.codigoComunidad() },
+    { etiqueta: 'Comunidades autónomas', ruta: RUTA_GESTION },
+    { etiqueta: `Provincias de ${this.comunidad()?.name ?? this.codigoComunidad()}` },
   ]);
 
   protected readonly titulo = computed(() => {
@@ -226,8 +231,9 @@ export class Provincias {
     const codigo = this.codigoComunidad();
     this.cargando.set(true);
     try {
+      const resuelta = this.datos()['territorio'] as { comunidad: Comunidad } | undefined;
       const [comunidad, provincias] = await Promise.all([
-        this.catalogo.comunidad(codigo),
+        resuelta ? Promise.resolve(resuelta.comunidad) : this.catalogo.comunidad(codigo),
         this.catalogo.provincias(codigo),
       ]);
       // Si la ruta cambió mientras cargaba, el resultado ya no es de esta pantalla
