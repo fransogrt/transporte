@@ -17,7 +17,9 @@ La implementación está en
   la fila bloqueada o una referencia a una fila sin leerla.
 - `repository/` contiene `CatalogRepository`, que no tiene consultas ni usa
   JPA: llama a los DAO, combina sus resultados y los convierte a modelos de
-  dominio o a records de respuesta, y no expone entidades ni proxies.
+  dominio o a records de respuesta, y no expone entidades ni proxies. Solo
+  entrega sin convertir la proyección `MunicipalityListingView`, con los hechos
+  de eliminación de un municipio.
 - `repository/entity/` contiene las entidades JPA del catálogo
   (`AutonomousCommunityEntity`, `ProvinceEntity`, `MunicipalityEntity` y
   `LogisticZoneEntity`), separadas del dominio.
