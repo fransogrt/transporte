@@ -29,7 +29,7 @@ import es.transporteslevante.modules.logistics.internal.domain.service.impl.Cata
  * adaptadores, los modelos de negocio no dependen de JPA, las entidades no
  * salen de la persistencia, las consultas viven en los DAO —el único lugar con
  * acceso a JPA dentro de la persistencia— y las transacciones se declaran en
- * los casos de uso y en ningún otro sitio por encima del repositorio.
+ * los casos de uso y en ninguna otra clase de la aplicación.
  * Comprueba las clases de main sin arrancar Spring ni base de datos; las clases
  * de prueba quedan fuera de la importación.
  */
@@ -39,9 +39,11 @@ class CatalogArchitectureTest {
 
     /**
      * Paquete de los casos de uso, tomado de una clase conocida. Si el paquete
-     * se mueve, las reglas lo siguen; escrito a mano, un nombre que no
-     * coincidiera con ninguna clase dejaría la regla sin nada que comprobar, y
-     * ArchUnit la daría por buena.
+     * se mueve, las reglas lo siguen. Escrito a mano, un nombre que no
+     * coincidiera con ninguna clase dejaría sin nada que comprobar a las reglas
+     * que lo seleccionan con {@code resideInAPackage}, y ArchUnit las daría por
+     * buenas; en las que lo combinan con otros paquetes, como la de JPA, los
+     * casos de uso saldrían de su alcance sin ningún fallo.
      */
     private static final String USE_CASES = ListZonesUseCase.class.getPackageName() + "..";
 
@@ -97,18 +99,16 @@ class CatalogArchitectureTest {
             .should().dependOnClassesThat(assignableTo(EntityManager.class).or(resideInAnyPackage("org.hibernate..")))
             .because("solo los DAO hablan con la base a través de JPA o de Hibernate (ADR-08)");
 
-    private static final String[] OUTSIDE_THE_USE_CASES = {BASE_PACKAGE + ".controller..", BASE_PACKAGE + ".domain.."};
-
     private static final String TRANSACTIONS_BELONG_TO_THE_USE_CASES =
-            "las transacciones se declaran en los casos de uso, nunca en el controlador ni en el dominio (ADR-09)";
+            "las transacciones se declaran en los casos de uso y en ninguna otra clase de la aplicación (ADR-09)";
 
     private static final ArchRule NO_TRANSACTIONAL_CLASS_OUTSIDE_THE_USE_CASES = noClasses()
-            .that().resideInAnyPackage(OUTSIDE_THE_USE_CASES)
+            .that().resideOutsideOfPackage(USE_CASES)
             .should().beAnnotatedWith(Transactional.class)
             .because(TRANSACTIONS_BELONG_TO_THE_USE_CASES);
 
     private static final ArchRule NO_TRANSACTIONAL_METHOD_OUTSIDE_THE_USE_CASES = noMethods()
-            .that().areDeclaredInClassesThat().resideInAnyPackage(OUTSIDE_THE_USE_CASES)
+            .that().areDeclaredInClassesThat().resideOutsideOfPackage(USE_CASES)
             .should().beAnnotatedWith(Transactional.class)
             .because(TRANSACTIONS_BELONG_TO_THE_USE_CASES);
 

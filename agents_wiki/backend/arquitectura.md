@@ -49,6 +49,7 @@ distribución por responsabilidad, acordada en ADR-06, ADR-07, ADR-08 y ADR-09 d
 | `controller/` | Adaptación HTTP: valida la entrada y llama a los casos de uso. |
 | `controller/dto/` | Lectura, conversión y validación de entradas HTTP. |
 | `controller/handler/` | Conversión de excepciones a respuestas de error HTTP. |
+| `application/usecase/` | Casos de uso, uno por operación HTTP del catálogo: clases concretas con un único `execute`, que llama a `CatalogService` y delimita la transacción de la operación. |
 | `domain/model/` | Territorios (`AutonomousCommunity`, `Province` y `Municipality`) y `LogisticZone`, que protegen sus invariantes, y `DeletionStatus`, que dice si un territorio se puede borrar y con qué motivo. |
 | `domain/model/ref/` | Referencias ligeras de identidad y nombre: `ProvinceRef` y `MunicipalityRef`. |
 | `domain/model/value/` | Tipos de valor y validación: `IneCode`, `TerritorialName` y `MunicipalityOrder`, la ordenación admitida del listado municipal. |
@@ -60,7 +61,6 @@ distribución por responsabilidad, acordada en ADR-06, ADR-07, ADR-08 y ADR-09 d
 | `persistence/repository/entity/` | Entidades JPA del catálogo, separadas del dominio. |
 | `persistence/repository/view/` | Proyecciones de lectura: las de detalle, construidas por JPQL, y los listados con recuento y capacidad de baja; el de municipios, desde SQL nativo. |
 | `persistence/dao/` | Un DAO por tabla (`CommunityDao`, `ProvinceDao`, `MunicipalityDao` y `ZoneDao`): consultas y, salvo las zonas, bloqueos y escrituras. Es el único lugar con `EntityManager`, JPQL y SQL nativo. |
-| `application/usecase/` | Casos de uso, uno por operación HTTP del catálogo: clases concretas con un único `execute`, que llama a `CatalogService` y delimita la transacción de la operación. |
 
 `identity`, `sales` y `accounting` mantienen únicamente los espacios
 `internal/controller/`, `internal/domain/`, `internal/persistence/` e
@@ -84,8 +84,8 @@ El flujo implementado es **controlador → caso de uso → interfaz `CatalogServ
 conoce los casos de uso y cada caso de uso solo la interfaz del servicio
 (ADR-09 de [Decisiones del backend](ADR.md)). Cada caso de uso delimita la
 transacción de su operación: de solo lectura en las consultas y de lectura y
-escritura en los cambios. Ni el controlador ni el dominio llevan
-`@Transactional`. La implementación conserva su dependencia del repositorio.
+escritura en los cambios. `@Transactional` no aparece en ninguna otra clase de
+la aplicación. La implementación conserva su dependencia del repositorio.
 El repositorio no contiene consultas: llama a los DAO de `persistence/dao/`,
 que son quienes usan JPA (ADR-08 de [Decisiones del backend](ADR.md)).
 `communityDetail` y `provinceDetail` no tienen endpoint ni caso de uso. El
@@ -101,7 +101,7 @@ repositorios de Spring Data. Véase [Persistencia](persistencia.md).
 
 ## Verificación de los límites
 
-`back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). Esa verificación no cubre el grafo de dependencias ni restricciones de infraestructura, que no están configuradas. Las reglas de capas del catálogo las comprueba `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java` con ArchUnit (ADR-09): ninguna clase de `controller/` depende de `domain/service/` ni de `persistence/`, ninguna clase de `application/usecase/` depende de la implementación del servicio, de `persistence/` o de `controller/`, ningún tipo de `domain/`, salvo `CatalogServiceImpl`, depende de `persistence/` o de `controller/`, ninguna clase de `controller/` ni de `domain/` lleva `@Transactional` y toda clase de `application/usecase/` lo lleva. El mismo test aplica las cuatro reglas del ADR-08: ninguna clase de `domain/`, de `controller/` o de `application/usecase/` depende de JPA ni de Hibernate, las entidades anotadas con `@Entity` solo se usan desde `persistence/`, `CatalogRepository` no depende de JPA ni de Hibernate y ninguna clase fuera de `persistence/dao/` usa `EntityManager` ni Hibernate. Qué transacción declara cada caso de uso lo fija `CatalogUseCasesTest`, en `internal/application/usecase/`. Véase [Calidad y pruebas](../comun/calidad.md).
+`back/src/test/java/es/transporteslevante/ModulithArchitectureTest.java` comprueba, sin arrancar contexto de Spring ni conectar base de datos: que el descubrimiento produce exactamente los cuatro módulos, que cada uno se asocia a su paquete bajo `modules/`, que los contratos públicos pertenecen a su módulo y que cada paquete `dto` está reconocido como interfaz nombrada. Además ejecuta `verify()` de Modulith, que cubre los límites generales (ciclos entre módulos y accesos a paquetes internos). Esa verificación no cubre el grafo de dependencias ni restricciones de infraestructura, que no están configuradas. Las reglas de capas del catálogo las comprueba `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java` con ArchUnit (ADR-09): ninguna clase de `controller/` depende de `domain/service/` ni de `persistence/`, ninguna clase de `application/usecase/` depende de la implementación del servicio, de `persistence/` o de `controller/`, ningún tipo de `domain/`, salvo `CatalogServiceImpl`, depende de `persistence/` o de `controller/`, ninguna clase fuera de `application/usecase/` lleva `@Transactional` y toda clase de `application/usecase/` lo lleva. El mismo test aplica las cuatro reglas del ADR-08: ninguna clase de `domain/`, de `controller/` o de `application/usecase/` depende de JPA ni de Hibernate, las entidades anotadas con `@Entity` solo se usan desde `persistence/`, `CatalogRepository` no depende de JPA ni de Hibernate y ninguna clase fuera de `persistence/dao/` usa `EntityManager` ni Hibernate. Qué transacción declara cada caso de uso lo fija `CatalogUseCasesTest`, en `internal/application/usecase/`. Véase [Calidad y pruebas](../comun/calidad.md).
 
 La existencia de una carpeta reservada no acredita una capa implementada.
 En particular, las comprobaciones de Modulith no imponen la distribución
