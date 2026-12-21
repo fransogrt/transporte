@@ -129,6 +129,7 @@ export class Provincias {
       valor: (provincia) => provincia.code,
       clase: 'c-tabla__codigo',
       clave: 'code',
+      ajuste: 'contenido',
       ayuda: AYUDA_INE.provincia,
     },
     { titulo: 'Provincia', clave: 'name', plantilla: this.enlaceNombre() },
@@ -139,6 +140,7 @@ export class Provincias {
       valor: (provincia) => String(provincia.childCount),
       clave: 'childCount',
       alineacion: 'derecha',
+      ajuste: 'contenido',
     },
   ]);
 

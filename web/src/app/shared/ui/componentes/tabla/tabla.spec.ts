@@ -53,10 +53,17 @@ class AnfitrionPrueba {
       valor: (fila) => fila.id,
       clase: 'c-tabla__codigo',
       clave: 'id',
+      ajuste: 'contenido',
       ayuda: 'Código oficial de dos dígitos.',
     },
     { titulo: 'Nombre', clave: 'nombre', plantilla: this.enlace() },
-    { titulo: 'Total', valor: (fila) => String(fila.total), clave: 'total', alineacion: 'derecha' },
+    {
+      titulo: 'Total',
+      valor: (fila) => String(fila.total),
+      clave: 'total',
+      alineacion: 'derecha',
+      ajuste: 'contenido',
+    },
     { titulo: 'Solo texto', valor: () => 'fijo' },
   ]);
   readonly filas = signal<readonly FilaPrueba[]>([
@@ -106,6 +113,12 @@ describe('Tabla del sistema', () => {
     return [...tabla.querySelectorAll('th')];
   }
 
+  /** Da a la región un contenido de `contenido` px en un hueco de `hueco` px. */
+  function darAnchura(region: HTMLElement, contenido: number, hueco: number): void {
+    Object.defineProperty(region, 'scrollWidth', { value: contenido, configurable: true });
+    Object.defineProperty(region, 'clientWidth', { value: hueco, configurable: true });
+  }
+
   it('representa los encabezados y el valor de cada celda', () => {
     const titulos = cabeceras().map((th) => th.textContent?.trim());
     expect(titulos).toEqual(['Identificador', 'Nombre', 'Total', 'Solo texto', 'Acciones']);
@@ -119,8 +132,63 @@ describe('Tabla del sistema', () => {
     const region = tabla.querySelector('.c-tabla')!;
     expect(region.getAttribute('role')).toBe('region');
     expect(region.getAttribute('aria-label')).toBe('Filas de prueba');
-    expect(region.getAttribute('tabindex')).toBe('0');
     expect(region.getAttribute('aria-busy')).toBe('false');
+  });
+
+  it('la región solo es una parada de Tab cuando su contenido se desplaza', async () => {
+    const region = tabla.querySelector<HTMLElement>('.c-tabla')!;
+    // Este DOM de pruebas no da anchura a nada: la región no se desplaza
+    expect(region.getAttribute('tabindex')).toBe('-1');
+
+    // La tabla pasa a ser más ancha que la región: se mide tras el siguiente render
+    darAnchura(region, 641, 300);
+    anfitrion.componentInstance.cargando.set(true);
+    await anfitrion.whenStable();
+    expect(region.getAttribute('tabindex')).toBe('0');
+    // Es una parada de Tab y, por tanto, recibe el foco
+    region.focus();
+    expect(document.activeElement).toBe(region);
+
+    // Y vuelve a caber: deja de ser parada
+    darAnchura(region, 300, 300);
+    anfitrion.componentInstance.cargando.set(false);
+    await anfitrion.whenStable();
+    expect(region.getAttribute('tabindex')).toBe('-1');
+  });
+
+  it('vuelve a medir la región cuando cambia el ancho, sin esperar un render nuevo', async () => {
+    let avisar: (() => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          avisar = callback;
+        }
+        observe() {}
+        disconnect() {}
+      },
+    );
+    const otro = TestBed.createComponent(AnfitrionPrueba);
+    otro.detectChanges();
+    await otro.whenStable();
+    vi.unstubAllGlobals();
+
+    const region: HTMLElement = otro.nativeElement.querySelector('.c-tabla');
+    expect(avisar).toBeDefined();
+    darAnchura(region, 641, 300);
+    expect(region.getAttribute('tabindex')).toBe('-1');
+
+    avisar!();
+    await otro.whenStable();
+    expect(region.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('sin desplazamiento, la región recibe el foco cuando la pantalla lo lleva hasta ella', () => {
+    const region = tabla.querySelector<HTMLElement>('.c-tabla')!;
+
+    region.focus();
+
+    expect(document.activeElement).toBe(region);
   });
 
   it('añade la columna de acciones con la fila como contexto', () => {
@@ -145,6 +213,30 @@ describe('Tabla del sistema', () => {
     expect(cabecera.classList.contains('c-tabla__cabecera--derecha')).toBe(true);
     expect(celda.classList.contains('c-tabla__celda--derecha')).toBe(true);
     expect(celda.textContent?.trim()).toBe('3');
+  });
+
+  it('las columnas ajustadas a su contenido se marcan en su encabezado y en sus celdas', () => {
+    const ajustadas = cabeceras().map((th) => th.classList.contains('c-tabla__columna--contenido'));
+    expect(ajustadas).toEqual([true, false, true, false, false]);
+    const celdas = [...tabla.querySelectorAll('tbody tr')[0]!.querySelectorAll('td')];
+    expect(celdas.map((td) => td.classList.contains('c-tabla__columna--contenido'))).toEqual([
+      true,
+      false,
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('cada celda lleva el rótulo de su columna para cuando la fila se apila', () => {
+    const celdas = [...tabla.querySelectorAll('tbody tr')[0]!.querySelectorAll('td')];
+    expect(celdas.map((td) => td.getAttribute('data-rotulo'))).toEqual([
+      'Identificador',
+      'Nombre',
+      'Total',
+      'Solo texto',
+      null,
+    ]);
   });
 
   it('muestra el mensaje de vacío cuando no hay filas', () => {
@@ -190,27 +282,54 @@ describe('Tabla del sistema', () => {
     expect(texto.querySelector('button')).toBeNull();
     expect(texto.getAttribute('aria-sort')).toBeNull();
 
+    // Antes de ordenar se reconoce cada columna ordenable: un glifo neutro en su botón y
+    // un título que dice que ordena. Ninguna lleva flecha, porque no hay orden vigente.
+    expect(tabla.querySelectorAll('th .c-tabla__orden svg.c-tabla__icono').length).toBe(3);
+    expect(tabla.querySelector('th .c-tabla__flecha')).toBeNull();
+    expect(id.querySelector('.c-tabla__orden')?.getAttribute('title')).toBe(
+      'Ordenar por Identificador',
+    );
+    expect(nombre.querySelector('.c-tabla__orden')?.getAttribute('title')).toBe(
+      'Ordenar por Nombre',
+    );
+    expect(texto.getAttribute('title')).toBeNull();
+
     (nombre.querySelector('button.c-tabla__orden') as HTMLButtonElement).click();
     await anfitrion.whenStable();
     expect(anfitrion.componentInstance.pedidos).toEqual([{ clave: 'nombre', direccion: 'asc' }]);
     expect(cabeceras()[1]!.getAttribute('aria-sort')).toBe('ascending');
+    // La columna vigente cambia el glifo neutro por su flecha y lo dice en el título
     expect(
-      cabeceras()[1]!.querySelector('.c-tabla__icono')?.classList.contains('c-tabla__icono--asc'),
-    ).toBe(true);
+      cabeceras()[1]!.querySelector('.c-tabla__orden svg.c-tabla__icono.c-tabla__flecha'),
+    ).not.toBeNull();
+    expect(cabeceras()[1]!.querySelector('.c-tabla__icono--asc')).not.toBeNull();
+    expect(cabeceras()[1]!.querySelector('.c-tabla__orden')?.getAttribute('title')).toBe(
+      'Ordenado por Nombre, ascendente. Pulsa para invertir el orden',
+    );
+    // Las demás siguen con el glifo neutro
+    expect(tabla.querySelectorAll('th .c-tabla__flecha').length).toBe(1);
+    expect(cabeceras()[0]!.querySelector('.c-tabla__orden svg.c-tabla__icono')).not.toBeNull();
 
     // Pulsar de nuevo invierte el sentido; otra columna empieza en ascendente.
     (cabeceras()[1]!.querySelector('button.c-tabla__orden') as HTMLButtonElement).click();
     await anfitrion.whenStable();
     expect(anfitrion.componentInstance.pedidos[1]).toEqual({ clave: 'nombre', direccion: 'desc' });
     expect(cabeceras()[1]!.getAttribute('aria-sort')).toBe('descending');
+    expect(cabeceras()[1]!.querySelector('.c-tabla__flecha.c-tabla__icono--asc')).toBeNull();
+    expect(cabeceras()[1]!.querySelector('.c-tabla__orden')?.getAttribute('title')).toBe(
+      'Ordenado por Nombre, descendente. Pulsa para invertir el orden',
+    );
     (cabeceras()[2]!.querySelector('button.c-tabla__orden') as HTMLButtonElement).click();
     await anfitrion.whenStable();
     expect(anfitrion.componentInstance.pedidos[2]).toEqual({ clave: 'total', direccion: 'asc' });
     expect(cabeceras()[1]!.getAttribute('aria-sort')).toBe('none');
     expect(cabeceras()[2]!.getAttribute('aria-sort')).toBe('ascending');
+    expect(cabeceras()[1]!.querySelector('.c-tabla__flecha')).toBeNull();
+    expect(cabeceras()[2]!.querySelector('.c-tabla__flecha.c-tabla__icono--asc')).not.toBeNull();
 
-    // El título del encabezado sigue siendo solo el suyo: el icono no añade texto.
+    // El título del encabezado sigue siendo solo el suyo: el icono y el título no añaden texto.
     expect(cabeceras()[1]!.textContent?.trim()).toBe('Nombre');
+    expect(cabeceras()[2]!.textContent?.trim()).toBe('Total');
   });
 
   it('explica la ayuda del encabezado con un botón utilizable con ratón, teclado y táctil', async () => {
@@ -219,7 +338,9 @@ describe('Tabla del sistema', () => {
     expect(ayuda.type).toBe('button');
     expect(ayuda.getAttribute('aria-label')).toBe('Ayuda sobre Identificador');
     expect(ayuda.getAttribute('aria-expanded')).toBe('false');
-    expect(ayuda.getAttribute('aria-controls')).toBeTruthy();
+    // Cerrada, no cita un papel que aún no existe
+    expect(ayuda.getAttribute('aria-controls')).toBeNull();
+    expect(ayuda.getAttribute('aria-describedby')).toBeNull();
     expect(tabla.querySelector('.c-tabla__explicacion')).toBeNull();
     // Solo la columna con ayuda lleva el icono.
     expect(cabeceras()[1]!.querySelector('button.c-tabla__ayuda')).toBeNull();
@@ -229,16 +350,41 @@ describe('Tabla del sistema', () => {
     const explicacion = tabla.querySelector<HTMLElement>('.c-tabla__explicacion')!;
     expect(explicacion.id).toBe(ayuda.getAttribute('aria-controls'));
     expect(explicacion.textContent).toContain('Código oficial de dos dígitos.');
+    // Abierta, el botón describe el papel por su texto: el lector lo anuncia sin mover el foco
+    const texto = document.getElementById(ayuda.getAttribute('aria-describedby')!)!;
+    expect(explicacion.contains(texto)).toBe(true);
+    expect(texto.textContent).toContain('Código oficial de dos dígitos.');
     expect(
       cabeceras()[0]!.querySelector('button.c-tabla__ayuda')!.getAttribute('aria-expanded'),
     ).toBe('true');
+    // Nace en el encabezado de su columna, tras el botón que la abre: flota bajo él y no
+    // desplaza la tabla. Se cierra desde su cruz, sin texto que se confunda con otros botones.
+    expect(explicacion.parentElement).toBe(cabeceras()[0]);
+    expect(explicacion.previousElementSibling).toBe(ayuda);
+    const cerrar = explicacion.querySelector<HTMLButtonElement>('button.c-tabla__cerrar-ayuda')!;
+    expect(cerrar.getAttribute('aria-label')).toBe('Cerrar la ayuda');
+    expect(cerrar.textContent?.trim()).toBe('');
 
-    cabeceras()[0]!.querySelector<HTMLButtonElement>('button.c-tabla__ayuda')!.click();
+    cerrar.focus();
+    cerrar.click();
     await anfitrion.whenStable();
     expect(tabla.querySelector('.c-tabla__explicacion')).toBeNull();
+    expect(ayuda.getAttribute('aria-controls')).toBeNull();
+    expect(ayuda.getAttribute('aria-describedby')).toBeNull();
+    // La cruz desaparece con la explicación: el foco vuelve al botón que la abre
+    expect(document.activeElement).toBe(ayuda);
     expect(
       cabeceras()[0]!.querySelector('button.c-tabla__ayuda')!.getAttribute('aria-expanded'),
     ).toBe('false');
+
+    // Vuelve a abrirse con el botón y se cierra con Escape
+    ayuda.click();
+    await anfitrion.whenStable();
+    expect(tabla.querySelector('.c-tabla__explicacion')).not.toBeNull();
+    ayuda.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await anfitrion.whenStable();
+    expect(tabla.querySelector('.c-tabla__explicacion')).toBeNull();
+    expect(document.activeElement).toBe(ayuda);
   });
 
   it('avisa de la carga sin perder las filas que ya se ven', async () => {
@@ -270,8 +416,10 @@ describe('Tabla del sistema', () => {
     anfitrion.componentInstance.pagina.set(1);
     await anfitrion.whenStable();
     expect(tabla.querySelector('th .c-tabla__orden--activo')).toBeNull();
-    expect(tabla.querySelector('th .c-tabla__orden svg')).toBeNull();
-    // Las columnas se siguen declarando ordenables, pero sin orden vigente
+    // Sin filas leídas no hay orden vigente: ninguna columna lleva flecha
+    expect(tabla.querySelector('th .c-tabla__flecha')).toBeNull();
+    // Las columnas se siguen declarando ordenables, con su glifo neutro, pero sin orden vigente
+    expect(tabla.querySelectorAll('th .c-tabla__orden svg.c-tabla__icono').length).toBe(3);
     expect(cabeceras().map((th) => th.getAttribute('aria-sort'))).toEqual([
       'none',
       'none',
@@ -286,7 +434,7 @@ describe('Tabla del sistema', () => {
     anfitrion.componentInstance.total.set(0);
     await anfitrion.whenStable();
     expect(cabeceras()[1]!.getAttribute('aria-sort')).toBe('descending');
-    expect(tabla.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(tabla.querySelector('th .c-tabla__flecha')).not.toBeNull();
     expect(tabla.querySelector('mat-paginator')).not.toBeNull();
 
     // Una recarga con filas en pantalla no oculta nada
@@ -294,7 +442,7 @@ describe('Tabla del sistema', () => {
     anfitrion.componentInstance.total.set(45);
     anfitrion.componentInstance.cargando.set(true);
     await anfitrion.whenStable();
-    expect(tabla.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(tabla.querySelector('th .c-tabla__flecha')).not.toBeNull();
     expect(tabla.querySelector('mat-paginator')).not.toBeNull();
   });
 
@@ -325,7 +473,7 @@ describe('Tabla del sistema', () => {
     await anfitrion.whenStable();
     expect(tabla.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe('Cargando…');
     // Sin filas en pantalla no se marca la ordenación mientras carga…
-    expect(tabla.querySelector('th .c-tabla__orden svg')).toBeNull();
+    expect(tabla.querySelector('th .c-tabla__flecha')).toBeNull();
     // …pero la recarga no destruye el paginador: el desplegable conserva el foco
     expect(tabla.querySelector('mat-paginator')).toBe(paginador);
     expect(document.activeElement).toBe(desplegable);
@@ -333,7 +481,7 @@ describe('Tabla del sistema', () => {
     // Terminada la lectura, vuelve la marca de ordenación y el paginador es el mismo
     anfitrion.componentInstance.cargando.set(false);
     await anfitrion.whenStable();
-    expect(tabla.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(tabla.querySelector('th .c-tabla__flecha')).not.toBeNull();
     expect(tabla.querySelector('mat-paginator')).toBe(paginador);
     expect(document.activeElement).toBe(desplegable);
   });

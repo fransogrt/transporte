@@ -1,5 +1,31 @@
+// Umbrales de apilado: 16rem + 7rem por columna, hasta 58rem. `tabla.ts` da al anfitrión
+// el nombre `tl-tabla-min-<umbral>` según cuántas columnas tenga; esta lista y aquella
+// escala deben coincidir.
+$minimas: 23rem 30rem 37rem 44rem 51rem 58rem;
+
+// El anfitrión es el contenedor de anchura: la tabla sabe cuánto sitio tiene, con la
+// lateral del panel o sin ella
 :host {
   display: block;
+  position: relative;
+  container-type: inline-size;
+}
+
+// Cuando la tabla se desplaza, el borde derecho se funde: quedan datos fuera del lienzo
+:host.tl-tabla--quedan-datos::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 0 auto;
+  width: 2rem;
+  border-radius: 0 var(--tl-sys-border-radius-2) var(--tl-sys-border-radius-2) 0;
+  background: linear-gradient(to right, transparent, var(--tl-sys-color-blanco-9) 90%);
+  pointer-events: none;
+}
+
+// El paginador no se funde: sus botones están en el borde derecho
+:host.tl-tabla--quedan-datos.tl-tabla--paginada::after {
+  bottom: 3.75rem;
 }
 
 // Región desplazable; relativa para situar sobre ella el indicador de carga
@@ -8,10 +34,21 @@
   overflow-x: auto;
   border: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 16%, transparent);
   border-radius: var(--tl-sys-border-radius-2);
+  // Contenedor de estilo: la consulta que apila las filas lee en él el modo
+  container-name: tl-tabla-modo;
 
   &:focus-visible {
     outline: 2px solid var(--tl-sys-color-azul-1);
     outline-offset: 2px;
+  }
+}
+
+// Modo apilado: por debajo de su umbral, cada fila se lee como una ficha
+@each $minima in $minimas {
+  @container tl-tabla-min-#{$minima} (width < #{$minima}) {
+    .c-tabla {
+      --tl-tabla-apilada: si;
+    }
   }
 }
 
@@ -21,22 +58,44 @@
   font-size: var(--tl-sys-font-size-2);
 }
 
+// La cabecera fija la fila de sus celdas; la ayuda flota bajo ella y, como la
+// cabecera es un contexto de apilado, tapa las acciones de la primera fila
+.c-tabla thead tr {
+  position: relative;
+  z-index: 2;
+}
+
 // Encabezado sobrio: etiqueta pequeña en versalitas sobre un fondo apenas azulado
-.c-tabla th {
-  padding: var(--tl-sys-margin-3) var(--tl-sys-margin-4);
+.c-tabla__cabecera {
+  padding: 0.25rem 0.75rem;
   border-bottom: 2px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 24%, transparent);
   background: color-mix(in srgb, var(--tl-sys-color-azul-1) 5%, var(--tl-sys-color-blanco-9));
   color: var(--tl-sys-color-gris-2);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: var(--tl-sys-font-weight-bold);
   letter-spacing: 0.09em;
+  line-height: 1.25;
   text-align: left;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
+// Los rótulos de las columnas de texto solo se parten en dos líneas cuando el
+// contenedor no da para todos en una: con 58rem o más caben en las tres listas
+@container (width < 58rem) {
+  .c-tabla__cabecera:not(.c-tabla__columna--contenido) {
+    white-space: normal;
+  }
+}
+
 .c-tabla__cabecera--derecha {
   text-align: right;
+}
+
+// Columna ajustada a su contenido: cede a las de texto el ancho que sobra
+.c-tabla__columna--contenido {
+  width: 1%;
+  white-space: nowrap;
 }
 
 // El título ordenable es un botón que hereda el aspecto del encabezado
@@ -44,6 +103,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  min-height: 1.5rem;
   padding: 0;
   border: none;
   background: none;
@@ -65,11 +125,16 @@
   }
 }
 
+// En la columna numérica el glifo va delante: el rótulo termina donde terminan las cifras
+.c-tabla__cabecera--derecha .c-tabla__orden {
+  flex-direction: row-reverse;
+}
+
 .c-tabla__orden--activo {
   color: var(--tl-sys-color-azul-1);
 }
 
-// Icono de ayuda: objetivo de 24 px, para ratón, teclado y táctil
+// Icono de ayuda: objetivo de 24 px con ratón, de 44 px con puntero táctil
 .c-tabla__ayuda {
   display: inline-grid;
   place-items: center;
@@ -95,7 +160,20 @@
   }
 }
 
+// Con puntero táctil, orden y ayuda se pulsan con el dedo
+@media (any-pointer: coarse) {
+  .c-tabla__orden {
+    min-height: 2.75rem;
+  }
+
+  .c-tabla__ayuda {
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+}
+
 .c-tabla__icono {
+  flex: none;
   width: 0.875rem;
   height: 0.875rem;
   fill: none;
@@ -109,19 +187,76 @@
   transform: rotate(180deg);
 }
 
-// Explicación de la ayuda, sobre la tabla y pegada al encabezado que la abre
-.c-tabla__explicacion {
-  margin: 0;
-  padding: var(--tl-sys-margin-3) var(--tl-sys-margin-4);
-  border-bottom: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 10%, transparent);
-  color: var(--tl-sys-color-gris-2);
-  font-size: var(--tl-sys-font-size-2);
-  line-height: 1.5;
+// Con la ayuda abierta, la región reserva sitio para el papel aunque la tabla sea corta
+.c-tabla:has(.c-tabla__explicacion) {
+  min-height: 9.5rem;
 }
 
-// Indicador de carga: franja indeterminada sobre el borde superior
+// Explicación de la ayuda: flota bajo la cabecera, desde el borde izquierdo de la tabla,
+// sin desplazar las filas. Hereda la letra del encabezado en el que vive y vuelve a la del cuerpo
+.c-tabla__explicacion {
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 0.25rem);
+  inset-inline: 0 auto;
+  max-width: min(34rem, 100%);
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.625rem 0.5rem 0.625rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 16%, transparent);
+  border-radius: var(--tl-sys-border-radius-2);
+  background: var(--tl-sys-color-blanco-9);
+  box-shadow: 0 0.375rem 1.25rem color-mix(in srgb, var(--tl-sys-color-azul-1) 6%, transparent);
+  color: var(--tl-sys-color-gris-2);
+  font-size: var(--tl-sys-font-size-2);
+  font-weight: 400;
+  letter-spacing: normal;
+  line-height: 1.5;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+}
+
+.c-tabla__cerrar-ayuda {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin: -0.125rem -0.25rem 0 auto;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--tl-sys-color-gris-2);
+  cursor: pointer;
+
+  &:hover {
+    background: color-mix(in srgb, var(--tl-sys-color-azul-1) 10%, transparent);
+    color: var(--tl-sys-color-azul-1);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--tl-sys-color-azul-1);
+    outline-offset: 1px;
+  }
+}
+
+// En pantalla táctil la cruz también se pulsa con el dedo
+@media (any-pointer: coarse) {
+  .c-tabla__cerrar-ayuda {
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: -0.375rem -0.5rem 0 auto;
+  }
+}
+
+// Indicador de carga: franja indeterminada sobre el borde superior, sobre la cabecera
 .c-tabla__carga {
   position: absolute;
+  z-index: 3;
   inset: 0 0 auto;
   height: 3px;
   overflow: hidden;
@@ -153,8 +288,7 @@
 }
 
 .c-tabla__celda {
-  padding: var(--tl-sys-margin-3) var(--tl-sys-margin-4);
-  border-bottom: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 10%, transparent);
+  padding: 0.25rem 0.75rem;
   color: var(--tl-sys-color-gris-1);
   vertical-align: top;
 }
@@ -164,14 +298,18 @@
   text-align: right;
 }
 
-// La última fila cierra la tabla sin línea colgante
-.c-tabla tbody tr:last-child .c-tabla__celda {
-  border-bottom: none;
-}
+// Cada fila se cierra con una línea fina; la última no deja línea colgante
+.c-tabla tbody tr {
+  border-bottom: 1px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 10%, transparent);
 
-// Revisión a la fila sin gritar: un baño de tinta apenas visible
-.c-tabla tbody tr:hover .c-tabla__celda {
-  background: color-mix(in srgb, var(--tl-sys-color-azul-1) 4%, var(--tl-sys-color-blanco-9));
+  &:last-child {
+    border-bottom: none;
+  }
+
+  // Revisión a la fila sin gritar: un baño de tinta apenas visible
+  &:hover {
+    background: color-mix(in srgb, var(--tl-sys-color-azul-1) 4%, var(--tl-sys-color-blanco-9));
+  }
 }
 
 // Los códigos se leen como identificación: cifras tabulares que no bailan
@@ -201,8 +339,128 @@
   vertical-align: middle;
 }
 
-// El paginador se funde con la tabla: sin fondo propio, dentro del mismo marco
+// ---- Fila apilada ----------------------------------------------------------------------------------
+// Cada fila es una ficha: el rótulo de cada dato a la izquierda, su valor a la derecha y
+// las acciones al pie. La cabecera queda como barra de orden, sin la columna de acciones.
+@container tl-tabla-modo style(--tl-tabla-apilada: si) {
+  table,
+  thead,
+  tbody {
+    display: block;
+  }
+
+  thead tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 0.75rem;
+    padding: 0.25rem 0.75rem;
+    border-bottom: 2px solid color-mix(in srgb, var(--tl-sys-color-azul-1) 24%, transparent);
+    background: color-mix(in srgb, var(--tl-sys-color-azul-1) 5%, var(--tl-sys-color-blanco-9));
+  }
+
+  .c-tabla__cabecera {
+    width: auto;
+    padding: 0;
+    border-bottom: none;
+    background: none;
+  }
+
+  .c-tabla__cabecera--derecha {
+    text-align: left;
+
+    // En la barra de orden el glifo vuelve al final del rótulo
+    .c-tabla__orden {
+      flex-direction: row;
+    }
+  }
+
+  // «Acciones» no ocupa sitio en la barra; sigue siendo el encabezado de su columna
+  .c-tabla__cabecera-acciones {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    display: grid;
+    // El rótulo no pasa de dos quintas partes: a su lado el valor siempre tiene sitio
+    grid-template-columns: fit-content(40%) minmax(0, 1fr);
+    align-items: start;
+    column-gap: 0.75rem;
+    padding-block: 0.375rem;
+  }
+
+  tbody td {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    padding: 0.125rem 0.75rem;
+  }
+
+  // Rótulo del dato. La segunda declaración deja el rótulo fuera del árbol accesible,
+  // donde lo respaldan los navegadores: ya lo dice el encabezado de la columna
+  tbody td::before {
+    content: attr(data-rotulo);
+    content: attr(data-rotulo) / '';
+    grid-column: 1;
+    color: var(--tl-sys-color-gris-2);
+    font-size: 0.75rem;
+    font-weight: var(--tl-sys-font-weight-bold);
+    letter-spacing: 0.09em;
+    line-height: 1.5rem;
+    text-transform: uppercase;
+  }
+
+  .c-tabla__valor {
+    grid-column: 2;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .c-tabla__celda--derecha {
+    text-align: left;
+  }
+
+  .c-tabla__columna--contenido {
+    width: auto;
+  }
+
+  .c-tabla__acciones {
+    padding-block: 0.5rem;
+
+    &::before {
+      content: none;
+    }
+  }
+
+  // Las acciones ocupan la fila entera, a la derecha: son más anchas que la columna de valor
+  .c-tabla__acciones .c-tabla__valor {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .c-tabla__vacio {
+    display: block;
+
+    &::before {
+      content: none;
+    }
+  }
+}
+
+// El paginador se funde con la tabla: sin fondo propio, dentro del mismo marco. El
+// espacio inferior evita que los objetivos táctiles de 48px de la última línea
+// provoquen desplazamiento vertical cuando el paginador ocupa varias líneas.
 mat-paginator {
+  display: block;
+  padding-bottom: 0.25rem;
   --mat-paginator-container-color: transparent;
   --mat-paginator-enabled-icon-color: var(--tl-sys-color-gris-1);
   background: none;

@@ -876,7 +876,7 @@ describe('Municipios de una provincia', () => {
       recuento: pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim(),
       vacio: pagina_.querySelector('.c-tabla__vacio')?.textContent?.trim(),
       rolDelVacio: pagina_.querySelector('.c-tabla__vacio')?.getAttribute('role'),
-      flechaDeOrden: pagina_.querySelector('th .c-tabla__orden svg') !== null,
+      flechaDeOrden: pagina_.querySelector('th .c-tabla__flecha') !== null,
       paginador: pagina_.querySelector('mat-paginator') !== null,
       ordenAria: [...pagina_.querySelectorAll('th[aria-sort]')].map((th) =>
         th.getAttribute('aria-sort'),
@@ -893,7 +893,7 @@ describe('Municipios de una provincia', () => {
     expect(pagina_.querySelector('.l-gestion__recuento')?.textContent?.trim()).toBe(
       `${TOTAL} municipios`,
     );
-    expect(pagina_.querySelector('th .c-tabla__orden svg')).not.toBeNull();
+    expect(pagina_.querySelector('th .c-tabla__flecha')).not.toBeNull();
     expect(pagina_.querySelector('mat-paginator')).not.toBeNull();
   });
 });
