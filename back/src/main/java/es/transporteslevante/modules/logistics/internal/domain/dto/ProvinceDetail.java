@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.domain.model.detail;
+package es.transporteslevante.modules.logistics.internal.domain.dto;
 
 import java.util.List;
 import java.util.Objects;
@@ -9,7 +9,8 @@ import es.transporteslevante.modules.logistics.internal.domain.model.Province;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.ProvinceCode;
 
 /**
- * Provincia abierta con sus municipios. La lista es completa: no es una página
+ * Detalle por nivel: una provincia abierta con sus municipios. Es un record de
+ * datos, no un modelo del dominio. La lista es completa: no es una página
  * parcial del mantenimiento. La lista vacía significa que no tiene ninguno,
  * nunca que se omitiera la consulta.
  */

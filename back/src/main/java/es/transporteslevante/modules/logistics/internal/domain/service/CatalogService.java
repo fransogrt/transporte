@@ -2,19 +2,21 @@ package es.transporteslevante.modules.logistics.internal.domain.service;
 
 import java.util.List;
 
+import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityDetail;
 import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.LogisticZoneResponse;
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityPage;
 import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityResponse;
+import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceDetail;
 import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceResponse;
-import es.transporteslevante.modules.logistics.internal.domain.model.detail.CommunityDetail;
-import es.transporteslevante.modules.logistics.internal.domain.model.detail.ProvinceDetail;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.MunicipalityOrder;
 
 /**
- * Operaciones del catálogo territorial que consume el controlador. No lleva
- * anotaciones de Spring: las transacciones se declaran en la implementación,
- * que es quien recibe el proxy.
+ * Operaciones del catálogo territorial. Las que expone el controlador las
+ * consume un caso de uso de {@code internal/application/usecase/}, que delimita la
+ * transacción; {@code communityDetail} y {@code provinceDetail} no tienen
+ * endpoint ni caso de uso. La interfaz no lleva anotaciones de Spring ni
+ * delimita transacciones: quien la llama debe aportarlas.
  */
 public interface CatalogService {
 

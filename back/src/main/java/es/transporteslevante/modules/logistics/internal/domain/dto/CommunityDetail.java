@@ -1,4 +1,4 @@
-package es.transporteslevante.modules.logistics.internal.domain.model.detail;
+package es.transporteslevante.modules.logistics.internal.domain.dto;
 
 import java.util.List;
 import java.util.Objects;
@@ -9,7 +9,8 @@ import es.transporteslevante.modules.logistics.internal.domain.model.Province;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.CommunityCode;
 
 /**
- * Comunidad abierta con sus provincias. La lista vacía significa que no tiene
+ * Detalle por nivel: una comunidad abierta con sus provincias. Es un record de
+ * datos, no un modelo del dominio. La lista vacía significa que no tiene
  * ninguna, nunca que se omitiera la consulta. Cada provincia lleva referencias
  * ligeras a su zona y a su capital, sin cargar los municipios.
  */
