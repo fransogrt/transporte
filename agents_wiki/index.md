@@ -24,11 +24,11 @@ producto parte de la especificación unificada conservada en `fuentes/`.
 
 ## Frontend
 
-- [Decisiones de frontend](frontend/ADR.md) — Decisiones vigentes sobre Angular, la estructura docente, los diálogos y sus confirmaciones destructivas, la cabecera de portal, el panel de trabajador, la gestión territorial y las dos variantes de color.
+- [Decisiones de frontend](frontend/ADR.md) — Decisiones vigentes sobre Angular, la estructura docente, los diálogos y sus confirmaciones destructivas, la cabecera de portal, el panel de trabajador, la gestión territorial, las migas por nivel, las zonas y las dos variantes de color.
 - [Arquitectura del frontend](frontend/arquitectura.md) — Estructura obligatoria de carpetas, dependencias, rutas y estilos de la aplicación Angular.
 - [Diálogos](frontend/dialogos.md) — Ubicación, apertura, resultados y accesibilidad de los diálogos de Angular Material, y los avisos temporales.
 - [Datos y estado del frontend](frontend/datos-y-estado.md) — Consumo de la API REST, estado de interfaz, almacenamiento local y uso de JavaScript moderno.
-- [Experiencia de usuario](frontend/experiencia.md) — Áreas de la aplicación y criterios de interacción, accesibilidad y diseño adaptable.
+- [Experiencia de usuario](frontend/experiencia.md) — Áreas de la aplicación y criterios de interacción, navegación territorial, secciones en construcción, accesibilidad y diseño adaptable.
 - [Mapa de seguimiento](frontend/mapa-de-seguimiento.md) — Representación animada y accesible de una ruta de expedición autorizada por el backend.
 - [Paleta de color](frontend/paleta.md) — Colores de referencia de las variantes Ruta clásica y Logística premium, tonos derivados para el sistema de diseño y lenguaje visual que aplica la interfaz, descrito en `DESIGN.md`.
 

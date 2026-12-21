@@ -357,7 +357,9 @@ Un listado de impreso: se recorre con la vista. Marco de 1px al 16 % y radio de 
 
 ### Migas de pan y enlaces
 
-El camino recorrido, discreto. Las migas van a 0.875rem: enlaces en azul de señalización con el subrayado desplazado 0.15em, separador «›» en gris de asfalto y la miga actual en negrita y tinta de texto. Los enlaces de texto están siempre subrayados. Foco: contorno de 2px de azul de señalización a 2px, con esquinas de 2px.
+El camino recorrido, discreto. Las migas van a 0.875rem: enlaces en azul de señalización sin subrayado del navegador, reconocibles por su tinta y subrayado al pasar, separador «›» en gris de asfalto y la miga actual en negrita y tinta de texto. El nivel siempre aparece en el texto («Comunidades autónomas», «Provincias de Andalucía», «Municipios de Cádiz») y puede partir nombres largos sin desbordar.
+
+En el lateral, las nueve secciones sin pantalla atenúan su texto al 62 % y su icono al 48 % sobre el azul profundo, sin etiqueta visible, elevación ni cambio de peso al pasar. Conservan el foco visible, el puntero y la apertura de su diálogo; su nombre accesible termina en «en construcción». Los enlaces de texto mantienen subrayado explícito al pasar; las migas no dibujan subrayado base del navegador y lo muestran al pasar. Foco: contorno de 2px de azul de señalización a 2px, con esquinas de 2px.
 
 ### Cabecera
 
@@ -371,7 +373,7 @@ Dos variantes de una misma barra fija de 4.75rem (4.25rem en móvil).
 La cabina de la persona trabajadora: azul de autopista en degradado vertical, 18rem de ancho, fija y del alto de la ventana, con la marca arriba, la navegación en medio y la persona abajo; la abre el enlace de salto «Saltar al contenido».
 
 - **Marca.** Isotipo de 2.5rem, nombre de 1rem a 700 y la etiqueta del área en versalitas de 12px a 700 con +0.12em, al 60 %.
-- **Navegación.** Grupos con rótulo al 52 %. Cada sección es un botón de bloque con icono de trazo de 1.25rem, texto de 0.875rem a 500 al 72 %, relleno de 0.5rem 0.75rem y radio de 8px; al pasar, fondo al 8 % y tinta blanca; la activa es una pastilla blanca con texto azul de autopista a 700.
+- **Navegación.** Grupos con rótulo al 52 %. Cada sección lleva icono de trazo de 1.25rem, texto de 0.875rem a 500 al 72 %, relleno de 0.5rem 0.75rem y radio de 8px. Al pasar, fondo al 8 % y tinta blanca, salvo en las secciones sin pantalla, que mantienen el fondo transparente, el texto al 62 % y el icono al 48 %. La activa es una pastilla blanca con texto azul de autopista a 700.
 - **Pie.** Avatar de 2.25rem con anillo, nombre de 0.875rem a 600 y salida en un botón circular de 2.5rem con borde de 1px al 10 %.
 - **Salto.** Antes de la lateral va el enlace «Saltar al contenido», el primer foco de la pantalla: oculto hasta que lo recibe; entonces aparece sobre la esquina superior izquierda como una etiqueta blanca de texto azul de señalización en negrita, radio de 8px y relleno de 0.5rem 0.75rem, y lleva el foco al contenido principal sin cambiar la dirección.
 - **Comportamiento.** Transición de 120ms `ease` en fondo, borde y color, solo sin `prefers-reduced-motion`. En 48rem o menos pasa a franja superior desplazable, en azul de autopista plano: la pastilla activa se centra al llegar, al cambiar de sección y al cambiar el ancho de la franja. Los bordes que esconden secciones se funden en 1.5rem; con poca altura se compacta sin rótulos. Foco: anillo blanco de 2px a 2px.
