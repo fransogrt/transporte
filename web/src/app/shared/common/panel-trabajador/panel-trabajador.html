@@ -14,7 +14,15 @@
       <span class="panel-trabajador__area">Panel del trabajador</span>
     </div>
 
-    <nav class="panel-trabajador__nav" aria-label="Secciones del panel de trabajador">
+    <!-- En la franja estrecha, los bordes que esconden secciones se funden -->
+    <nav
+      #navegacion
+      class="panel-trabajador__nav"
+      [class.panel-trabajador__nav--esconde-antes]="escondeAntes()"
+      [class.panel-trabajador__nav--esconde-despues]="escondeDespues()"
+      aria-label="Secciones del panel de trabajador"
+      (scroll)="medirBordes()"
+    >
       @for (grupo of grupos; track grupo.titulo) {
         <div class="panel-trabajador__grupo" [class.panel-trabajador__grupo--pie]="grupo.alPie">
           <span class="panel-trabajador__rotulo">{{ grupo.titulo }}</span>

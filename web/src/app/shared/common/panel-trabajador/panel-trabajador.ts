@@ -1,4 +1,15 @@
-import { Component, ElementRef, input, output, viewChild } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterEveryRender,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 /** Trazados de un icono sobre la cuadrícula de 24 puntos, dibujados con trazo. */
@@ -150,6 +161,10 @@ const GRUPOS: readonly GrupoPanel[] = [
  * persona trabajadora. El contenido de cada pantalla se proyecta en el cuerpo,
  * que es el contenido principal de la página y destino del enlace de salto:
  * así el primer foco de toda pantalla del panel evita la barra lateral.
+ *
+ * En pantallas estrechas la barra pasa a franja superior desplazable: al llegar,
+ * al cambiar de sección activa y al cambiar el ancho de la franja, su pastilla
+ * queda centrada y los bordes que esconden secciones se funden.
  */
 @Component({
   selector: 'tl-panel-trabajador',
@@ -171,7 +186,41 @@ export class PanelTrabajador {
   /** Emite la etiqueta de las secciones sin pantalla y de «Salir», sin sesión todavía. */
   readonly noDisponible = output<string>();
 
+  /** La navegación esconde secciones antes de su borde izquierdo. */
+  protected readonly escondeAntes = signal(false);
+  /** La navegación esconde secciones tras su borde derecho. */
+  protected readonly escondeDespues = signal(false);
+
   private readonly contenido = viewChild.required<ElementRef<HTMLElement>>('contenido');
+  private readonly navegacion = viewChild.required<ElementRef<HTMLElement>>('navegacion');
+  private readonly destroyRef = inject(DestroyRef);
+  private revelada = '';
+
+  constructor() {
+    // Tras cada render: al llegar y al cambiar de sección activa, con la navegación ya
+    // dibujada, y para medir sus bordes
+    afterEveryRender(() => {
+      if (this.activo() !== this.revelada) {
+        this.revelada = this.activo();
+        this.revelarActiva();
+      }
+      this.medirBordes();
+    });
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      // Al cambiar el ancho de la navegación (girar el móvil, aparecer la barra de la
+      // página) la sección activa vuelve a centrarse y los bordes se vuelven a medir
+      const elemento = this.navegacion().nativeElement;
+      const observador = new ResizeObserver(() => {
+        this.revelarActiva();
+        this.medirBordes();
+      });
+      observador.observe(elemento);
+      this.destroyRef.onDestroy(() => observador.disconnect());
+    });
+  }
 
   /**
    * Lleva el foco al contenido principal. El enlace no se sigue: la aplicación
@@ -180,5 +229,36 @@ export class PanelTrabajador {
   protected saltarAlContenido(evento: Event): void {
     evento.preventDefault();
     this.contenido().nativeElement.focus();
+  }
+
+  /**
+   * Desplaza la navegación hasta que la sección activa quede a la vista: en la
+   * franja, centrada; en la barra lateral, sin salirse por arriba ni por abajo.
+   * No usa `scrollIntoView`, que desplazaría también la ventana si la navegación
+   * está fuera de la vista.
+   */
+  private revelarActiva(): void {
+    const nav = this.navegacion().nativeElement;
+    const activa = nav.querySelector<HTMLElement>('.panel-trabajador__enlace--activo');
+    if (!activa) {
+      return;
+    }
+    const marco = nav.getBoundingClientRect();
+    const pastilla = activa.getBoundingClientRect();
+    nav.scrollLeft += pastilla.left - marco.left - (nav.clientWidth - pastilla.width) / 2;
+    const arriba = pastilla.top - marco.top;
+    if (arriba < 0) {
+      nav.scrollTop += arriba;
+    } else if (arriba + pastilla.height > nav.clientHeight) {
+      nav.scrollTop += arriba + pastilla.height - nav.clientHeight;
+    }
+  }
+
+  /** Dice qué bordes de la navegación esconden secciones; también al desplazarla. */
+  protected medirBordes(): void {
+    const nav = this.navegacion().nativeElement;
+    const oculto = nav.scrollWidth - nav.clientWidth;
+    this.escondeAntes.set(nav.scrollLeft > 1);
+    this.escondeDespues.set(oculto - nav.scrollLeft > 1);
   }
 }
