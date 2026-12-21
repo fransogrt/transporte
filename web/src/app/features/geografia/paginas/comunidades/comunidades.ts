@@ -81,7 +81,7 @@ export class Comunidades {
   protected readonly nombreTrabajador = NOMBRE_TRABAJADOR_EJEMPLO;
   protected readonly etiquetaMigas = ETIQUETA_MIGAS;
   protected readonly rutaGestion = RUTA_GESTION;
-  protected readonly migas: readonly MigaPan[] = [{ etiqueta: 'Gestión territorial' }];
+  protected readonly migas: readonly MigaPan[] = [{ etiqueta: 'Comunidades autónomas' }];
 
   /** Estado del listado, conservado en la pestaña para este nivel. */
   protected readonly estado = this.estados.obtener(

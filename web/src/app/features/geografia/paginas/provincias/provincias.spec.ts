@@ -26,6 +26,7 @@ import {
 } from '../../../../api/catalog/catalog.model';
 import { TituloDocumento } from '../../../../core/titulo-documento/titulo-documento';
 
+
 @Component({ template: '<p>inicio</p>' })
 class InicioFalsa {}
 
@@ -347,12 +348,12 @@ describe('Provincias de una comunidad', () => {
     expect(codigos(pagina)).toEqual(['04', '11', '14', '18', '23']);
     const almeria = filaPorCodigo(pagina, '04');
     expect(almeria.textContent).toContain('Almería');
-    expect(almeria.textContent).toContain('Andalucía');
+    expect(almeria.textContent).toContain('Andalucía (zona 1)');
     expect(almeria.textContent).toContain('22');
     // Una provincia sin capital lo muestra y sigue pudiendo eliminarse
     const granada = filaPorCodigo(pagina, '18');
     expect(granada.textContent).toContain('—');
-    expect(granada.textContent).toContain('Levante');
+    expect(granada.textContent).toContain('Levante (zona 2)');
     expect(pagina.querySelector('mat-paginator')).toBeNull();
 
     // Solo el nombre enlaza, a los municipios de la provincia
@@ -366,8 +367,8 @@ describe('Provincias de una comunidad', () => {
     // Las migas llevan a la raíz y marcan la comunidad como actual
     const migas = pagina.querySelector('tl-migas-pan nav')!;
     expect(migas.querySelector('a')?.getAttribute('href')).toBe('/gestion-territorial');
-    expect(migas.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Andalucía');
-    expect(migas.textContent?.trim()).toBe('Gestión territorialAndalucía');
+    expect(migas.querySelector('[aria-current="page"]')?.textContent?.trim()).toBe('Provincias de Andalucía');
+    expect(migas.textContent?.trim()).toBe('Comunidades autónomasProvincias de Andalucía');
 
     // La ayuda explica el código INE provincial
     pagina.querySelector<HTMLButtonElement>('th button.c-tabla__ayuda')!.click();

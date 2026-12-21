@@ -10,10 +10,10 @@ import { MigaPan, MigasPan } from './migas-pan';
 })
 class AnfitrionPrueba {
   migas: readonly MigaPan[] = [
-    { etiqueta: 'Gestión territorial', ruta: '/gestion-territorial' },
-    { etiqueta: 'Andalucía', ruta: '/gestion-territorial/01' },
+    { etiqueta: 'Comunidades autónomas', ruta: '/gestion-territorial' },
+    { etiqueta: 'Provincias de Andalucía', ruta: '/gestion-territorial/01' },
     // La actual no enlaza aunque traiga ruta
-    { etiqueta: 'Cádiz', ruta: '/gestion-territorial/01/11' },
+    { etiqueta: 'Municipios de Cádiz', ruta: '/gestion-territorial/01/11' },
   ];
 }
 
@@ -35,11 +35,11 @@ describe('Migas de pan', () => {
       '/gestion-territorial/01',
     ]);
     expect(enlaces.map((enlace) => enlace.textContent?.trim())).toEqual([
-      'Gestión territorial',
-      'Andalucía',
+      'Comunidades autónomas',
+      'Provincias de Andalucía',
     ]);
     const actual = nav.querySelector('[aria-current="page"]')!;
-    expect(actual.textContent?.trim()).toBe('Cádiz');
+    expect(actual.textContent?.trim()).toBe('Municipios de Cádiz');
     expect(actual.querySelector('a')).toBeNull();
     expect(nav.querySelectorAll('li').length).toBe(3);
   });
