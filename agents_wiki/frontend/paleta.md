@@ -36,6 +36,10 @@ La siguiente escala ofrece candidatos para los futuros tokens. Cada base ocupa e
 
 De la referencia solo está aplicado un tono: el ámbar 700 (`#B8822E`) es `--tl-sys-color-ambar-1` y lo usan el icono y la franja del aviso de advertencia, por ser el más claro de la escala que alcanza 3:1 sobre blanco (ADR-06 de [Decisiones de frontend](ADR.md)). El resto de los tokens de `web/src/styles/s03_base/_system-tokens.scss` y de `web/src/styles/s02_vendor/material/_sistema.scss`, y las variables de `web/src/styles/s01_utilities/_variables.scss`, conservan la configuración visual anterior: la escala de esta página no describe los colores que muestra hoy la aplicación ejecutable.
 
+## Tono destructivo
+
+El rojo de baliza de la marca (`#c8102e`, `--tl-sys-color-rojo-1`) no pertenece a la escala de referencia: es el acento de la marca y solo colorea una acción. Rellena el botón de aceptar de una confirmación destructiva —eliminar un territorio o descartar cambios—, con etiqueta blanca (5,9:1 sobre el rojo), distinto del azul de «Guardar». La advertencia sigue siendo el ámbar cálido, reservado a los avisos; el rojo sigue siendo el acento de la marca (remates y aviso de error) y, como acción, solo colorea lo que pierde algo sin recuperación (ADR-21 de [Decisiones de frontend](ADR.md)).
+
 ## Lenguaje visual aplicado
 
 Los colores que la aplicación aplica hoy, junto con la tipografía, el espaciado, la elevación, las formas y los componentes, están descritos en `DESIGN.md`, en la raíz del repositorio, que `/impeccable document` genera a partir del código. Es la referencia que la skill `impeccable` toma para diseñar, revisar y pulir la interfaz, y se regenera cuando el código cambia ese lenguaje (ADR-14 de [Decisiones comunes](../comun/ADR.md)).

@@ -1,4 +1,13 @@
-import { Component, TemplateRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  TemplateRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { MatButton } from '@angular/material/button';
@@ -51,6 +60,9 @@ import {
   NOMBRE_TRABAJADOR_EJEMPLO,
   RUTA_GESTION,
   explicarNoDisponible,
+  idDelMotivo,
+  motivoDeEliminacion,
+  seElimina,
 } from '../pantalla';
 
 /** Estado inicial: página de 10, sin búsqueda y por código INE ascendente. */
@@ -252,8 +264,8 @@ export class Municipios {
     return { clave: estado.orden, direccion: estado.direccion };
   });
 
-  /** Los municipios no son enlaces: solo texto. */
-  protected readonly columnas: readonly ColumnaTabla<Municipio>[] = [
+  /** Los municipios no son enlaces: solo texto, con el motivo por el que no se puede eliminar. */
+  protected readonly columnas = computed<readonly ColumnaTabla<Municipio>[]>(() => [
     {
       titulo: 'Código INE',
       valor: (municipio) => municipio.code,
@@ -261,11 +273,19 @@ export class Municipios {
       clave: 'code',
       ayuda: AYUDA_INE.municipio,
     },
-    { titulo: 'Municipio', valor: (municipio) => municipio.name, clave: 'name' },
-  ];
+    { titulo: 'Municipio', clave: 'name', plantilla: this.nombre() },
+  ]);
 
+  private readonly nombre =
+    viewChild.required<TemplateRef<PlantillaColumna<Municipio>>>('nombreMunicipio');
   private readonly acciones =
     viewChild.required<TemplateRef<PlantillaColumna<Municipio>>>('accionesFila');
+  private readonly buscador = viewChild.required<ElementRef<HTMLInputElement>>('buscador');
+
+  /** Lo que cada fila explica sobre su eliminación, antes de pulsar «Eliminar». */
+  protected readonly seElimina = seElimina;
+  protected readonly motivoDeEliminacion = motivoDeEliminacion;
+  protected readonly idDelMotivo = idDelMotivo;
 
   private readonly comunidad = signal<Comunidad | null>(null);
   private readonly provincia = signal<Provincia | null>(null);
@@ -291,6 +311,11 @@ export class Municipios {
     this.estado().valor().busqueda.trim() === ''
       ? 'Esta provincia no tiene municipios.'
       : 'No hay municipios que coincidan con la búsqueda.',
+  );
+
+  /** El vacío de una búsqueda ofrece borrarla; el de la provincia, no hay nada que borrar. */
+  protected readonly accionDelVacio = computed(() =>
+    this.estado().valor().busqueda.trim() === '' ? null : 'Borrar búsqueda',
   );
 
   protected readonly porCodigo = (municipio: Municipio): string => municipio.code;
@@ -357,6 +382,13 @@ export class Municipios {
     this.estado().actualizar({ busqueda: (evento.target as HTMLInputElement).value, pagina: 1 });
   }
 
+  /** Borra la búsqueda: vuelve a pedir la página sin filtro y el foco pasa al buscador. */
+  protected borrarBusqueda(): void {
+    this.estado().actualizar({ busqueda: '', pagina: 1 });
+    // El botón de borrar desaparece con el vacío: el foco se mueve antes de que ocurra
+    this.buscador().nativeElement.focus();
+  }
+
   protected alOrdenar(orden: OrdenTabla): void {
     this.estado().actualizar({ orden: orden.clave, direccion: orden.direccion, pagina: 1 });
   }
@@ -399,10 +431,8 @@ export class Municipios {
   }
 
   protected async eliminar(municipio: Municipio): Promise<void> {
-    if (!municipio.canDelete && !municipio.lastCapital) {
-      this.notificaciones.advertencia(
-        `«${municipio.name}» no se puede eliminar: ${municipio.deleteBlockedReason}.`,
-      );
+    // La fila solo ofrece «Eliminar» donde el servidor lo permite, con la excepción de la última capital
+    if (!seElimina(municipio)) {
       return;
     }
     const confirmado = await this.confirmacion.open(
@@ -413,6 +443,7 @@ export class Municipios {
           : `¿Seguro que quieres eliminar «${municipio.name}»?`,
         detalle: 'Esta acción no se puede deshacer.',
         textoAceptar: 'Eliminar',
+        peligrosa: true,
       },
     );
     if (!confirmado) {

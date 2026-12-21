@@ -8,7 +8,7 @@ import { MatInput } from '@angular/material/input';
 import { CatalogApi } from '../../../../api/catalog/catalog-api';
 import { Comunidad, Municipio, Provincia } from '../../../../api/catalog/catalog.model';
 import { Dialogo } from '../../../../shared/ui/componentes/dialogo/dialogo';
-import { DescarteProtegido, falloDeGuardado } from '../descarte-protegido';
+import { DescarteProtegido, falloDeGuardado, rechazarEnElCampo } from '../descarte-protegido';
 
 /** Datos de apertura del diálogo de municipio: alta vacía o edición de uno existente. */
 export interface DatosDialogoMunicipio {
@@ -52,18 +52,18 @@ export class DialogoMunicipio {
   protected readonly descarte = new DescarteProtegido();
 
   protected readonly iconoCandado = ICONO_CANDADO;
-  protected readonly idPrefijo = 'dialogo-municipio-prefijo';
+  /** Identificador de la nota que explica el código: es la descripción accesible del campo. */
+  protected readonly idNota = 'dialogo-municipio-nota';
   protected readonly editando = this.data.modo === 'edicion';
   protected readonly guardando = signal(false);
   protected readonly errorServidor = signal('');
   private guardado = false;
 
   protected readonly formulario = new FormGroup({
-    // En el alta son los tres dígitos propios, tras el prefijo fijo de la provincia.
-    // Los códigos INE existentes no se modifican: al editar es de solo lectura y completo.
-    codigo: new FormControl(this.editando ? this.data.municipio!.code : '', {
+    // En el alta son los tres dígitos propios, tras el prefijo fijo de la provincia
+    codigo: new FormControl(this.data.municipio?.code ?? '', {
       nonNullable: true,
-      validators: this.editando ? [] : [Validators.required, Validators.pattern(PATRON_SUFIJO)],
+      validators: [Validators.required, Validators.pattern(PATRON_SUFIJO)],
     }),
     nombre: new FormControl(this.data.municipio?.name ?? '', {
       nonNullable: true,
@@ -72,6 +72,14 @@ export class DialogoMunicipio {
   });
 
   private readonly inicial = this.valor();
+
+  constructor() {
+    // Los códigos INE existentes no se modifican: al editar se muestran como texto
+    // y el control queda deshabilitado, así un rechazo que lo señale va al aviso
+    if (this.editando) {
+      this.formulario.controls.codigo.disable();
+    }
+  }
 
   /** Protege los cambios sin guardar al cerrar por cualquiera de las vías. */
   puedeCerrarse(): boolean {
@@ -111,12 +119,8 @@ export class DialogoMunicipio {
       this.referencia.close(municipio);
     } catch (error) {
       const fallo = falloDeGuardado(error);
-      this.errorServidor.set(fallo.mensaje);
-      // El código no se edita: en la edición, un 409 es otro conflicto (por ejemplo, un
-      // cambio concurrente) y se explica como error del servidor
-      if (fallo.codigoDuplicado && !this.editando) {
-        this.formulario.controls.codigo.setErrors({ duplicado: true });
-      }
+      // El rechazo se lee junto al campo que lo motivó; si no identifica ninguno, en el aviso
+      this.errorServidor.set(rechazarEnElCampo(this.formulario, fallo) ? '' : fallo.mensaje);
     } finally {
       this.guardando.set(false);
     }

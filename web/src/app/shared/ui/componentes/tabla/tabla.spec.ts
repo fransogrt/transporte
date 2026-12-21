@@ -37,6 +37,8 @@ interface FilaPrueba {
       [tamanoPagina]="tamanoPagina"
       [total]="total()"
       (cambioPagina)="alPaginar($event)"
+      [textoAccionVacio]="accionDelVacio()"
+      (accionVacio)="accionesSobreElVacio.push('pedida')"
     />
   `,
 })
@@ -71,6 +73,8 @@ class AnfitrionPrueba {
   readonly tamanoPagina = 10;
   readonly total = signal(0);
   readonly paginas: PaginaTabla[] = [];
+  readonly accionDelVacio = signal<string | null>(null);
+  readonly accionesSobreElVacio: string[] = [];
 
   alOrdenar(orden: OrdenTabla): void {
     this.pedidos.push(orden);
@@ -92,6 +96,11 @@ describe('Tabla del sistema', () => {
     anfitrion.autoDetectChanges();
     tabla = anfitrion.nativeElement.querySelector('tl-tabla')!;
   });
+
+  /** El texto del estado vacío, con los espacios normalizados. */
+  function textoDelVacio(): string | undefined {
+    return tabla.querySelector('.c-tabla__vacio')?.textContent?.replace(/\s+/g, ' ').trim();
+  }
 
   function cabeceras(): HTMLTableCellElement[] {
     return [...tabla.querySelectorAll('th')];
@@ -144,6 +153,28 @@ describe('Tabla del sistema', () => {
 
     expect(tabla.querySelectorAll('tbody tr').length).toBe(1);
     expect(tabla.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe('Sin filas.');
+    // Sin acción indicada, el vacío solo lleva el mensaje
+    expect(tabla.querySelector('.c-tabla__vacio button')).toBeNull();
+  });
+
+  it('ofrece en el vacío la acción que se le indica y avisa al pulsarla', () => {
+    anfitrion.componentInstance.filas.set([]);
+    anfitrion.componentInstance.accionDelVacio.set('Borrar búsqueda');
+    anfitrion.detectChanges();
+
+    const boton = tabla.querySelector<HTMLButtonElement>('.c-tabla__vacio button')!;
+    expect(boton.textContent?.trim()).toBe('Borrar búsqueda');
+    expect(boton.type).toBe('button');
+    expect(textoDelVacio()).toBe('Sin filas. Borrar búsqueda');
+    expect(anfitrion.componentInstance.accionesSobreElVacio).toEqual([]);
+
+    boton.click();
+    expect(anfitrion.componentInstance.accionesSobreElVacio).toEqual(['pedida']);
+
+    // Con filas no hay estado vacío y la acción no aparece
+    anfitrion.componentInstance.filas.set([{ id: '001', nombre: 'Primera', total: 3 }]);
+    anfitrion.detectChanges();
+    expect(tabla.querySelector('.c-tabla__vacio')).toBeNull();
   });
 
   it('ofrece cada columna con clave como ordenable y comunica el campo y el sentido', async () => {

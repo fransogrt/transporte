@@ -177,6 +177,11 @@ function filaPorCodigo(pagina: Element, codigo: string): HTMLTableRowElement {
   )!;
 }
 
+/** El texto del estado vacío del listado, con los espacios normalizados. */
+function textoDelVacio(pagina: Element): string | undefined {
+  return pagina.querySelector('.c-tabla__vacio')?.textContent?.replace(/\s+/g, ' ').trim();
+}
+
 function codigos(pagina: Element): (string | undefined)[] {
   return [...pagina.querySelectorAll('tbody tr .c-tabla__codigo')].map((celda) =>
     celda.textContent?.trim(),
@@ -477,7 +482,7 @@ describe('Municipios de una provincia', () => {
     });
   });
 
-  it('no elimina un municipio que es capital y explica el motivo', async () => {
+  it('no ofrece eliminar un municipio que es capital y explica el motivo en la fila', async () => {
     // La capital va en la primera página para poder actuar sobre su fila
     await abrir(
       '/gestion-territorial/01/11',
@@ -485,14 +490,44 @@ describe('Municipios de una provincia', () => {
       CADIZ,
       pagina([municipio(1), CADIZ_CAPITAL, ...municipios(2, 10)], 0, 10),
     );
-    botonDe(filaPorCodigo(pagina_, '11012'), 'Eliminar').click();
-    await harness.fixture.whenStable();
+    const capital = filaPorCodigo(pagina_, '11012');
+    // El servidor no permite eliminarla: la acción se ofrece como no disponible
+    // y el motivo que calcula se lee en la fila, como descripción del botón
+    const eliminar = botonDe(capital, 'Eliminar');
+    expect(eliminar.disabled).toBe(true);
+    const motivo = capital.querySelector<HTMLElement>('.l-gestion__motivo')!;
+    expect(motivo.textContent?.trim()).toBe('No se puede eliminar: es la capital de su provincia.');
+    expect(eliminar.getAttribute('aria-describedby')).toBe(motivo.id);
+    expect(document.getElementById(motivo.id)).toBe(motivo);
+    // Los municipios ordinarios conservan la acción disponible y sin motivo
+    const ordinario = filaPorCodigo(pagina_, '11001');
+    expect(botonDe(ordinario, 'Eliminar').disabled).toBe(false);
+    expect(ordinario.querySelector('.l-gestion__motivo')).toBeNull();
+    expect(pagina_.querySelectorAll('.l-gestion__motivo').length).toBe(1);
 
+    // Pulsar donde no está disponible no abre diálogo ni pide nada al servidor
+    eliminar.click();
+    await harness.fixture.whenStable();
     expect(await documentos.hasHarness(MatDialogHarness)).toBe(false);
-    expect(await textoDelUltimoAviso()).toContain(
-      '«Cádiz» no se puede eliminar: es la capital de su provincia.',
-    );
+    expect(await documentos.hasHarness(MatSnackBarHarness)).toBe(false);
     http.expectNone({ method: 'DELETE', url: '/api/municipalities/11012' });
+  });
+
+  it('el vacío de una búsqueda ofrece borrarla y vuelve a pedir la página sin filtro', async () => {
+    await abrir();
+    buscar('zzz');
+    await new Promise((resolver) => setTimeout(resolver, 380));
+    await responderPagina({ ...PRIMERA_PAGINA, search: 'zzz' }, pagina([], 0, 10, 0));
+
+    expect(textoDelVacio(pagina_)).toBe(
+      'No hay municipios que coincidan con la búsqueda. Borrar búsqueda',
+    );
+    botonDe(pagina_, 'Borrar búsqueda').click();
+    await harness.fixture.whenStable();
+    expect(pagina_.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('');
+    expect(document.activeElement).toBe(pagina_.querySelector('input[type="search"]'));
+    await responderPagina(PRIMERA_PAGINA, pagina(municipios(1, 10), 0, 10));
+    expect(codigos(pagina_).slice(0, 2)).toEqual(['11001', '11002']);
   });
 
   it('elimina un municipio ordinario solo al confirmar y vuelve a leer la página', async () => {
@@ -563,7 +598,17 @@ describe('Municipios de una provincia', () => {
       PROVINCIA_DE_PRUEBA,
       pagina([unica], 0, 10, 1),
     );
-    botonDe(filaPorCodigo(pagina_, '98001'), 'Eliminar').click();
+    // La última capital no admite la eliminación ordinaria, pero sí la excepcional:
+    // su acción sigue disponible y la fila explica que pide una confirmación expresa
+    const fila = filaPorCodigo(pagina_, '98001');
+    expect(botonDe(fila, 'Eliminar').disabled).toBe(false);
+    const motivo = fila.querySelector<HTMLElement>('.l-gestion__motivo')!;
+    // El motivo del servidor, tal cual, con mayúscula inicial y seguido de lo que exige su eliminación excepcional
+    expect(motivo.textContent?.trim()).toBe(
+      'Es la capital y el último municipio de su provincia: eliminarla pide una confirmación expresa.',
+    );
+    expect(botonDe(fila, 'Eliminar').getAttribute('aria-describedby')).toBe(motivo.id);
+    botonDe(fila, 'Eliminar').click();
     await harness.fixture.whenStable();
 
     const confirmacion = await documentos.getHarness(MatDialogHarness);
@@ -571,6 +616,12 @@ describe('Municipios de una provincia', () => {
     expect(await confirmacion.getText()).toContain(
       '«Última capital» es la capital y el último municipio de «Provincia de prueba»',
     );
+    // La confirmación expresa es destructiva
+    expect(
+      document
+        .querySelector('mat-dialog-container .confirmacion__aceptar--peligroso')
+        ?.textContent?.trim(),
+    ).toBe('Eliminar');
     await (
       await (
         await documentos.getHarness(MatDialogHarness)

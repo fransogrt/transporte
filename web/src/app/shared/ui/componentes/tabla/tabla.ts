@@ -1,5 +1,6 @@
 import { Component, TemplateRef, computed, effect, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
+import { MatButton } from '@angular/material/button';
 import { MatPaginator, MatPaginatorIntl, PageEvent } from '@angular/material/paginator';
 
 /** Una columna del listado: texto propio o plantilla de celda. */
@@ -65,13 +66,14 @@ function paginadorEnEspanol(): MatPaginatorIntl {
 /**
  * Tabla de datos del sistema: encabezado con ayuda y ordenación opcionales,
  * celdas de texto o de plantilla, columna opcional de acciones al final,
- * indicador de carga y paginador. Es independiente del backend y de las reglas
- * territoriales: recibe las filas ya buscadas, ordenadas y paginadas, y se
- * limita a avisar de la página y la ordenación pedidas.
+ * indicador de carga, estado vacío con acción opcional y paginador. Es
+ * independiente del backend y de las reglas territoriales: recibe las filas ya
+ * buscadas, ordenadas y paginadas, y se limita a avisar de la página, de la
+ * ordenación y de la acción del estado vacío que se piden.
  */
 @Component({
   selector: 'tl-tabla',
-  imports: [MatPaginator, NgTemplateOutlet],
+  imports: [MatButton, MatPaginator, NgTemplateOutlet],
   providers: [{ provide: MatPaginatorIntl, useValue: paginadorEnEspanol() }],
   templateUrl: './tabla.html',
   styleUrl: './tabla.scss',
@@ -85,6 +87,13 @@ export class Tabla<T> {
   readonly etiqueta = input.required<string>();
   /** Texto del cuerpo cuando no hay filas. */
   readonly mensajeVacio = input('No hay datos que mostrar.');
+  /**
+   * Etiqueta de una acción dentro del estado vacío, junto al mensaje; sin valor,
+   * el vacío solo lleva el mensaje.
+   */
+  readonly textoAccionVacio = input<string | null>(null);
+  /** Pide la acción del estado vacío; qué hace lo decide quien usa la tabla. */
+  readonly accionVacio = output<void>();
   /** Plantilla de las acciones por fila; su columna se añade al final. */
   readonly plantillaAcciones = input<TemplateRef<PlantillaColumna<T>>>();
   /** Encabezado de la columna de acciones. */

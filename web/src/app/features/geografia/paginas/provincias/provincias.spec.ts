@@ -127,6 +127,11 @@ function filaPorCodigo(pagina: Element, codigo: string): HTMLTableRowElement {
   )!;
 }
 
+/** El texto del estado vacío del listado, con los espacios normalizados. */
+function textoDelVacio(pagina: Element): string | undefined {
+  return pagina.querySelector('.c-tabla__vacio')?.textContent?.replace(/\s+/g, ' ').trim();
+}
+
 function codigos(pagina: Element): (string | undefined)[] {
   return [...pagina.querySelectorAll('tbody tr .c-tabla__codigo')].map((celda) =>
     celda.textContent?.trim(),
@@ -152,6 +157,11 @@ function dialogoConTitulo(titulo: string): HTMLElement {
 
 function campoDelDialogo(campo: string): HTMLInputElement {
   return dialogo().querySelector<HTMLInputElement>(`input[formControlName="${campo}"]`)!;
+}
+
+/** Un campo del diálogo que puede no existir, como el código INE al editar. */
+function campoDelDialogoOrNull(campo: string): HTMLInputElement | null {
+  return dialogo().querySelector<HTMLInputElement>(`input[formControlName="${campo}"]`);
 }
 
 /**
@@ -388,11 +398,15 @@ describe('Provincias de una comunidad', () => {
 
     buscar(pagina, 'zzz');
     await harness.fixture.whenStable();
-    expect(pagina.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe(
-      'No hay provincias que coincidan con la búsqueda.',
+    expect(textoDelVacio(pagina)).toBe(
+      'No hay provincias que coincidan con la búsqueda. Borrar búsqueda',
     );
+    // El vacío de una búsqueda ofrece borrarla: vuelven todas las filas y el foco, al buscador
+    botonDe(pagina, 'Borrar búsqueda').click();
+    await harness.fixture.whenStable();
+    expect(pagina.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('');
+    expect(document.activeElement).toBe(pagina.querySelector('input[type="search"]'));
 
-    buscar(pagina, '');
     botonDe(pagina.querySelector('thead')!, 'Municipios').click();
     await harness.fixture.whenStable();
     expect(codigos(pagina)).toEqual(['18', '04', '11', '14', '23']);
@@ -459,7 +473,11 @@ describe('Provincias de una comunidad', () => {
   it('edita una provincia desde el diálogo, que carga sus opciones y solo envía lo que cambia', async () => {
     await abrir();
     await editarEnDialogo('18', []);
-    expect(campoDelDialogo('codigo').readOnly).toBe(true);
+    // El código INE no se modifica: se lee como texto, sin campo, y no escribe nada
+    expect(campoDelDialogoOrNull('codigo')).toBeNull();
+    expect(dialogo().querySelector('.dialogo-provincia__fijo')?.textContent?.trim()).toBe(
+      'Código INE: 18 (no se modifica)',
+    );
     const [comunidad, zona] = await documentos.getAllHarnesses(MatSelectHarness);
     expect(await comunidad!.getValueText()).toBe('Andalucía');
     expect(await zona!.getValueText()).toBe('Levante');
@@ -566,6 +584,12 @@ describe('Provincias de una comunidad', () => {
     await guardarEnDialogo();
     const confirmacion = dialogoConTitulo('Cambiar de comunidad');
     expect(confirmacion.textContent).toContain('pasará de «Andalucía» a «Cataluña»');
+    // Cambiar de comunidad es un aviso previo, no una pérdida sin recuperación: no es destructiva
+    expect(
+      confirmacion.querySelector(
+        '.confirmacion__aceptar--peligroso, .confirmacion__detalle--peligroso',
+      ),
+    ).toBeNull();
     http.expectNone({ method: 'PATCH', url: '/api/provinces/11' });
 
     // Sin confirmar no se guarda y el diálogo conserva lo elegido
@@ -603,8 +627,48 @@ describe('Provincias de una comunidad', () => {
       400,
     );
 
-    expect(dialogo().textContent).toContain('La zona indicada no existe.');
+    // El servidor señala la zona: el error se lee junto a ella, marcada en error, y no en
+    // el aviso del diálogo; lo elegido se conserva
+    const campoZona = dialogo()
+      .querySelector('mat-select[formControlName="zona"]')!
+      .closest('mat-form-field')!;
+    expect(campoZona.classList.contains('mat-form-field-invalid')).toBe(true);
+    expect(campoZona.querySelector('mat-error')?.textContent?.trim()).toBe(
+      'La zona indicada no existe.',
+    );
+    expect(dialogo().querySelector('.dialogo-provincia__error[role="alert"]')).toBeNull();
     expect(await zona!.getValueText()).toBe('Levante');
+    await descartarCambiosDelDialogo();
+  });
+
+  it('lee junto a la capital el rechazo del servidor que se refiere a ella', async () => {
+    await abrir();
+    await editarEnDialogo('11', MUNICIPIOS_DE_CADIZ);
+    // Una capital válida para el formulario que el servidor, aun así, rechaza
+    escribirEnDialogo('capital', '11002');
+    await guardarEnDialogo();
+    const edicion = await responder(
+      { method: 'PATCH', url: '/api/provinces/11' },
+      { detail: 'La capital debe ser un municipio de la propia provincia.' },
+      400,
+    );
+    // La capital cambió respecto a la leída: se envía con el resto de campos
+    expect(edicion.request.body).toEqual({
+      name: 'Cádiz',
+      communityCode: '01',
+      zoneId: 1,
+      capitalCode: '11002',
+    });
+
+    const campoCapital = dialogo()
+      .querySelector('input[formControlName="capital"]')!
+      .closest('mat-form-field')!;
+    expect(campoCapital.classList.contains('mat-form-field-invalid')).toBe(true);
+    expect(campoCapital.querySelector('mat-error')?.textContent?.trim()).toBe(
+      'La capital debe ser un municipio de la propia provincia.',
+    );
+    expect(dialogo().querySelector('.dialogo-provincia__error[role="alert"]')).toBeNull();
+    expect(campoDelDialogo('capital').value).toMatch(/11002|Alcalá del Valle/);
     await descartarCambiosDelDialogo();
   });
 
@@ -673,17 +737,29 @@ describe('Provincias de una comunidad', () => {
     expect(filaPorCodigo(pagina, '18').textContent).toContain('Granada tras reintento');
   });
 
-  it('no elimina una provincia con municipios y elimina una vacía solo al confirmar', async () => {
+  it('no ofrece eliminar una provincia con municipios y elimina una vacía solo al confirmar', async () => {
     await abrir();
-    botonDe(filaPorCodigo(pagina, '11'), 'Eliminar').click();
+    const cadiz = filaPorCodigo(pagina, '11');
+    // El servidor no permite eliminarla: la acción se ofrece como no disponible
+    // y el motivo que calcula se lee en la fila, como descripción del botón
+    const eliminarCadiz = botonDe(cadiz, 'Eliminar');
+    expect(eliminarCadiz.disabled).toBe(true);
+    const motivo = cadiz.querySelector<HTMLElement>('.l-gestion__motivo')!;
+    expect(motivo.textContent?.trim()).toBe('No se puede eliminar: tiene 44 municipios.');
+    expect(eliminarCadiz.getAttribute('aria-describedby')).toBe(motivo.id);
+    expect(document.getElementById(motivo.id)).toBe(motivo);
+    expect(pagina.querySelectorAll('.l-gestion__motivo').length).toBe(4);
+    eliminarCadiz.click();
     await harness.fixture.whenStable();
     expect(await documentos.hasHarness(MatDialogHarness)).toBe(false);
-    expect(await textoDelUltimoAviso()).toContain(
-      '«Cádiz» no se puede eliminar: tiene 44 municipios.',
-    );
+    expect(await documentos.hasHarness(MatSnackBarHarness)).toBe(false);
     http.expectNone({ method: 'DELETE', url: '/api/provinces/11' });
 
-    botonDe(filaPorCodigo(pagina, '18'), 'Eliminar').click();
+    // La provincia sin municipios sí se elimina, con su acción disponible y sin motivo
+    const granada = filaPorCodigo(pagina, '18');
+    expect(botonDe(granada, 'Eliminar').disabled).toBe(false);
+    expect(granada.querySelector('.l-gestion__motivo')).toBeNull();
+    botonDe(granada, 'Eliminar').click();
     await harness.fixture.whenStable();
     const confirmacion = await documentos.getHarness(MatDialogHarness);
     expect(await confirmacion.getAriaLabel()).toBe('Eliminar provincia');
@@ -725,6 +801,25 @@ describe('Provincias de una comunidad', () => {
       // En la edición hay dos campos marcables: recibe el foco el primero, la comunidad
       await expect.poll(() => document.activeElement?.tagName).toBe('MAT-SELECT');
       expect(document.activeElement?.textContent?.trim()).toBe('Andalucía');
+    } finally {
+      geometria.mockRestore();
+    }
+  });
+
+  it('el diálogo de alta abre con el foco en el código INE, su primer campo', async () => {
+    const geometria = darGeometria();
+    try {
+      await abrir();
+      botonDe(pagina, 'Nueva provincia').click();
+      await responder({ method: 'GET', url: '/api/logistic-zones' }, ZONAS);
+
+      // En el alta la comunidad se hereda y no tiene control: el primer campo es el código
+      await expect
+        .poll(() => document.activeElement?.getAttribute('formcontrolname'))
+        .toBe('codigo');
+      // Sin cambios, Cancelar cierra directamente
+      botonDe(dialogo(), 'Cancelar').click();
+      await expect.poll(() => document.querySelector('mat-dialog-container') === null).toBe(true);
     } finally {
       geometria.mockRestore();
     }

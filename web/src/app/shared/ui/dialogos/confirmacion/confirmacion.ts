@@ -13,6 +13,12 @@ export interface DatosConfirmacion {
   detalle?: string;
   textoAceptar?: string;
   textoCancelar?: string;
+  /**
+   * Aceptar pierde algo sin recuperación, como eliminar un territorio o descartar
+   * unos cambios: el botón de aceptar va en rojo de baliza, distinto del azul de
+   * «Guardar», y lo irreversible se lee con peso.
+   */
+  peligrosa?: boolean;
 }
 
 /**

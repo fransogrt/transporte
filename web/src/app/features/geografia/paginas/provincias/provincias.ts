@@ -1,4 +1,13 @@
-import { Component, TemplateRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  TemplateRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
@@ -31,6 +40,9 @@ import {
   NOMBRE_TRABAJADOR_EJEMPLO,
   RUTA_GESTION,
   explicarNoDisponible,
+  idDelMotivo,
+  motivoDeEliminacion,
+  seElimina,
 } from '../pantalla';
 
 /** Estado inicial del listado: sin búsqueda y por código INE ascendente. */
@@ -103,6 +115,12 @@ export class Provincias {
     viewChild.required<TemplateRef<PlantillaColumna<Provincia>>>('enlaceNombre');
   private readonly accionesFila =
     viewChild.required<TemplateRef<PlantillaColumna<Provincia>>>('accionesFila');
+  private readonly buscador = viewChild.required<ElementRef<HTMLInputElement>>('buscador');
+
+  /** Lo que cada fila explica sobre su eliminación, antes de pulsar «Eliminar». */
+  protected readonly seElimina = seElimina;
+  protected readonly motivoDeEliminacion = motivoDeEliminacion;
+  protected readonly idDelMotivo = idDelMotivo;
 
   /** Solo el nombre de la provincia enlaza: lleva a sus municipios. */
   protected readonly columnas = computed<readonly ColumnaTabla<Provincia>[]>(() => [
@@ -186,6 +204,11 @@ export class Provincias {
       : 'No hay provincias que coincidan con la búsqueda.',
   );
 
+  /** El vacío de una búsqueda ofrece borrarla; el de la comunidad, no hay nada que borrar. */
+  protected readonly accionDelVacio = computed(() =>
+    this.estado().valor().busqueda.trim() === '' ? null : 'Borrar búsqueda',
+  );
+
   protected readonly porCodigo = (provincia: Provincia): string => provincia.code;
 
   constructor() {
@@ -225,6 +248,13 @@ export class Provincias {
 
   protected alBuscar(evento: Event): void {
     this.estado().actualizar({ busqueda: (evento.target as HTMLInputElement).value });
+  }
+
+  /** Borra la búsqueda: vuelven todas las filas y el foco pasa al buscador. */
+  protected borrarBusqueda(): void {
+    this.estado().actualizar({ busqueda: '' });
+    // El botón de borrar desaparece con el vacío: el foco se mueve antes de que ocurra
+    this.buscador().nativeElement.focus();
   }
 
   protected alOrdenar(orden: OrdenTabla): void {
@@ -273,10 +303,8 @@ export class Provincias {
   }
 
   protected async eliminar(provincia: Provincia): Promise<void> {
-    if (!provincia.canDelete) {
-      this.notificaciones.advertencia(
-        `«${provincia.name}» no se puede eliminar: ${provincia.deleteBlockedReason}.`,
-      );
+    // La fila solo ofrece «Eliminar» donde el servidor lo permite
+    if (!seElimina(provincia)) {
       return;
     }
     const confirmado = await this.confirmacion.open(
@@ -285,6 +313,7 @@ export class Provincias {
         mensaje: `¿Seguro que quieres eliminar «${provincia.name}»?`,
         detalle: 'Esta acción no se puede deshacer.',
         textoAceptar: 'Eliminar',
+        peligrosa: true,
       },
     );
     if (!confirmado) {

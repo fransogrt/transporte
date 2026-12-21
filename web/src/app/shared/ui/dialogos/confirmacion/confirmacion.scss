@@ -10,6 +10,19 @@
   line-height: 1.55;
 }
 
+// Una confirmación destructiva pierde algo sin recuperación: lo irreversible se
+// lee con peso y aceptar va en rojo de baliza, distinto del azul de «Guardar»
+// (ADR-21 de agents_wiki/frontend/ADR.md)
+.confirmacion__detalle--peligroso {
+  color: var(--tl-sys-color-gris-1);
+  font-weight: 600;
+}
+
+.confirmacion__aceptar--peligroso {
+  --mat-button-filled-container-color: var(--tl-sys-color-rojo-1);
+  --mat-button-filled-label-text-color: var(--tl-sys-color-blanco-9);
+}
+
 .confirmacion__acciones {
   display: flex;
   justify-content: flex-end;

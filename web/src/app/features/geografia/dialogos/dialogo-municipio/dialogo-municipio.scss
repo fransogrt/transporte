@@ -9,8 +9,9 @@
   width: 100%;
 }
 
-// La provincia se hereda y no cambia: se dice con texto, sin control
-.dialogo-municipio__herencia {
+// Lo que no se edita se dice con texto, sin control: la provincia heredada y,
+// al editar, el código INE
+.dialogo-municipio__fijo {
   margin: 0;
   color: var(--tl-sys-color-gris-2);
   font-size: var(--tl-sys-font-size-2);

@@ -47,17 +47,66 @@ export function filaQueRecogeElFoco(posicionEliminada: number, filasRestantes: n
   return Math.min(posicionEliminada, filasRestantes - 1);
 }
 
+/** Lo que de una fila del listado afecta a su eliminación. */
+interface Eliminable {
+  /** Código INE del territorio: distingue su motivo del de las demás filas. */
+  code: string;
+  /** El servidor permite la eliminación ordinaria. */
+  canDelete: boolean;
+  /** Por qué no la permite; nulo cuando sí la permite. */
+  deleteBlockedReason: string | null;
+  /** Solo en los municipios: es la capital y el último de su provincia. */
+  lastCapital?: boolean;
+}
+
+/**
+ * Dice si la fila ofrece «Eliminar»: cuando el servidor permite la eliminación
+ * ordinaria o, en la última capital de una provincia, la excepcional, que
+ * retira la capital con una confirmación expresa.
+ */
+export function seElimina(territorio: Eliminable): boolean {
+  return territorio.canDelete || territorio.lastCapital === true;
+}
+
+/**
+ * Lo que la fila explica antes de pulsar «Eliminar»: el motivo que calcula el
+ * servidor, tal cual, precedido de que no se puede eliminar; o, en la última
+ * capital, que se elimina con una confirmación expresa. Nulo cuando la
+ * eliminación es ordinaria.
+ */
+export function motivoDeEliminacion(territorio: Eliminable): string | null {
+  if (territorio.deleteBlockedReason === null) {
+    return null;
+  }
+  if (!territorio.lastCapital) {
+    return `No se puede eliminar: ${territorio.deleteBlockedReason}.`;
+  }
+  const motivo = territorio.deleteBlockedReason;
+  return `${motivo.charAt(0).toUpperCase()}${motivo.slice(1)}: eliminarla pide una confirmación expresa.`;
+}
+
+/** Identificador del motivo de una fila: «Eliminar» lo cita como descripción accesible. */
+export function idDelMotivo(territorio: Eliminable): string {
+  return `motivo-eliminar-${territorio.code}`;
+}
+
 // Los focos del listado se buscan en el elemento de la pantalla porque las
 // acciones de fila las dibuja `tl-tabla` a partir de la plantilla de cada
 // página, y no son consultables desde ella.
 
-/** Lleva el foco a la primera acción de una fila, que en los tres listados es «Editar». */
+/**
+ * Lleva el foco a la primera acción disponible de una fila, que en los tres
+ * listados es «Editar»: salta cualquier otra que esté deshabilitada, como
+ * «Eliminar» donde el servidor no lo permite, porque un botón deshabilitado no
+ * recibe el foco. Dice si el foco llegó.
+ */
 function enfocarAccionesDeFila(pantalla: Element, posicion: number): boolean {
-  const accion = pantalla
+  const acciones = pantalla
     .querySelectorAll('tbody tr')
-    [posicion]?.querySelector<HTMLButtonElement>('.l-gestion__acciones button');
+    [posicion]?.querySelectorAll<HTMLButtonElement>('.l-gestion__acciones button');
+  const accion = acciones && [...acciones].find((boton) => !boton.disabled);
   accion?.focus();
-  return accion !== undefined && accion !== null;
+  return accion !== undefined && accion !== null && pantalla.ownerDocument.activeElement === accion;
 }
 
 /** Lleva el foco al botón de alta, que encabeza el listado; deshabilitado, no lo recibe. */

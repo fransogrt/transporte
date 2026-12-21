@@ -195,6 +195,12 @@
   text-align: center;
 }
 
+// La salida del vacío sigue al mensaje, en su misma línea
+.c-tabla__accion-vacio {
+  margin-inline-start: var(--tl-sys-margin-3);
+  vertical-align: middle;
+}
+
 // El paginador se funde con la tabla: sin fondo propio, dentro del mismo marco
 mat-paginator {
   --mat-paginator-container-color: transparent;

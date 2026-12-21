@@ -6,6 +6,10 @@
   --mat-snack-bar-container-shape: var(--tl-sys-border-radius-2);
   --mat-snack-bar-supporting-text-color: var(--tl-sys-color-gris-1);
 
+  // El aviso tapa la esquina inferior derecha: deja pasar los clics hasta los
+  // controles que cubre. Solo los recibe su botón de cerrar (notificacion.scss)
+  pointer-events: none;
+
   .mat-mdc-snackbar-surface {
     border-inline-start: 4px solid var(--tl-sys-color-azul-1);
     box-shadow: var(--tl-sys-box-shadow-5);
@@ -19,4 +23,9 @@
   &.c-notificacion-panel--error .mat-mdc-snackbar-surface {
     border-inline-start-color: var(--tl-sys-color-rojo-1);
   }
+}
+
+// El recinto del overlay envuelve al aviso con su margen y también capturaría el clic
+.cdk-overlay-pane:has(> .c-notificacion-panel) {
+  pointer-events: none;
 }

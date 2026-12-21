@@ -24,6 +24,7 @@
             >
               <mat-label>Buscar por nombre o código INE</mat-label>
               <input
+                #buscador
                 matInput
                 type="search"
                 [value]="estado.valor().busqueda"
@@ -50,6 +51,8 @@
               [orden]="orden()"
               (cambioOrden)="alOrdenar($event)"
               [cargando]="cargando()"
+              [textoAccionVacio]="accionDelVacio()"
+              (accionVacio)="borrarBusqueda()"
             />
           }
         </div>
@@ -60,12 +63,24 @@
 
 <ng-template #enlaceNombre let-comunidad>
   <a class="l-gestion__enlace" [routerLink]="[rutaGestion, comunidad.code]">{{ comunidad.name }}</a>
+  <!-- Lo que el servidor no permite eliminar se explica en la fila, bajo su nombre -->
+  @if (motivoDeEliminacion(comunidad); as motivo) {
+    <p class="l-gestion__motivo" [id]="idDelMotivo(comunidad)">{{ motivo }}</p>
+  }
 </ng-template>
 
 <ng-template #accionesFila let-comunidad>
   <div class="l-gestion__acciones">
     <button matButton type="button" (click)="editar(comunidad)">Editar</button>
-    <button matButton type="button" class="l-gestion__peligro" (click)="eliminar(comunidad)">
+    <!-- Deshabilitado donde el servidor no lo permite; su descripción accesible es el motivo -->
+    <button
+      matButton
+      type="button"
+      class="l-gestion__peligro"
+      [disabled]="!seElimina(comunidad)"
+      [attr.aria-describedby]="motivoDeEliminacion(comunidad) ? idDelMotivo(comunidad) : null"
+      (click)="eliminar(comunidad)"
+    >
       Eliminar
     </button>
   </div>

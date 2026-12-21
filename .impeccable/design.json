@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-20T21:57:00Z",
+  "generatedAt": "2026-12-20T23:33:32Z",
   "title": "Design System: Transportes Levante",
   "extensions": {
     "colorMeta": {
@@ -40,7 +40,7 @@
         "role": "accent",
         "displayName": "Rojo de baliza",
         "canonical": "#c8102e",
-        "description": "El acento de la marca: antetítulo, remates, número de paso y aviso de error (--tl-sys-color-rojo-1).",
+        "description": "El acento de la marca: antetítulo, remates, número de paso, aviso de error y el botón de aceptar de una confirmación destructiva (--tl-sys-color-rojo-1).",
         "tonalRamp": [
           "oklch(15% 0.059 22.3)",
           "oklch(26% 0.102 22.3)",
@@ -136,7 +136,7 @@
         "role": "outline",
         "displayName": "Contorno de Material",
         "canonical": "#74777f",
-        "description": "Borde de 1px del botón secundario y del buscador (--mat-sys-outline). Llega de la paleta azure; no extender.",
+        "description": "Borde de 1px del botón secundario, del buscador y de los campos perfilados de gestión (--mat-sys-outline). Llega de la paleta azure; no extender.",
         "tonalRamp": [
           "oklch(15% 0.007 269.5)",
           "oklch(26% 0.010 269.5)",
@@ -152,7 +152,7 @@
         "role": "field-fill",
         "displayName": "Relleno de campo",
         "canonical": "#e0e2ec",
-        "description": "Fondo de los campos rellenos (--mat-sys-surface-variant). Llega de la paleta azure; no extender.",
+        "description": "Fondo de los campos rellenos de acceso, registro y «Mis datos» (--mat-sys-surface-variant). Llega de la paleta azure; no extender.",
         "tonalRamp": [
           "oklch(15% 0.008 277.0)",
           "oklch(26% 0.011 277.0)",
@@ -340,17 +340,33 @@
       "name": "Botón de texto",
       "kind": "button",
       "refersTo": "boton-texto",
-      "description": "Sin fondo ni borde: navegación, «Editar», «Reintentar». Atenuado en gris de asfalto para lo delicado («Eliminar»).",
-      "html": "<button class=\"ds-btn ds-btn--texto\" type=\"button\">Editar</button>\n<button class=\"ds-btn ds-btn--texto ds-btn--texto--atenuado\" type=\"button\">Eliminar</button>",
-      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--texto{background:transparent;color:#002147;padding:0 .75rem;box-shadow:inset 0 0 0 0 rgba(0,33,71,0);transition:box-shadow .12s ease}.ds-btn--texto:hover{box-shadow:inset 0 0 0 999px rgba(0,33,71,.08)}.ds-btn--texto:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--texto:active{box-shadow:inset 0 0 0 999px rgba(0,33,71,.12)}.ds-btn--texto--atenuado{color:#55606e}.ds-btn--texto--atenuado:hover{box-shadow:inset 0 0 0 999px rgba(85,96,110,.08)}.ds-btn--texto--atenuado:active{box-shadow:inset 0 0 0 999px rgba(85,96,110,.12)}"
+      "description": "Sin fondo ni borde: navegación, «Editar», «Reintentar». Atenuado en gris de asfalto para lo delicado («Eliminar»), que queda deshabilitado donde el servidor no permite eliminar.",
+      "html": "<button class=\"ds-btn ds-btn--texto\" type=\"button\">Editar</button>\n<button class=\"ds-btn ds-btn--texto ds-btn--texto--atenuado\" type=\"button\">Eliminar</button><button class=\"ds-btn ds-btn--texto ds-btn--texto--atenuado\" type=\"button\" disabled>Eliminar</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--texto{background:transparent;color:#002147;padding:0 .75rem;box-shadow:inset 0 0 0 0 rgba(0,33,71,0);transition:box-shadow .12s ease}.ds-btn--texto:hover{box-shadow:inset 0 0 0 999px rgba(0,33,71,.08)}.ds-btn--texto:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--texto:active{box-shadow:inset 0 0 0 999px rgba(0,33,71,.12)}.ds-btn--texto--atenuado{color:#55606e}.ds-btn--texto--atenuado:hover{box-shadow:inset 0 0 0 999px rgba(85,96,110,.08)}.ds-btn--texto--atenuado:active{box-shadow:inset 0 0 0 999px rgba(85,96,110,.12)}.ds-btn--texto:disabled{color:rgba(26,27,31,.38);box-shadow:none;cursor:default}"
+    },
+    {
+      "name": "Botón peligroso",
+      "kind": "button",
+      "refersTo": "boton-peligroso",
+      "description": "Relleno, rojo de baliza con texto blanco: aceptar una confirmación destructiva («Eliminar», «Descartar»). Solo aparece en diálogos de confirmación.",
+      "html": "<button class=\"ds-btn ds-btn--alto ds-btn--peligroso\" type=\"button\">Eliminar</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--peligroso{background:#c8102e;color:#fff;box-shadow:inset 0 0 0 0 rgba(255,255,255,0);transition:box-shadow .12s ease}.ds-btn--peligroso:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.08)}.ds-btn--peligroso:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--peligroso:active{box-shadow:inset 0 0 0 999px rgba(255,255,255,.12)}"
     },
     {
       "name": "Campo relleno",
       "kind": "input",
       "refersTo": "campo-relleno",
-      "description": "El campo habitual: fondo relleno, subrayado que pasa a 2px de azul con el foco y error en texto junto al campo.",
+      "description": "El campo de acceso, registro y «Mis datos»: fondo relleno, subrayado que pasa a 2px de azul con el foco y error en texto junto al campo.",
       "html": "<label class=\"ds-campo\"><span class=\"ds-campo__etiqueta\">Nombre</span><input class=\"ds-campo__control\" type=\"text\" autocomplete=\"off\" /></label>\n<label class=\"ds-campo ds-campo--error\"><span class=\"ds-campo__etiqueta\">Código INE</span><input class=\"ds-campo__control\" type=\"text\" inputmode=\"numeric\" value=\"1\" aria-invalid=\"true\" aria-describedby=\"ds-campo-error\" /><span class=\"ds-campo__ayuda\" id=\"ds-campo-error\">El código INE son dos dígitos; los ceros iniciales cuentan.</span></label>",
       "css": ".ds-campo{display:block;position:relative;box-sizing:border-box;width:100%;max-width:26rem;margin-bottom:1rem;padding:1rem 1rem .5rem;border-radius:.25rem .25rem 0 0;background:#e0e2ec;font:400 1rem/1.5 system-ui,sans-serif}.ds-campo__etiqueta{display:block;font-size:.75rem;line-height:1rem;color:#44474e}.ds-campo__control{display:block;width:100%;margin-top:.125rem;padding:0;border:0;background:transparent;color:#1a1b1f;font:inherit;outline:none}.ds-campo::after{content:'';position:absolute;inset:auto 0 0;height:1px;background:#44474e}.ds-campo:hover::after{background:#1a1b1f}.ds-campo:focus-within::after,.ds-campo:active::after{height:2px;background:#002147}.ds-campo__control:focus-visible{outline:none}.ds-campo__ayuda{display:block;margin-top:.25rem;font-size:.75rem;line-height:1rem;color:#44474e}.ds-campo--error::after,.ds-campo--error:focus-within::after{background:#ba1a1a}.ds-campo--error .ds-campo__etiqueta,.ds-campo--error .ds-campo__ayuda{color:#ba1a1a}"
+    },
+    {
+      "name": "Campo perfilado",
+      "kind": "input",
+      "refersTo": "campo-perfilado",
+      "description": "El campo de los diálogos de gestión territorial (3.5rem): borde de contorno que pasa a 2px de azul con el foco, la misma apariencia que el buscador; el error del servidor se lee junto al campo.",
+      "html": "<label class=\"ds-perfilado\"><span class=\"ds-perfilado__etiqueta\">Código INE</span><input class=\"ds-perfilado__control\" type=\"text\" inputmode=\"numeric\" autocomplete=\"off\" /></label><label class=\"ds-perfilado ds-perfilado--error\"><span class=\"ds-perfilado__etiqueta\">Código INE</span><input class=\"ds-perfilado__control\" type=\"text\" inputmode=\"numeric\" value=\"18\" aria-invalid=\"true\" aria-describedby=\"ds-perfilado-error\" /><span class=\"ds-perfilado__ayuda\" id=\"ds-perfilado-error\">El territorio queda fuera de la cobertura peninsular.</span></label>",
+      "css": ".ds-perfilado{display:block;box-sizing:border-box;width:100%;max-width:26rem;margin-bottom:1rem;padding:.75rem 1rem .5rem;border:1px solid #74777f;border-radius:.25rem;background:transparent;font:400 1rem/1.5 system-ui,sans-serif}.ds-perfilado__etiqueta{display:block;font-size:.75rem;line-height:1rem;color:#44474e}.ds-perfilado__control{display:block;width:100%;margin-top:.125rem;padding:0;border:0;background:transparent;color:#1a1b1f;font:inherit;outline:none}.ds-perfilado:hover{border-color:#1a1b1f}.ds-perfilado:focus-within{border-color:#002147;box-shadow:inset 0 0 0 1px #002147}.ds-perfilado__control:focus-visible{outline:none}.ds-perfilado--error{border-color:#ba1a1a;box-shadow:inset 0 0 0 1px #ba1a1a}.ds-perfilado--error .ds-perfilado__etiqueta{color:#ba1a1a}.ds-perfilado__ayuda{display:block;margin-top:.25rem;font-size:.75rem;line-height:1rem;color:#ba1a1a}"
     },
     {
       "name": "Buscador perfilado",
@@ -372,9 +388,9 @@
       "name": "Diálogo",
       "kind": "custom",
       "refersTo": "dialogo",
-      "description": "Papel de radio 16px y sombra-5 que pide una decisión: título, cierre, formulario en columna y acciones a la derecha.",
+      "description": "Papel de radio 16px y sombra-5 que pide una decisión: título, cierre, formulario en columna con campos perfilados y acciones a la derecha.",
       "html": "<div class=\"ds-dialogo\" role=\"dialog\" aria-modal=\"true\" aria-labelledby=\"ds-dialogo-titulo\"><header class=\"ds-dialogo__cabecera\"><h2 class=\"ds-dialogo__titulo\" id=\"ds-dialogo-titulo\">Nueva comunidad</h2><button class=\"ds-dialogo__cerrar\" type=\"button\" aria-label=\"Cerrar\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M18 6L6 18\"/><path d=\"M6 6l12 12\"/></svg></button></header><div class=\"ds-dialogo__contenido\"><label class=\"ds-campo\"><span class=\"ds-campo__etiqueta\">Código INE</span><input class=\"ds-campo__control\" type=\"text\" inputmode=\"numeric\" autocomplete=\"off\" /></label><div class=\"ds-dialogo__acciones\"><button class=\"ds-btn ds-btn--secundario ds-btn--alto\" type=\"button\">Cancelar</button><button class=\"ds-btn ds-btn--primario ds-btn--alto\" type=\"button\">Guardar</button></div></div></div>",
-      "css": ".ds-dialogo{display:flex;flex-direction:column;gap:1rem;box-sizing:border-box;width:30rem;max-width:90vw;padding:1.5rem;border-radius:1rem;background:#fff;box-shadow:0 1rem 2.5rem rgba(0,33,71,.2);color:#1a1b1f;font:400 1rem/1.5 system-ui,sans-serif}.ds-dialogo__cabecera{display:flex;align-items:center;justify-content:space-between;gap:.75rem}.ds-dialogo__titulo{margin:0;font-size:1.25rem;font-weight:700;line-height:1.25}.ds-dialogo__cerrar{display:grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border:0;border-radius:9999px;background:transparent;color:#1a1b1f;cursor:pointer}.ds-dialogo__cerrar svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-dialogo__cerrar:hover{background:rgba(0,33,71,.08)}.ds-dialogo__cerrar:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-dialogo__cerrar:active{background:rgba(0,33,71,.12)}.ds-dialogo__contenido{display:flex;flex-direction:column;gap:1rem}.ds-dialogo__acciones{display:flex;justify-content:flex-end;gap:.75rem;margin-top:.75rem}.ds-campo{display:block;position:relative;box-sizing:border-box;width:100%;padding:1rem 1rem .5rem;border-radius:.25rem .25rem 0 0;background:#e0e2ec}.ds-campo__etiqueta{display:block;font-size:.75rem;line-height:1rem;color:#44474e}.ds-campo__control{display:block;width:100%;margin-top:.125rem;padding:0;border:0;background:transparent;color:#1a1b1f;font:inherit;outline:none}.ds-campo::after{content:'';position:absolute;inset:auto 0 0;height:1px;background:#44474e}.ds-campo:hover::after{background:#1a1b1f}.ds-campo:focus-within::after,.ds-campo:active::after{height:2px;background:#002147}.ds-campo__control:focus-visible{outline:none}.ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--primario{background:#002147;color:#fff;box-shadow:inset 0 0 0 0 rgba(255,255,255,0);transition:box-shadow .12s ease}.ds-btn--primario:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.08)}.ds-btn--primario:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--primario:active{box-shadow:inset 0 0 0 999px rgba(255,255,255,.12)}.ds-btn--secundario{background:transparent;color:#002147;border:1px solid #74777f;box-shadow:inset 0 0 0 0 rgba(0,33,71,0);transition:box-shadow .12s ease}.ds-btn--secundario:hover{box-shadow:inset 0 0 0 999px rgba(0,33,71,.08)}.ds-btn--secundario:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--secundario:active{box-shadow:inset 0 0 0 999px rgba(0,33,71,.12)}"
+      "css": ".ds-dialogo{display:flex;flex-direction:column;gap:1rem;box-sizing:border-box;width:30rem;max-width:90vw;padding:1.5rem;border-radius:1rem;background:#fff;box-shadow:0 1rem 2.5rem rgba(0,33,71,.2);color:#1a1b1f;font:400 1rem/1.5 system-ui,sans-serif}.ds-dialogo__cabecera{display:flex;align-items:center;justify-content:space-between;gap:.75rem}.ds-dialogo__titulo{margin:0;font-size:1.25rem;font-weight:700;line-height:1.25}.ds-dialogo__cerrar{display:grid;place-items:center;width:2.5rem;height:2.5rem;padding:0;border:0;border-radius:9999px;background:transparent;color:#1a1b1f;cursor:pointer}.ds-dialogo__cerrar svg{width:1.25rem;height:1.25rem;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}.ds-dialogo__cerrar:hover{background:rgba(0,33,71,.08)}.ds-dialogo__cerrar:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-dialogo__cerrar:active{background:rgba(0,33,71,.12)}.ds-dialogo__contenido{display:flex;flex-direction:column;gap:1rem}.ds-dialogo__acciones{display:flex;justify-content:flex-end;gap:.75rem;margin-top:.75rem}.ds-campo{display:block;box-sizing:border-box;width:100%;height:3.5rem;padding:.75rem 1rem .5rem;border:1px solid #74777f;border-radius:.25rem;background:transparent}.ds-campo__etiqueta{display:block;font-size:.75rem;line-height:1rem;color:#44474e}.ds-campo__control{display:block;width:100%;margin-top:.125rem;padding:0;border:0;background:transparent;color:#1a1b1f;font:inherit;outline:none}.ds-campo:hover{border-color:#1a1b1f}.ds-campo:focus-within{border-color:#002147;box-shadow:inset 0 0 0 1px #002147}.ds-campo__control:focus-visible{outline:none}.ds-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:2.5rem;padding:0 1.5rem;border:0;border-radius:9999px;font:500 .875rem/1.25 system-ui,sans-serif;letter-spacing:.006rem;text-decoration:none;cursor:pointer}.ds-btn--alto{height:3rem}.ds-btn--primario{background:#002147;color:#fff;box-shadow:inset 0 0 0 0 rgba(255,255,255,0);transition:box-shadow .12s ease}.ds-btn--primario:hover{box-shadow:inset 0 0 0 999px rgba(255,255,255,.08)}.ds-btn--primario:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--primario:active{box-shadow:inset 0 0 0 999px rgba(255,255,255,.12)}.ds-btn--secundario{background:transparent;color:#002147;border:1px solid #74777f;box-shadow:inset 0 0 0 0 rgba(0,33,71,0);transition:box-shadow .12s ease}.ds-btn--secundario:hover{box-shadow:inset 0 0 0 999px rgba(0,33,71,.08)}.ds-btn--secundario:focus-visible{outline:2px solid #002147;outline-offset:3px}.ds-btn--secundario:active{box-shadow:inset 0 0 0 999px rgba(0,33,71,.12)}"
     },
     {
       "name": "Aviso en línea",
@@ -426,7 +442,7 @@
       },
       {
         "name": "The Baliza Rule",
-        "body": "El rojo de baliza señala, no decora: solo donde la vista debe detenerse. Guion del antetítulo, remate del buscador de seguimiento, número de paso y aviso de error; lo que no necesita esa atención es azul de señalización o gris de asfalto. Comprobación: dos acentos rojos a la vista en una misma tarjeta es un error de sistema.",
+        "body": "El rojo de baliza señala, no decora: solo donde la vista debe detenerse. Guion del antetítulo, remate del buscador de seguimiento, número de paso, aviso de error y el botón de aceptar de una confirmación destructiva, que es la única acción que colorea; lo que no necesita esa atención es azul de señalización o gris de asfalto. Comprobación: dos acentos rojos a la vista en una misma tarjeta, o un botón relleno en rojo fuera de una confirmación destructiva, es un error de sistema.",
         "section": "colors"
       },
       {
@@ -471,16 +487,16 @@
       "**Do** tratar de tú a la persona usuaria («Tu mercancía», «Indica el nombre»)."
     ],
     "donts": [
-      "**Don't** usar Material sin adaptar: su azul `#005cbb`, sus esquinas de 28px, ni sus FAB o chips por defecto.",
-      "**Don't** cargar fuentes web, fuentes de iconos ni librerías de iconos; la única familia es `system-ui`.",
+      "**Don't** usar Material sin adaptar: su azul `#005cbb`, esquinas de 28px, ni FAB o chips por defecto.",
+      "**Don't** cargar fuentes web ni de iconos, ni librerías de iconos; la única familia es `system-ui`.",
       "**Don't** añadir degradados llamativos, cristal con desenfoque ni sombras negras y duras sobre el papel.",
       "**Don't** usar el ámbar cálido (#b8822e) como texto (3,3:1) ni el rojo de formulario (#ba1a1a) fuera de `mat-error`.",
       "**Don't** aplicar `--tl-sys-box-shadow-5` (20 %) fuera de diálogos y avisos temporales, ni pasar del 8 % en una tarjeta.",
-      "**Don't** crear un color, un radio o un tamaño de letra nuevo sin token.",
+      "**Don't** crear un color, radio o tamaño de letra nuevo sin token.",
       "**Don't** dejar un elemento sin foco visible: 2px de azul de señalización, también en los controles de Material.",
       "**Don't** decir un estado solo con color: el tipo en negrita en los avisos, `aria-sort`, `role=\"alert\"`.",
       "**Don't** tomar colores de Ruta clásica o Logística premium para un token nuevo: su aplicación está por decidir (ADR-06).",
-      "**Don't** resolver una pantalla con letras gigantes en degradado, emojis, confeti ni animaciones de entrada."
+      "**Don't** usar letras gigantes en degradado, emojis, confeti ni animaciones de entrada."
     ]
   }
 }

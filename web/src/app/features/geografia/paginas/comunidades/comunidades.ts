@@ -1,4 +1,12 @@
-import { Component, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  TemplateRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { MatFormField, MatLabel } from '@angular/material/form-field';
@@ -28,6 +36,9 @@ import {
   NOMBRE_TRABAJADOR_EJEMPLO,
   RUTA_GESTION,
   explicarNoDisponible,
+  idDelMotivo,
+  motivoDeEliminacion,
+  seElimina,
 } from '../pantalla';
 
 /** Estado inicial del listado: sin búsqueda y por código INE ascendente. */
@@ -86,6 +97,12 @@ export class Comunidades {
     viewChild.required<TemplateRef<PlantillaColumna<Comunidad>>>('enlaceNombre');
   private readonly accionesFila =
     viewChild.required<TemplateRef<PlantillaColumna<Comunidad>>>('accionesFila');
+  private readonly buscador = viewChild.required<ElementRef<HTMLInputElement>>('buscador');
+
+  /** Lo que cada fila explica sobre su eliminación, antes de pulsar «Eliminar». */
+  protected readonly seElimina = seElimina;
+  protected readonly motivoDeEliminacion = motivoDeEliminacion;
+  protected readonly idDelMotivo = idDelMotivo;
 
   /** Solo el nombre de la comunidad enlaza: lleva a sus provincias. */
   protected readonly columnas = computed<readonly ColumnaTabla<Comunidad>[]>(() => [
@@ -154,6 +171,11 @@ export class Comunidades {
       : 'No hay comunidades que coincidan con la búsqueda.',
   );
 
+  /** El vacío de una búsqueda ofrece borrarla; el del catálogo, no hay nada que borrar. */
+  protected readonly accionDelVacio = computed(() =>
+    this.estado.valor().busqueda.trim() === '' ? null : 'Borrar búsqueda',
+  );
+
   protected readonly porCodigo = (comunidad: Comunidad): string => comunidad.code;
 
   constructor() {
@@ -175,6 +197,13 @@ export class Comunidades {
 
   protected alBuscar(evento: Event): void {
     this.estado.actualizar({ busqueda: (evento.target as HTMLInputElement).value });
+  }
+
+  /** Borra la búsqueda: vuelven todas las filas y el foco pasa al buscador. */
+  protected borrarBusqueda(): void {
+    this.estado.actualizar({ busqueda: '' });
+    // El botón de borrar desaparece con el vacío: el foco se mueve antes de que ocurra
+    this.buscador().nativeElement.focus();
   }
 
   protected alOrdenar(orden: OrdenTabla): void {
@@ -214,10 +243,8 @@ export class Comunidades {
   }
 
   protected async eliminar(comunidad: Comunidad): Promise<void> {
-    if (!comunidad.canDelete) {
-      this.notificaciones.advertencia(
-        `«${comunidad.name}» no se puede eliminar: ${comunidad.deleteBlockedReason}.`,
-      );
+    // La fila solo ofrece «Eliminar» donde el servidor lo permite
+    if (!seElimina(comunidad)) {
       return;
     }
     const confirmado = await this.confirmacion.open(
@@ -226,6 +253,7 @@ export class Comunidades {
         mensaje: `¿Seguro que quieres eliminar «${comunidad.name}»?`,
         detalle: 'Esta acción no se puede deshacer.',
         textoAceptar: 'Eliminar',
+        peligrosa: true,
       },
     );
     if (!confirmado) {

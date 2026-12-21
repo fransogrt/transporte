@@ -72,6 +72,11 @@ function filaPorCodigo(pagina: Element, codigo: string): HTMLTableRowElement {
   )!;
 }
 
+/** El texto del estado vacío del listado, con los espacios normalizados. */
+function textoDelVacio(pagina: Element): string | undefined {
+  return pagina.querySelector('.c-tabla__vacio')?.textContent?.replace(/\s+/g, ' ').trim();
+}
+
 function codigos(pagina: Element): (string | undefined)[] {
   return [...pagina.querySelectorAll('tbody tr .c-tabla__codigo')].map((celda) =>
     celda.textContent?.trim(),
@@ -348,11 +353,17 @@ describe('Comunidades autónomas del panel de trabajador', () => {
 
     escribir(pagina.querySelector('input[type="search"]')!, '99');
     await harness.fixture.whenStable();
-    expect(pagina.querySelector('.c-tabla__vacio')?.textContent?.trim()).toBe(
-      'No hay comunidades que coincidan con la búsqueda.',
+    expect(textoDelVacio(pagina)).toBe(
+      'No hay comunidades que coincidan con la búsqueda. Borrar búsqueda',
     );
+    // El vacío de una búsqueda ofrece borrarla: vuelven todas las filas y el foco, al buscador
+    botonDe(pagina, 'Borrar búsqueda').click();
+    await harness.fixture.whenStable();
+    expect(pagina.querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('');
+    expect(codigos(pagina)).toEqual(['01', '02', '09', '16', '97']);
+    expect(botonDe(pagina, 'Borrar búsqueda')).toBeUndefined();
+    expect(document.activeElement).toBe(pagina.querySelector('input[type="search"]'));
 
-    escribir(pagina.querySelector('input[type="search"]')!, '');
     botonDe(pagina.querySelector('th')!.parentElement!, 'Comunidad autónoma').click();
     await harness.fixture.whenStable();
     expect(codigos(pagina)).toEqual(['01', '02', '09', '97', '16']);
@@ -442,17 +453,68 @@ describe('Comunidades autónomas del panel de trabajador', () => {
     expect(await textoDelUltimoAviso()).toContain('«Renombrada» se ha actualizado.');
   });
 
-  it('no elimina una comunidad con provincias y explica el motivo', async () => {
+  it('no ofrece eliminar una comunidad con provincias y explica el motivo en la fila', async () => {
     await abrir();
-    botonDe(filaPorCodigo(pagina, '01'), 'Eliminar').click();
-    await harness.fixture.whenStable();
-
-    expect(await documentos.hasHarness(MatDialogHarness)).toBe(false);
-    expect(await textoDelUltimoAviso()).toContain(
-      '«Andalucía» no se puede eliminar: tiene 8 provincias.',
+    const fila = filaPorCodigo(pagina, '01');
+    const eliminar = botonDe(fila, 'Eliminar');
+    // El servidor no permite eliminarla: la acción se ofrece como no disponible
+    expect(eliminar.disabled).toBe(true);
+    // …y el motivo que calcula se lee en la fila, antes de pulsarlo, y describe al botón
+    const motivo = fila.querySelector<HTMLElement>('.l-gestion__motivo')!;
+    expect(motivo.textContent?.trim()).toBe('No se puede eliminar: tiene 8 provincias.');
+    expect(eliminar.getAttribute('aria-describedby')).toBe(motivo.id);
+    expect(document.getElementById(motivo.id)).toBe(motivo);
+    // Las demás filas con provincias, igual; la que no tiene, con la acción disponible y sin motivo
+    expect(botonDe(filaPorCodigo(pagina, '02'), 'Eliminar').disabled).toBe(true);
+    expect(filaPorCodigo(pagina, '02').querySelector('.l-gestion__motivo')?.textContent).toContain(
+      'tiene 3 provincias',
     );
+    const libre = filaPorCodigo(pagina, '97');
+    expect(botonDe(libre, 'Eliminar').disabled).toBe(false);
+    expect(botonDe(libre, 'Editar').disabled).toBe(false);
+    expect(libre.querySelector('.l-gestion__motivo')).toBeNull();
+    expect(botonDe(libre, 'Eliminar').getAttribute('aria-describedby')).toBeNull();
+    // Cada fila que no se puede eliminar lleva su motivo, y solo esas
+    expect(pagina.querySelectorAll('.l-gestion__motivo').length).toBe(4);
+
+    // Pulsar donde no está disponible no abre diálogo, no avisa y no pide nada al servidor:
+    // el aviso temporal se reserva para cuando el servidor rechaza una baja que parecía posible
+    eliminar.click();
+    await harness.fixture.whenStable();
+    expect(await documentos.hasHarness(MatDialogHarness)).toBe(false);
+    expect(await documentos.hasHarness(MatSnackBarHarness)).toBe(false);
     http.expectNone({ method: 'DELETE', url: '/api/communities/01' });
     expect(codigos(pagina)).toContain('01');
+  });
+
+  it('si el servidor rechaza una baja que parecía posible, lo avisa y vuelve a leer el listado', async () => {
+    // La fila se leyó sin provincias; otra persona creó una antes de confirmar la baja
+    await abrir();
+    botonDe(filaPorCodigo(pagina, '97'), 'Eliminar').click();
+    await harness.fixture.whenStable();
+    await (
+      await (
+        await documentos.getHarness(MatDialogHarness)
+      ).getHarness(MatButtonHarness.with({ text: 'Eliminar' }))
+    ).click();
+    await responder(
+      { method: 'DELETE', url: '/api/communities/97' },
+      {
+        detail: 'La comunidad no se puede eliminar: tiene 1 provincia.',
+      },
+      409,
+    );
+    // La nueva lectura ya explica la fila como las demás
+    await responder({ method: 'GET', url: '/api/communities' }, [
+      ...COMUNIDADES.slice(0, 4),
+      comunidad('97', 'Comunidad de prueba', 1),
+    ]);
+
+    expect(await textoDelUltimoAviso()).toContain(
+      'Error. La comunidad no se puede eliminar: tiene 1 provincia.',
+    );
+    expect(codigos(pagina)).toContain('97');
+    expect(botonDe(filaPorCodigo(pagina, '97'), 'Eliminar').disabled).toBe(true);
   });
 
   it('elimina una comunidad sin provincias solo al confirmar', async () => {
@@ -465,6 +527,18 @@ describe('Comunidades autónomas del panel de trabajador', () => {
       '¿Seguro que quieres eliminar «Comunidad de prueba»?',
     );
     expect(await confirmacion.getText()).toContain('Esta acción no se puede deshacer.');
+    // La confirmación es destructiva: aceptar se distingue del azul de «Guardar» y lo irreversible se lee con peso
+    const aceptar = document.querySelector('mat-dialog-container .confirmacion__aceptar')!;
+    expect(aceptar.textContent?.trim()).toBe('Eliminar');
+    expect(aceptar.classList.contains('confirmacion__aceptar--peligroso')).toBe(true);
+    expect(
+      document
+        .querySelector('mat-dialog-container .confirmacion__detalle')
+        ?.classList.contains('confirmacion__detalle--peligroso'),
+    ).toBe(true);
+    const cancelar = document.querySelector('mat-dialog-container .confirmacion__acciones button')!;
+    expect(cancelar.textContent?.trim()).toBe('Cancelar');
+    expect(cancelar.classList.contains('confirmacion__aceptar--peligroso')).toBe(false);
 
     await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
     await expect.poll(() => documentos.hasHarness(MatDialogHarness)).toBe(false);
@@ -507,9 +581,43 @@ describe('Comunidades autónomas del panel de trabajador', () => {
     await responder({ method: 'GET', url: '/api/communities' }, [...COMUNIDADES.slice(0, 4), otra]);
 
     expect(codigos(pagina)).toEqual(['01', '02', '09', '16', '98']);
+    expect(await textoDelUltimoAviso()).toContain('«Comunidad de prueba» se ha eliminado.');
+    // La fila que ocupa su lugar sí se puede eliminar: sus dos acciones están disponibles
+    // y el foco va a la primera, «Editar»
+    expect(botonDe(filaPorCodigo(pagina, '98'), 'Eliminar').disabled).toBe(false);
     await expect
       .poll(() => document.activeElement)
       .toBe(botonDe(filaPorCodigo(pagina, '98'), 'Editar'));
+  });
+
+  it('tras eliminar una fila, el foco pasa a «Editar» aunque la que ocupa su lugar no se pueda eliminar', async () => {
+    // «Comunidad de prueba» va seguida de una comunidad con provincias, que el servidor no deja eliminar
+    const conProvincias = comunidad('98', 'Con provincias', 2);
+    await abrir('/gestion-territorial', [...COMUNIDADES, conProvincias]);
+    const eliminar = botonDe(filaPorCodigo(pagina, '97'), 'Eliminar');
+    eliminar.focus();
+    eliminar.click();
+    await harness.fixture.whenStable();
+    await (
+      await (
+        await documentos.getHarness(MatDialogHarness)
+      ).getHarness(MatButtonHarness.with({ text: 'Eliminar' }))
+    ).click();
+    await responder({ method: 'DELETE', url: '/api/communities/97' }, null, 204);
+    await responder({ method: 'GET', url: '/api/communities' }, [
+      ...COMUNIDADES.slice(0, 4),
+      conProvincias,
+    ]);
+
+    // Su lugar lo ocupa la siguiente, cuyo «Eliminar» está deshabilitado: no recibe el foco,
+    // y este pasa a la acción disponible de esa fila
+    expect(codigos(pagina)).toEqual(['01', '02', '09', '16', '98']);
+    expect(botonDe(filaPorCodigo(pagina, '98'), 'Eliminar').disabled).toBe(true);
+    await expect
+      .poll(() => document.activeElement)
+      .toBe(botonDe(filaPorCodigo(pagina, '98'), 'Editar'));
+    await harness.fixture.whenStable();
+    expect(document.activeElement).toBe(botonDe(filaPorCodigo(pagina, '98'), 'Editar'));
   });
 
   it('tras eliminar la única fila, el foco pasa al botón de alta', async () => {
