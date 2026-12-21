@@ -1,5 +1,5 @@
 ---
-description: Acceso JPA del catálogo con entidades y proyecciones en subcarpetas de repository, listados con capacidad de eliminación y ordenación, detalles por nivel, organización de repository y dao, configuración de MariaDB y reglas de integridad e históricos.
+description: Acceso JPA del catálogo con un DAO por tabla cuyas consultas llama el repositorio, entidades y proyecciones en subcarpetas de repository, listados con capacidad de eliminación y ordenación, detalles por nivel, configuración de MariaDB y reglas de integridad e históricos.
 ---
 
 # Persistencia
@@ -9,28 +9,30 @@ description: Acceso JPA del catálogo con entidades y proyecciones en subcarpeta
 La implementación está en
 `back/src/main/java/es/transporteslevante/modules/logistics/internal/persistence/`:
 
-- `repository/` contiene `CatalogRepository`, que trabaja con `EntityManager`:
-  proyecta las lecturas, bloquea y vuelca las escrituras, y no expone entidades
-  ni proxies.
+- `dao/` contiene un DAO por tabla: `CommunityDao`, `ProvinceDao`,
+  `MunicipalityDao` y `ZoneDao`. Son el único lugar con `EntityManager`, JPQL,
+  SQL nativo y sesión de Hibernate: cada uno tiene las consultas, el bloqueo y
+  las escrituras de su tabla, que vuelca antes de devolver. Devuelven
+  proyecciones o la entidad de la fila bloqueada.
+- `repository/` contiene `CatalogRepository`, que no tiene consultas ni usa
+  JPA: llama a los DAO, combina sus resultados y los convierte a modelos de
+  dominio o a records de respuesta, y no expone entidades ni proxies.
 - `repository/entity/` contiene las entidades JPA del catálogo
   (`AutonomousCommunityEntity`, `ProvinceEntity`, `MunicipalityEntity` y
   `LogisticZoneEntity`), separadas del dominio.
 - `repository/view/` contiene las proyecciones de lectura (`CommunityView`,
   `ProvinceView`, `ProvinceRefView`, `MunicipalityView` y `ZoneView`) y los
   listados con recuento y capacidad de baja (`CommunityListingView`,
-  `ProvinceListingView` y `MunicipalityListingView`), que el repositorio
-  construye por JPQL, salvo el de municipios, que se construye desde tuplas de
+  `ProvinceListingView` y `MunicipalityListingView`), que los DAO construyen
+  por JPQL, salvo el de municipios, que construyen desde tuplas de
   SQL nativo (ADR-12 de [Decisiones del backend](ADR.md)). Sus conversiones y las de las entidades son
   públicas porque cruzan paquetes, y siguen siendo internas al módulo.
-- `dao/` contiene únicamente `.gitkeep`. Es un espacio reservado, sin clases
-  ni llamadas desde el repositorio.
 
 La implementación `CatalogServiceImpl`, en `internal/domain/service/impl/`,
 utiliza el repositorio directamente y delimita las transacciones; es la única
 clase de `domain/` que lo hace y la interfaz `CatalogService` no depende de
-persistencia (ADR-09 de [Decisiones del backend](ADR.md)). No hay un paso
-intermedio por DAO. Esta distribución aplica ADR-08 de
-[Decisiones del backend](ADR.md).
+persistencia (ADR-09 de [Decisiones del backend](ADR.md)). Esta distribución
+aplica ADR-08 de [Decisiones del backend](ADR.md), que fija el paso por DAO.
 
 Los records de `internal/domain/model/` son modelos del dominio, no entidades
 JPA: no llevan anotaciones de persistencia ni dependen de Hibernate. La raíz
@@ -40,10 +42,9 @@ guarda los territorios y la zona logística; `ref/`, las referencias ligeras
 (`CommunityDetail`, `ProvinceDetail`) no son modelos: son records de datos de
 `internal/domain/dto/`, que reúnen un territorio con la lista completa de sus
 hijos. En la raíz de `model/`,
-`DeletionStatus` expresa si un territorio se puede borrar y con qué motivo. Las entidades solo se usan desde `persistence/`;
-dos reglas de
+`DeletionStatus` expresa si un territorio se puede borrar y con qué motivo. Las entidades solo se usan desde `persistence/` y `CatalogRepository` no depende de JPA:
 `back/src/test/java/es/transporteslevante/modules/logistics/CatalogArchitectureTest.java`
-lo comprueban con ArchUnit. El catálogo no usa repositorios de Spring Data:
+lo comprueba con ArchUnit. El catálogo no usa repositorios de Spring Data:
 `back/pom.xml` incluye ese arranque por su configuración automática de JPA.
 
 ## Entidades y asociaciones
@@ -95,14 +96,14 @@ detalles, y ninguno de los dos tiene endpoint.
 
 ## Escrituras, bloqueos y errores
 
-Cada edición bloquea antes su fila con `EntityManager.find` en modo
-`PESSIMISTIC_WRITE`: el SQL es un `SELECT ... FOR UPDATE` sobre una sola tabla,
-sin `JOIN`, de modo que las asociaciones diferidas no amplían el bloqueo. Las
-altas usan `persist`, las ediciones modifican la entidad bloqueada y las bajas
-son sentencias `DELETE` de JPQL que devuelven las filas afectadas. Altas y
-ediciones se vuelcan con `flush()` antes de devolver, y las bajas se ejecutan de
-inmediato: la base de datos responde dentro de la operación y el error se
-traduce en el repositorio, no al confirmar.
+Cada edición bloquea antes su fila: el DAO la busca con `EntityManager.find`
+en modo `PESSIMISTIC_WRITE`, y el SQL es un `SELECT ... FOR UPDATE` sobre una
+sola tabla, sin `JOIN`, de modo que las asociaciones diferidas no amplían el
+bloqueo. Las altas usan `persist`, las ediciones modifican la entidad bloqueada
+y las bajas son sentencias `DELETE` de JPQL que devuelven las filas afectadas.
+Altas y ediciones se vuelcan con `flush()` antes de devolver, y las bajas se
+ejecutan de inmediato: la base de datos responde dentro de la operación y el
+error se traduce antes de salir de la persistencia, no al confirmar.
 
 Las bajas ordinarias no toman bloqueos: las decide la integridad referencial de
 la base. La baja excepcional de la última capital sí los toma (ADR-10 de
