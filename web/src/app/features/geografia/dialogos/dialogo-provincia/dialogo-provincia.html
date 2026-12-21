@@ -6,8 +6,9 @@
         <button matButton type="button" (click)="cargar()">Reintentar</button>
       </p>
     }
+    <!-- Recibe el foco cuando el servidor rechaza el guardado sin señalar un campo -->
     @if (errorServidor()) {
-      <p class="dialogo-provincia__error" role="alert">{{ errorServidor() }}</p>
+      <p class="dialogo-provincia__error" role="alert" tabindex="-1">{{ errorServidor() }}</p>
     }
 
     @if (editando) {

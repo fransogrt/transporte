@@ -26,6 +26,7 @@ import { buscarFilas } from '../../../../core/estado-tablas/consulta';
 import { Dialogo } from '../../../../shared/ui/componentes/dialogo/dialogo';
 import { ConfirmacionService } from '../../../../shared/ui/dialogos/confirmacion/confirmacion-service';
 import { DescarteProtegido, falloDeGuardado, rechazarEnElCampo } from '../descarte-protegido';
+import { FocoDelGuardado } from '../foco-del-guardado';
 
 /** Datos de apertura del diálogo de provincia: alta vacía o edición de una existente. */
 export interface DatosDialogoProvincia {
@@ -78,6 +79,7 @@ export class DialogoProvincia {
   private readonly catalogo = inject(CatalogApi);
   private readonly confirmacion = inject(ConfirmacionService);
   protected readonly descarte = new DescarteProtegido();
+  protected readonly foco = new FocoDelGuardado();
 
   protected readonly editando = this.data.modo === 'edicion';
   /**
@@ -189,8 +191,10 @@ export class DialogoProvincia {
       this.comunidades.set(comunidades);
       this.municipios.set(municipios);
       this.formulario.controls.zona.enable();
+      // En el alta la capital no se elige ni se envía: su control queda deshabilitado, así
+      // un rechazo que la señale se explica en el aviso y no junto a un campo que no existe
       this.formulario.controls.capital.reset(
-        { value: this.data.provincia?.capitalCode ?? null, disabled: false },
+        { value: this.data.provincia?.capitalCode ?? null, disabled: !this.editando },
         { emitEvent: false },
       );
       // Lo cargado es el punto de partida: no cuenta como cambio del formulario
@@ -249,6 +253,9 @@ export class DialogoProvincia {
         return;
       }
     }
+    // «Guardar» se deshabilita al enviar y un control deshabilitado suelta el foco:
+    // antes de que ocurra, el foco se queda dentro del diálogo
+    this.foco.alEmpezarAGuardar();
     this.guardando.set(true);
     this.errorServidor.set('');
     try {
@@ -272,6 +279,8 @@ export class DialogoProvincia {
       const fallo = falloDeGuardado(error);
       // El rechazo se lee junto al campo que lo motivó; si no identifica ninguno, en el aviso
       this.errorServidor.set(rechazarEnElCampo(this.formulario, fallo) ? '' : fallo.mensaje);
+      // Y el foco va a ese campo o, si no lo hay, al aviso
+      this.foco.alSerRechazado(fallo);
     } finally {
       this.guardando.set(false);
     }

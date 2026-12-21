@@ -10,7 +10,9 @@ import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatAutocompleteHarness } from '@angular/material/autocomplete/testing';
 import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
+import { firstValueFrom } from 'rxjs';
 import { MatSelectHarness } from '@angular/material/select/testing';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatSnackBarHarness } from '@angular/material/snack-bar/testing';
@@ -165,6 +167,28 @@ function campoDelDialogoOrNull(campo: string): HTMLInputElement | null {
   return dialogo().querySelector<HTMLInputElement>(`input[formControlName="${campo}"]`);
 }
 
+/** Un control del diálogo por su campo: un `input` o un `mat-select`. */
+function controlDelDialogo(campo: string): HTMLElement {
+  return dialogo().querySelector<HTMLElement>(`[formcontrolname="${campo}"]`)!;
+}
+
+/** El aviso del diálogo, que recibe el foco cuando el servidor no señala ningún campo. */
+function avisoDelDialogo(): HTMLElement | null {
+  return dialogo().querySelector<HTMLElement>('.dialogo-provincia__error[tabindex="-1"]');
+}
+
+/** El contenedor del diálogo, en el que el foco espera mientras envía. */
+const CONTENEDOR_DEL_DIALOGO = 'MAT-DIALOG-CONTAINER';
+
+/** Espera a que termine la apertura del diálogo: Material lleva entonces el foco a su primer control. */
+async function aperturaTerminada(): Promise<void> {
+  // En este DOM de pruebas, que no da geometría a los controles, ese foco es el del contenedor;
+  // si llegara después del guardado, pisaría el foco que se quiere comprobar
+  const contenedor = document.querySelector('mat-dialog-container')!;
+  await firstValueFrom(TestBed.inject(MatDialog).getDialogById(contenedor.id)!.afterOpened());
+  await ciclos();
+}
+
 /**
  * Textos de las opciones que ofrece un autocompletado. Sin coincidencias el
  * panel se oculta y no ofrece ninguna.
@@ -297,6 +321,14 @@ describe('Provincias de una comunidad', () => {
 
   async function guardarEnDialogo(): Promise<void> {
     await (await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }))).click();
+    await harness.fixture.whenStable();
+  }
+
+  /** Pulsa «Guardar» con el foco en el botón, como al pulsarlo con teclado o con ratón. */
+  async function guardarEnDialogoConFoco(): Promise<void> {
+    const guardar = await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }));
+    await guardar.focus();
+    await guardar.click();
     await harness.fixture.whenStable();
   }
 
@@ -670,6 +702,180 @@ describe('Provincias de una comunidad', () => {
     );
     expect(dialogo().querySelector('.dialogo-provincia__error[role="alert"]')).toBeNull();
     expect(campoDelDialogo('capital').value).toMatch(/11002|Alcalá del Valle/);
+    await descartarCambiosDelDialogo();
+  });
+
+  it('tras un rechazo del servidor, el foco va al campo que señala y su error se lee asociado a él', async () => {
+    await abrir();
+    await editarEnDialogo('11', MUNICIPIOS_DE_CADIZ);
+    await aperturaTerminada();
+    const [, zona] = await documentos.getAllHarnesses(MatSelectHarness);
+    await elegirEn(zona!, 'Levante');
+    await guardarEnDialogoConFoco();
+    // Mientras envía, el foco espera en el contenedor del diálogo
+    await expect.poll(() => document.activeElement?.tagName).toBe(CONTENEDOR_DEL_DIALOGO);
+    await responder(
+      { method: 'PATCH', url: '/api/provinces/11' },
+      { detail: 'La zona indicada no existe.' },
+      400,
+    );
+
+    // El foco va al desplegable de la zona: se lee como inválido y remite a su error
+    const controlZona = controlDelDialogo('zona');
+    await expect.poll(() => document.activeElement).toBe(controlZona);
+    const errorZona = controlZona
+      .closest('mat-form-field')!
+      .querySelector<HTMLElement>('mat-error')!;
+    expect(errorZona.textContent?.trim()).toBe('La zona indicada no existe.');
+    expect(controlZona.getAttribute('aria-invalid')).toBe('true');
+    expect((controlZona.getAttribute('aria-describedby') ?? '').split(' ')).toContain(errorZona.id);
+
+    // La capital, igual: conserva además la nota que la explica. La zona rechazada vuelve a ser válida
+    await elegirEn(zona!, 'Andalucía');
+    escribirEnDialogo('capital', '11002');
+    await guardarEnDialogo();
+    await responder(
+      { method: 'PATCH', url: '/api/provinces/11' },
+      { detail: 'La capital debe ser un municipio de la propia provincia.' },
+      400,
+    );
+    const capital = campoDelDialogo('capital');
+    await expect.poll(() => document.activeElement).toBe(capital);
+    const errorCapital = capital
+      .closest('mat-form-field')!
+      .querySelector<HTMLElement>('mat-error')!;
+    expect(errorCapital.textContent?.trim()).toBe(
+      'La capital debe ser un municipio de la propia provincia.',
+    );
+    expect(capital.getAttribute('aria-invalid')).toBe('true');
+    expect((capital.getAttribute('aria-describedby') ?? '').split(' ')).toContain(errorCapital.id);
+    expect(capital.getAttribute('aria-describedby')).toContain('dialogo-provincia-nota');
+    await descartarCambiosDelDialogo();
+  });
+
+  it('si el rechazo no señala un campo, o señala uno que el diálogo no puede corregir, el foco va al aviso', async () => {
+    await abrir();
+    await editarEnDialogo('11', MUNICIPIOS_DE_CADIZ);
+    await aperturaTerminada();
+    escribirEnDialogo('nombre', 'Cádiz renovada');
+    await guardarEnDialogoConFoco();
+
+    // Un conflicto que no se refiere a ningún campo
+    await responder(
+      { method: 'PATCH', url: '/api/provinces/11' },
+      { detail: 'Otro cambio concurrente impidió completar la operación.' },
+      409,
+    );
+    const aviso = avisoDelDialogo();
+    expect(aviso?.textContent?.trim()).toBe(
+      'Otro cambio concurrente impidió completar la operación.',
+    );
+    expect(aviso?.getAttribute('role')).toBe('alert');
+    await expect.poll(() => document.activeElement).toBe(aviso);
+
+    // El código INE no se puede corregir al editar: su rechazo se explica en el aviso, que recibe el foco
+    await guardarEnDialogo();
+    await responder(
+      { method: 'PATCH', url: '/api/provinces/11' },
+      { detail: 'El código debe ser un texto de 2 dígitos.' },
+      400,
+    );
+    expect(campoDelDialogoOrNull('codigo')).toBeNull();
+    expect(avisoDelDialogo()?.textContent?.trim()).toBe(
+      'El código debe ser un texto de 2 dígitos.',
+    );
+    await expect.poll(() => document.activeElement).toBe(avisoDelDialogo());
+
+    // Sin red, igual
+    await guardarEnDialogo();
+    http
+      .expectOne({ method: 'PATCH', url: '/api/provinces/11' })
+      .error(new ProgressEvent('error'), { status: 0 });
+    await harness.fixture.whenStable();
+    await ciclos();
+    expect(avisoDelDialogo()?.textContent?.trim()).toBe(
+      'No se ha podido completar la consulta. Inténtalo de nuevo.',
+    );
+    await expect.poll(() => document.activeElement).toBe(avisoDelDialogo());
+
+    await descartarCambiosDelDialogo();
+  });
+
+  it('en el alta, el foco no sale del diálogo al guardar y tras un rechazo va al código o al aviso', async () => {
+    await abrir();
+    botonDe(pagina, 'Nueva provincia').click();
+    await harness.fixture.whenStable();
+    await responder({ method: 'GET', url: '/api/logistic-zones' }, ZONAS);
+    await aperturaTerminada();
+    escribirEnDialogo('codigo', '11');
+    escribirEnDialogo('nombre', 'Repetida');
+    const desplegable = await documentos.getHarness(MatSelectHarness);
+    await desplegable.open();
+    await desplegable.clickOptions({ text: 'Levante' });
+    await harness.fixture.whenStable();
+    await guardarEnDialogoConFoco();
+
+    // Mientras envía, el foco espera en el contenedor del diálogo
+    await expect.poll(() => document.activeElement?.tagName).toBe(CONTENEDOR_DEL_DIALOGO);
+    await responder(
+      { method: 'POST', url: '/api/provinces' },
+      { detail: 'El código indicado ya existe.' },
+      409,
+    );
+    const codigo = campoDelDialogo('codigo');
+    await expect.poll(() => document.activeElement).toBe(codigo);
+    expect(codigo.getAttribute('aria-invalid')).toBe('true');
+    expect(codigo.closest('mat-form-field')!.querySelector('mat-error')?.textContent?.trim()).toBe(
+      'Ya hay una provincia con ese código INE.',
+    );
+
+    // Un rechazo que nombra la capital, que el alta no pide ni puede corregir: en el aviso, con el foco
+    escribirEnDialogo('codigo', '98');
+    await guardarEnDialogo();
+    await responder(
+      { method: 'POST', url: '/api/provinces' },
+      { detail: 'La capital debe ser un municipio de la propia provincia.' },
+      400,
+    );
+    expect(dialogo().querySelector('input[formControlName="capital"]')).toBeNull();
+    expect(avisoDelDialogo()?.textContent?.trim()).toBe(
+      'La capital debe ser un municipio de la propia provincia.',
+    );
+    await expect.poll(() => document.activeElement).toBe(avisoDelDialogo());
+
+    // Corregido, guarda y cierra
+    await guardarEnDialogo();
+    await responder(
+      { method: 'POST', url: '/api/provinces' },
+      provincia('98', 'Repetida', ZONAS[1]!, null, 0),
+      201,
+    );
+    await expect.poll(() => document.querySelector('mat-dialog-container') === null).toBe(true);
+    await servirListado(ANDALUCIA, [
+      ...PROVINCIAS,
+      provincia('98', 'Repetida', ZONAS[1]!, null, 0),
+    ]);
+    expect(filaPorCodigo(pagina, '98').textContent).toContain('Repetida');
+  });
+
+  it('al confirmar un cambio de comunidad, el foco vuelve al diálogo mientras guarda', async () => {
+    await abrir();
+    await editarEnDialogo('11', MUNICIPIOS_DE_CADIZ);
+    await aperturaTerminada();
+    const [comunidad] = await documentos.getAllHarnesses(MatSelectHarness);
+    await elegirEn(comunidad!, 'Cataluña');
+    await guardarEnDialogoConFoco();
+    botonDe(dialogoConTitulo('Cambiar de comunidad'), 'Continuar').click();
+
+    // Al cerrarse la confirmación, el foco vuelve a «Guardar», que se deshabilita al enviar:
+    // espera en el contenedor del diálogo
+    await expect.poll(() => document.activeElement?.tagName).toBe(CONTENEDOR_DEL_DIALOGO);
+    await responder(
+      { method: 'PATCH', url: '/api/provinces/11' },
+      { detail: 'La zona indicada no existe.' },
+      400,
+    );
+    await expect.poll(() => document.activeElement).toBe(controlDelDialogo('zona'));
     await descartarCambiosDelDialogo();
   });
 

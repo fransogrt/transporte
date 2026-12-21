@@ -9,6 +9,7 @@ import { CatalogApi } from '../../../../api/catalog/catalog-api';
 import { Comunidad, Municipio, Provincia } from '../../../../api/catalog/catalog.model';
 import { Dialogo } from '../../../../shared/ui/componentes/dialogo/dialogo';
 import { DescarteProtegido, falloDeGuardado, rechazarEnElCampo } from '../descarte-protegido';
+import { FocoDelGuardado } from '../foco-del-guardado';
 
 /** Datos de apertura del diálogo de municipio: alta vacía o edición de uno existente. */
 export interface DatosDialogoMunicipio {
@@ -50,6 +51,7 @@ export class DialogoMunicipio {
   private readonly referencia = inject<MatDialogRef<DialogoMunicipio, Municipio>>(MatDialogRef);
   private readonly catalogo = inject(CatalogApi);
   protected readonly descarte = new DescarteProtegido();
+  protected readonly foco = new FocoDelGuardado();
 
   protected readonly iconoCandado = ICONO_CANDADO;
   /** Identificador de la nota que explica el código: es la descripción accesible del campo. */
@@ -102,6 +104,9 @@ export class DialogoMunicipio {
       this.formulario.markAllAsTouched();
       return;
     }
+    // «Guardar» se deshabilita al enviar y un control deshabilitado suelta el foco:
+    // antes de que ocurra, el foco se queda dentro del diálogo
+    this.foco.alEmpezarAGuardar();
     this.guardando.set(true);
     this.errorServidor.set('');
     const { codigo, nombre } = this.formulario.getRawValue();
@@ -121,6 +126,8 @@ export class DialogoMunicipio {
       const fallo = falloDeGuardado(error);
       // El rechazo se lee junto al campo que lo motivó; si no identifica ninguno, en el aviso
       this.errorServidor.set(rechazarEnElCampo(this.formulario, fallo) ? '' : fallo.mensaje);
+      // Y el foco va a ese campo o, si no lo hay, al aviso
+      this.foco.alSerRechazado(fallo);
     } finally {
       this.guardando.set(false);
     }

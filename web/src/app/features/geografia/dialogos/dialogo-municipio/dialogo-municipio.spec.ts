@@ -4,7 +4,9 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { HarnessLoader } from '@angular/cdk/testing';
 import { TestbedHarnessEnvironment } from '@angular/cdk/testing/testbed';
 import { MatButtonHarness } from '@angular/material/button/testing';
+import { MatDialog } from '@angular/material/dialog';
 import { MatDialogHarness } from '@angular/material/dialog/testing';
+import { firstValueFrom } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 
 import { Comunidad, Municipio, Provincia } from '../../../../api/catalog/catalog.model';
@@ -60,6 +62,35 @@ async function ciclos(veces = 2): Promise<void> {
   }
 }
 
+/** Espera a que termine la apertura del diálogo: Material lleva entonces el foco a su primer control. */
+async function aperturaTerminada(): Promise<void> {
+  // En este DOM de pruebas, que no da geometría a los controles, ese foco es el del contenedor;
+  // si llegara después del guardado, pisaría el foco que se quiere comprobar
+  const contenedor = document.querySelector('mat-dialog-container')!;
+  await firstValueFrom(TestBed.inject(MatDialog).getDialogById(contenedor.id)!.afterOpened());
+  await ciclos();
+}
+
+/** El aviso del diálogo, que recibe el foco cuando el servidor no señala ningún campo. */
+function avisoDelDialogo(): HTMLElement | null {
+  return document.querySelector<HTMLElement>('mat-dialog-container .dialogo-municipio__error');
+}
+
+/** El contenedor del diálogo, en el que el foco espera mientras envía. */
+const CONTENEDOR = 'MAT-DIALOG-CONTAINER';
+
+/** El foco está en el campo dado, que se lee como inválido y remite con `aria-describedby` a su error. */
+async function focoEnElCampo(campo: string, mensaje: string): Promise<void> {
+  const control = document.querySelector<HTMLElement>(
+    `mat-dialog-container [formcontrolname="${campo}"]`,
+  )!;
+  await expect.poll(() => document.activeElement).toBe(control);
+  const error = control.closest('mat-form-field')!.querySelector<HTMLElement>('mat-error')!;
+  expect(error.textContent?.trim()).toBe(mensaje);
+  expect(control.getAttribute('aria-invalid')).toBe('true');
+  expect((control.getAttribute('aria-describedby') ?? '').split(' ')).toContain(error.id);
+}
+
 describe('Diálogo de municipio', () => {
   let servicio: DialogoMunicipioService;
   let documentos: HarnessLoader;
@@ -90,6 +121,20 @@ describe('Diálogo de municipio', () => {
 
   async function guardar(): Promise<void> {
     await (await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }))).click();
+  }
+
+  /** Pulsa «Guardar» con el foco en el botón, como al pulsarlo con teclado o con ratón. */
+  async function guardarConFoco(): Promise<void> {
+    const guardar = await documentos.getHarness(MatButtonHarness.with({ text: 'Guardar' }));
+    await guardar.focus();
+    await guardar.click();
+  }
+
+  /** Responde al alta pendiente con un rechazo del servidor de ese estado y detalle. */
+  function rechazar(estado: number, detail: string): void {
+    http
+      .expectOne({ method: 'POST', url: '/api/municipalities' })
+      .flush({ detail }, { status: estado, statusText: '' });
   }
 
   it('en el alta fija la provincia, antepone su prefijo al código y solo pide tres dígitos', async () => {
@@ -301,5 +346,125 @@ describe('Diálogo de municipio', () => {
     await expect(resultado).resolves.toBeNull();
     await cerrado();
     http.expectNone({ method: 'POST', url: '/api/municipalities' });
+  });
+
+  it('al pulsar Guardar el foco no sale del diálogo mientras envía y, tras un rechazo, va al campo con su error', async () => {
+    const resultado = abrir({ modo: 'alta', comunidad: ANDALUCIA, provincia: CADIZ });
+    await documentos.getHarness(MatDialogHarness);
+    await aperturaTerminada();
+    // Un código que ya existe: el servidor lo rechaza y señala el campo
+    escribir('codigo', '001');
+    escribir('nombre', 'Repetido');
+
+    // «Guardar» tiene el foco al pulsarlo y se deshabilita al enviar: el foco pasa al contenedor
+    await guardarConFoco();
+    expect(
+      await (
+        await documentos.getHarness(MatButtonHarness.with({ text: 'Guardando…' }))
+      ).isDisabled(),
+    ).toBe(true);
+    await expect.poll(() => document.activeElement?.tagName).toBe(CONTENEDOR);
+
+    rechazar(409, 'El código indicado ya existe.');
+    await ciclos();
+    await focoEnElCampo('codigo', 'Ya hay un municipio con ese código INE.');
+    // El código conserva, además, la nota que explica su regla
+    expect(
+      (
+        document
+          .querySelector('mat-dialog-container [formcontrolname="codigo"]')!
+          .getAttribute('aria-describedby') ?? ''
+      ).split(' '),
+    ).toContain('dialogo-municipio-nota');
+    expect(avisoDelDialogo()).toBeNull();
+
+    // Corregido, guarda y cierra
+    escribir('codigo', '002');
+    await guardar();
+    http
+      .expectOne({ method: 'POST', url: '/api/municipalities' })
+      .flush({ ...ALCALA, code: '11002', name: 'Repetido' }, { status: 201, statusText: '' });
+    await expect(resultado).resolves.toEqual({ ...ALCALA, code: '11002', name: 'Repetido' });
+    await cerrado();
+  });
+
+  it('si el rechazo no señala un campo, o falla la red, el foco va al aviso del diálogo', async () => {
+    const resultado = abrir({ modo: 'alta', comunidad: ANDALUCIA, provincia: CADIZ });
+    await documentos.getHarness(MatDialogHarness);
+    await aperturaTerminada();
+    escribir('codigo', '002');
+    escribir('nombre', 'Sin guardar');
+    await guardarConFoco();
+
+    rechazar(409, 'Otro cambio concurrente impidió completar la operación.');
+    await ciclos();
+    const aviso = avisoDelDialogo();
+    expect(aviso?.textContent?.trim()).toBe(
+      'Otro cambio concurrente impidió completar la operación.',
+    );
+    expect(aviso?.getAttribute('role')).toBe('alert');
+    await expect.poll(() => document.activeElement).toBe(aviso);
+
+    // Sin red: se explica en el aviso, que vuelve a recibir el foco
+    await guardar();
+    http
+      .expectOne({ method: 'POST', url: '/api/municipalities' })
+      .error(new ProgressEvent('error'), { status: 0 });
+    await ciclos();
+    expect(avisoDelDialogo()?.textContent?.trim()).toBe(
+      'No se ha podido completar la consulta. Inténtalo de nuevo.',
+    );
+    await expect.poll(() => document.activeElement).toBe(avisoDelDialogo());
+
+    // Había cambios: antes de descartarlos pide confirmación
+    await (await documentos.getHarness(MatButtonHarness.with({ text: 'Cancelar' }))).click();
+    await (await documentos.getHarness(MatButtonHarness.with({ text: 'Descartar' }))).click();
+    await expect(resultado).resolves.toBeNull();
+    await cerrado();
+  });
+
+  it('al editar, un rechazo del nombre lleva el foco al nombre y uno del código, que no se puede corregir, al aviso', async () => {
+    const resultado = abrir({
+      modo: 'edicion',
+      comunidad: ANDALUCIA,
+      provincia: CADIZ,
+      municipio: ALCALA,
+    });
+    await documentos.getHarness(MatDialogHarness);
+    await aperturaTerminada();
+    escribir('nombre', '   ');
+    await guardarConFoco();
+    http
+      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001' })
+      .flush(
+        { detail: 'El nombre es obligatorio y admite como máximo 200 caracteres.' },
+        { status: 400, statusText: '' },
+      );
+    await ciclos();
+    await focoEnElCampo('nombre', 'El nombre es obligatorio y admite como máximo 200 caracteres.');
+
+    // El código INE no se puede corregir al editar: su rechazo se explica en el aviso, que
+    // recibe el foco
+    escribir('nombre', 'Alcalá nueva');
+    await guardar();
+    http
+      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001' })
+      .flush(
+        { detail: 'El código del municipio debe empezar por el de su provincia existente.' },
+        { status: 400, statusText: '' },
+      );
+    await ciclos();
+    expect(avisoDelDialogo()?.textContent?.trim()).toBe(
+      'El código del municipio debe empezar por el de su provincia existente.',
+    );
+    await expect.poll(() => document.activeElement).toBe(avisoDelDialogo());
+
+    // Corregido, guarda y cierra
+    await guardar();
+    http
+      .expectOne({ method: 'PATCH', url: '/api/municipalities/11001' })
+      .flush({ ...ALCALA, name: 'Alcalá nueva' });
+    await expect(resultado).resolves.toEqual({ ...ALCALA, name: 'Alcalá nueva' });
+    await cerrado();
   });
 });
