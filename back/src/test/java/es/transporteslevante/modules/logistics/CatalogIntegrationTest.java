@@ -21,9 +21,9 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.transaction.annotation.Transactional;
 
 import es.transporteslevante.infrastructure.security.DevCatalogSecurityConfig;
+import es.transporteslevante.modules.logistics.internal.domain.dto.CommunityDetail;
+import es.transporteslevante.modules.logistics.internal.domain.dto.ProvinceDetail;
 import es.transporteslevante.modules.logistics.internal.domain.exception.CatalogException;
-import es.transporteslevante.modules.logistics.internal.domain.model.detail.CommunityDetail;
-import es.transporteslevante.modules.logistics.internal.domain.model.detail.ProvinceDetail;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.MunicipalityOrder;
 import es.transporteslevante.modules.logistics.internal.domain.service.CatalogService;
 
