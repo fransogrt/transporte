@@ -8076,58 +8076,62 @@ INSERT INTO municipalities (code, name, province_code) VALUES
     ('50902', 'Marracos', '50'),
     ('50903', 'Villamayor de Gállego', '50');
 
-INSERT INTO logistic_zones (id, name, center_code) VALUES
-    (1, 'Andalucía', '14021'),
-    (2, 'Levante', '46250'),
-    (3, 'Norte', '01059'),
-    (4, 'Centro', '28079');
+-- Zonas logísticas. El centro se indica por su código INE y se resuelve al
+-- identificador del municipio.
+INSERT INTO logistic_zones (id, name, center_id) VALUES
+    (1, 'Andalucía', (SELECT id FROM municipalities WHERE code = '14021')),
+    (2, 'Levante', (SELECT id FROM municipalities WHERE code = '46250')),
+    (3, 'Norte', (SELECT id FROM municipalities WHERE code = '01059')),
+    (4, 'Centro', (SELECT id FROM municipalities WHERE code = '28079'));
 
-UPDATE provinces SET capital_code = '01059', zone_id = 3 WHERE code = '01';
-UPDATE provinces SET capital_code = '02003', zone_id = 4 WHERE code = '02';
-UPDATE provinces SET capital_code = '03014', zone_id = 2 WHERE code = '03';
-UPDATE provinces SET capital_code = '04013', zone_id = 1 WHERE code = '04';
-UPDATE provinces SET capital_code = '05019', zone_id = 4 WHERE code = '05';
-UPDATE provinces SET capital_code = '06015', zone_id = 1 WHERE code = '06';
-UPDATE provinces SET capital_code = '08019', zone_id = 2 WHERE code = '08';
-UPDATE provinces SET capital_code = '09059', zone_id = 4 WHERE code = '09';
-UPDATE provinces SET capital_code = '10037', zone_id = 1 WHERE code = '10';
-UPDATE provinces SET capital_code = '11012', zone_id = 1 WHERE code = '11';
-UPDATE provinces SET capital_code = '12040', zone_id = 2 WHERE code = '12';
-UPDATE provinces SET capital_code = '13034', zone_id = 4 WHERE code = '13';
-UPDATE provinces SET capital_code = '14021', zone_id = 1 WHERE code = '14';
-UPDATE provinces SET capital_code = '15030', zone_id = 3 WHERE code = '15';
-UPDATE provinces SET capital_code = '16078', zone_id = 4 WHERE code = '16';
-UPDATE provinces SET capital_code = '17079', zone_id = 2 WHERE code = '17';
-UPDATE provinces SET capital_code = '18087', zone_id = 1 WHERE code = '18';
-UPDATE provinces SET capital_code = '19130', zone_id = 4 WHERE code = '19';
-UPDATE provinces SET capital_code = '20069', zone_id = 3 WHERE code = '20';
-UPDATE provinces SET capital_code = '21041', zone_id = 1 WHERE code = '21';
-UPDATE provinces SET capital_code = '22125', zone_id = 3 WHERE code = '22';
-UPDATE provinces SET capital_code = '23050', zone_id = 1 WHERE code = '23';
-UPDATE provinces SET capital_code = '24089', zone_id = 4 WHERE code = '24';
-UPDATE provinces SET capital_code = '25120', zone_id = 2 WHERE code = '25';
-UPDATE provinces SET capital_code = '26089', zone_id = 3 WHERE code = '26';
-UPDATE provinces SET capital_code = '27028', zone_id = 3 WHERE code = '27';
-UPDATE provinces SET capital_code = '28079', zone_id = 4 WHERE code = '28';
-UPDATE provinces SET capital_code = '29067', zone_id = 1 WHERE code = '29';
-UPDATE provinces SET capital_code = '30030', zone_id = 2 WHERE code = '30';
-UPDATE provinces SET capital_code = '31201', zone_id = 3 WHERE code = '31';
-UPDATE provinces SET capital_code = '32054', zone_id = 3 WHERE code = '32';
-UPDATE provinces SET capital_code = '33044', zone_id = 3 WHERE code = '33';
-UPDATE provinces SET capital_code = '34120', zone_id = 4 WHERE code = '34';
-UPDATE provinces SET capital_code = '36038', zone_id = 3 WHERE code = '36';
-UPDATE provinces SET capital_code = '37274', zone_id = 4 WHERE code = '37';
-UPDATE provinces SET capital_code = '39075', zone_id = 3 WHERE code = '39';
-UPDATE provinces SET capital_code = '40194', zone_id = 4 WHERE code = '40';
-UPDATE provinces SET capital_code = '41091', zone_id = 1 WHERE code = '41';
-UPDATE provinces SET capital_code = '42173', zone_id = 4 WHERE code = '42';
-UPDATE provinces SET capital_code = '43148', zone_id = 2 WHERE code = '43';
-UPDATE provinces SET capital_code = '44216', zone_id = 3 WHERE code = '44';
-UPDATE provinces SET capital_code = '45168', zone_id = 4 WHERE code = '45';
-UPDATE provinces SET capital_code = '46250', zone_id = 2 WHERE code = '46';
-UPDATE provinces SET capital_code = '47186', zone_id = 4 WHERE code = '47';
-UPDATE provinces SET capital_code = '48020', zone_id = 3 WHERE code = '48';
-UPDATE provinces SET capital_code = '49275', zone_id = 4 WHERE code = '49';
-UPDATE provinces SET capital_code = '50297', zone_id = 3 WHERE code = '50';
+-- Capitales de provincia y zona de cada una. La capital se indica por su código
+-- INE y se resuelve al identificador del municipio.
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '01059'), zone_id = 3 WHERE code = '01';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '02003'), zone_id = 4 WHERE code = '02';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '03014'), zone_id = 2 WHERE code = '03';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '04013'), zone_id = 1 WHERE code = '04';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '05019'), zone_id = 4 WHERE code = '05';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '06015'), zone_id = 1 WHERE code = '06';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '08019'), zone_id = 2 WHERE code = '08';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '09059'), zone_id = 4 WHERE code = '09';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '10037'), zone_id = 1 WHERE code = '10';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '11012'), zone_id = 1 WHERE code = '11';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '12040'), zone_id = 2 WHERE code = '12';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '13034'), zone_id = 4 WHERE code = '13';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '14021'), zone_id = 1 WHERE code = '14';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '15030'), zone_id = 3 WHERE code = '15';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '16078'), zone_id = 4 WHERE code = '16';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '17079'), zone_id = 2 WHERE code = '17';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '18087'), zone_id = 1 WHERE code = '18';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '19130'), zone_id = 4 WHERE code = '19';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '20069'), zone_id = 3 WHERE code = '20';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '21041'), zone_id = 1 WHERE code = '21';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '22125'), zone_id = 3 WHERE code = '22';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '23050'), zone_id = 1 WHERE code = '23';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '24089'), zone_id = 4 WHERE code = '24';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '25120'), zone_id = 2 WHERE code = '25';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '26089'), zone_id = 3 WHERE code = '26';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '27028'), zone_id = 3 WHERE code = '27';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '28079'), zone_id = 4 WHERE code = '28';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '29067'), zone_id = 1 WHERE code = '29';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '30030'), zone_id = 2 WHERE code = '30';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '31201'), zone_id = 3 WHERE code = '31';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '32054'), zone_id = 3 WHERE code = '32';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '33044'), zone_id = 3 WHERE code = '33';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '34120'), zone_id = 4 WHERE code = '34';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '36038'), zone_id = 3 WHERE code = '36';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '37274'), zone_id = 4 WHERE code = '37';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '39075'), zone_id = 3 WHERE code = '39';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '40194'), zone_id = 4 WHERE code = '40';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '41091'), zone_id = 1 WHERE code = '41';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '42173'), zone_id = 4 WHERE code = '42';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '43148'), zone_id = 2 WHERE code = '43';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '44216'), zone_id = 3 WHERE code = '44';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '45168'), zone_id = 4 WHERE code = '45';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '46250'), zone_id = 2 WHERE code = '46';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '47186'), zone_id = 4 WHERE code = '47';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '48020'), zone_id = 3 WHERE code = '48';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '49275'), zone_id = 4 WHERE code = '49';
+UPDATE provinces SET capital_id = (SELECT id FROM municipalities WHERE code = '50297'), zone_id = 3 WHERE code = '50';
 
 COMMIT;

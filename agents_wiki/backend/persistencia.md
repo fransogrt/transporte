@@ -59,12 +59,12 @@ sus asociaciones `@ManyToOne` son diferidas y ninguna borra en cascada. No hay
 lados inversos ni colecciones, así que abrir una tabla no carga el árbol
 completo.
 
-La migración `back/src/main/resources/db/migration/V004__municipality_identity.sql`
-asigna un identificador estable a cada municipio y resuelve las capitales y centros
-antes de retirar la unicidad del INE. `MunicipalityDao` comprueba en el alta bajo
+El esquema y la carga iniciales asignan a cada municipio un identificador
+estable, `id`, que es su clave primaria: el INE no es único y las capitales y los
+centros de zona se referencian por identificador (ADR-13 de
+[Decisiones del backend](ADR.md)). `MunicipalityDao` comprueba en el alta bajo
 bloqueo si el código ya existe. Al trasladar se actualiza la misma fila, aunque su
-nuevo código coincida con otro. El identificador desempata en la paginación
-(ADR-13 de [Decisiones del backend](ADR.md)).
+nuevo código coincida con otro. El identificador desempata en la paginación.
 
 La capital de `ProvinceEntity` se escribe en `capitalId`. Su
 asociación es de solo lectura y se mapea únicamente por `capital_id`: una
@@ -140,7 +140,7 @@ propia de bloqueo.
 
 ## Catálogo territorial
 
-El módulo `logistics` usa MariaDB a través de JPA para el catálogo. Flyway administra el esquema. Las migraciones en `back/src/main/resources/db/migration/` crean las tablas, cargan los códigos INE peninsulares y asignan las cuatro zonas con sus centros y las capitales de provincia. El resto de datos territoriales se excluye según el ADR-04 de [Decisiones del backend](ADR.md). Las migraciones contienen los datos de carga y se aplican sin descargas al arrancar.
+El módulo `logistics` usa MariaDB a través de JPA para el catálogo. Flyway administra el esquema. Las migraciones en `back/src/main/resources/db/migration/` crean las tablas, cargan los códigos INE peninsulares y asignan las cuatro zonas con sus centros y las capitales de provincia. El resto de datos territoriales se excluye según el ADR-04 de [Decisiones del backend](ADR.md). Las migraciones contienen los datos de carga y se aplican sin descargas al arrancar. Mientras todas las bases sean desechables, una migración ya integrada se edita en sitio y quien tenga la versión anterior recrea su base (ADR-14 de [Decisiones del backend](ADR.md)).
 
 Las claves foráneas preservan las relaciones entre comunidades, provincias y municipios, y bloquean bajas de registros con referencias. La clave foránea de la capital incluye el código de la provincia para garantizar su pertenencia.
 
