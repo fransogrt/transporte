@@ -38,13 +38,13 @@ class CatalogModelsTest {
     void keepsIdentityAndProvinceWhenRenaming() {
         var community = new AutonomousCommunity(new CommunityCode("16"), "País Vasco");
         var municipality = new Municipality(new MunicipalityCode("01059"), "Vitoria",
-                new ProvinceRef(new ProvinceCode("01"), "Araba/Álava"));
+                new ProvinceRef(new ProvinceCode("01"), "Araba/Álava"), null);
 
         assertEquals(community.code(), community.rename("Euskadi").code());
-        assertEquals(municipality.code(), municipality.rename("Vitoria-Gasteiz").code());
-        assertEquals(municipality.province(), municipality.rename("Vitoria-Gasteiz").province());
+        assertEquals(municipality.code(), municipality.update("Vitoria-Gasteiz", municipality.province()).code());
+        assertEquals(municipality.province(), municipality.update("Vitoria-Gasteiz", municipality.province()).province());
         assertThrows(InvalidTerritory.class, () -> community.rename(" "));
-        assertThrows(InvalidTerritory.class, () -> municipality.rename("n".repeat(201)));
+        assertThrows(InvalidTerritory.class, () -> municipality.update("n".repeat(201), municipality.province()));
     }
 
     @Test
@@ -55,11 +55,11 @@ class CatalogModelsTest {
                 () -> Province.create(new ProvinceCode("07"), "Illes Balears", andalucia(), zona()));
         assertThrows(InvalidTerritory.class,
                 () -> new Municipality(new MunicipalityCode("01059"), "Vitoria-Gasteiz",
-                        new ProvinceRef(new ProvinceCode("03"), "Alicante")));
+                        new ProvinceRef(new ProvinceCode("03"), "Alicante"), null));
         assertThrows(InvalidTerritory.class,
-                () -> new LogisticZone(1, "Centro", new MunicipalityRef(new MunicipalityCode("07040"), "Formentera")));
+                () -> new LogisticZone(1, "Centro", new MunicipalityRef(new MunicipalityCode("07040"), "Formentera", null)));
         assertThrows(InvalidTerritory.class, () -> new ProvinceRef(new ProvinceCode("51"), "Ceuta"));
-        assertThrows(InvalidTerritory.class, () -> new MunicipalityRef(new MunicipalityCode("51001"), "Ceuta"));
+        assertThrows(InvalidTerritory.class, () -> new MunicipalityRef(new MunicipalityCode("51001"), "Ceuta", null));
     }
 
     @Test
@@ -67,24 +67,24 @@ class CatalogModelsTest {
         Province province = almeria();
 
         assertNull(province.capital());
-        Province withCapital = province.changeCapital(new MunicipalityRef(CAPITAL_DE_ALMERIA, "Almería"));
+        Province withCapital = province.changeCapital(new MunicipalityRef(CAPITAL_DE_ALMERIA, "Almería", null));
         assertEquals(withCapital.capital(), withCapital.changeDetails("Almería", andalucia(), zona()).capital());
         assertNull(withCapital.changeCapital(null).capital());
         assertThrows(InvalidTerritory.class,
-                () -> province.changeCapital(new MunicipalityRef(CAPITAL_DE_MALAGA, "Málaga")));
+                () -> province.changeCapital(new MunicipalityRef(CAPITAL_DE_MALAGA, "Málaga", null)));
         assertThrows(InvalidTerritory.class, () -> new LogisticZone(0, "Sin zona",
-                new MunicipalityRef(CAPITAL_DE_ALMERIA, "Almería")));
+                new MunicipalityRef(CAPITAL_DE_ALMERIA, "Almería", null)));
     }
 
     @Test
     void referencesCarryIdentityAndNameAndRejectInvalidOnes() {
         assertEquals("Almería", new ProvinceRef(ALMERIA, "  Almería  ").name());
-        assertEquals("Córdoba", new MunicipalityRef(new MunicipalityCode("14021"), "  Córdoba ").name());
+        assertEquals("Córdoba", new MunicipalityRef(new MunicipalityCode("14021"), "  Córdoba ", null).name());
         assertThrows(InvalidTerritory.class, () -> new ProvinceRef(ALMERIA, " "));
-        assertThrows(InvalidTerritory.class, () -> new MunicipalityRef(CAPITAL_DE_ALMERIA, "x".repeat(201)));
-        assertThrows(InvalidTerritory.class, () -> new MunicipalityRef(CAPITAL_DE_ALMERIA, null));
+        assertThrows(InvalidTerritory.class, () -> new MunicipalityRef(CAPITAL_DE_ALMERIA, "x".repeat(201), null));
+        assertThrows(InvalidTerritory.class, () -> new MunicipalityRef(CAPITAL_DE_ALMERIA, null, null));
         assertThrows(NullPointerException.class, () -> new ProvinceRef(null, "Almería"));
-        assertThrows(NullPointerException.class, () -> new MunicipalityRef(null, "Almería"));
+        assertThrows(NullPointerException.class, () -> new MunicipalityRef(null, "Almería", null));
     }
 
     @Test
@@ -134,7 +134,7 @@ class CatalogModelsTest {
     }
 
     private static LogisticZone zona() {
-        return new LogisticZone(1, "Andalucía", new MunicipalityRef(new MunicipalityCode("14021"), "Córdoba"));
+        return new LogisticZone(1, "Andalucía", new MunicipalityRef(new MunicipalityCode("14021"), "Córdoba", null));
     }
 
     private static Province almeria() {

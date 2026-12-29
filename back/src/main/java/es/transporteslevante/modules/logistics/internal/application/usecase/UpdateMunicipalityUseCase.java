@@ -7,20 +7,20 @@ import es.transporteslevante.modules.logistics.internal.domain.dto.MunicipalityR
 import es.transporteslevante.modules.logistics.internal.domain.service.CatalogService;
 
 /**
- * Caso de uso: renombrar un municipio. Delega en el servicio y delimita la
+ * Caso de uso: editar el nombre o la provincia de un municipio. Delimita la
  * transacción de lectura y escritura de la operación.
  */
 @Component
 @Transactional
-public class RenameMunicipalityUseCase {
+public class UpdateMunicipalityUseCase {
 
     private final CatalogService catalog;
 
-    public RenameMunicipalityUseCase(CatalogService catalog) {
+    public UpdateMunicipalityUseCase(CatalogService catalog) {
         this.catalog = catalog;
     }
 
-    public MunicipalityResponse execute(String code, String name) {
-        return catalog.renameMunicipality(code, name);
+    public MunicipalityResponse execute(String code, String name, String provinceCode, Long id) {
+        return catalog.updateMunicipality(code, name, provinceCode, id);
     }
 }

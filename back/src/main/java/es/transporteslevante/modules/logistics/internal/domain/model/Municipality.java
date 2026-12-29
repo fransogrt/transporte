@@ -7,7 +7,7 @@ import es.transporteslevante.modules.logistics.internal.domain.model.ref.Provinc
 import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCode.MunicipalityCode;
 import es.transporteslevante.modules.logistics.internal.domain.model.value.TerritorialName;
 
-public record Municipality(MunicipalityCode code, String name, ProvinceRef province) {
+public record Municipality(MunicipalityCode code, String name, ProvinceRef province, Long id) {
 
     public Municipality {
         Objects.requireNonNull(province);
@@ -17,7 +17,8 @@ public record Municipality(MunicipalityCode code, String name, ProvinceRef provi
         name = TerritorialName.normalize(name);
     }
 
-    public Municipality rename(String name) {
-        return new Municipality(code, name, province);
+    public Municipality update(String newName, ProvinceRef destination) {
+        var newCode = new MunicipalityCode(destination.code().value() + code.value().substring(2));
+        return new Municipality(newCode, newName == null ? name : newName, destination, id);
     }
 }

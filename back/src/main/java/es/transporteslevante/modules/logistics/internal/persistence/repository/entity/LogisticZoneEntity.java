@@ -23,7 +23,7 @@ public class LogisticZoneEntity {
     private String name;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "center_code")
+    @JoinColumn(name = "center_id")
     private MunicipalityEntity center;
 
     protected LogisticZoneEntity() {

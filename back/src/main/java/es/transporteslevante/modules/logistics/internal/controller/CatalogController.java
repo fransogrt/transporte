@@ -39,7 +39,7 @@ import es.transporteslevante.modules.logistics.internal.application.usecase.List
 import es.transporteslevante.modules.logistics.internal.application.usecase.ListProvincesUseCase;
 import es.transporteslevante.modules.logistics.internal.application.usecase.ListZonesUseCase;
 import es.transporteslevante.modules.logistics.internal.application.usecase.RenameCommunityUseCase;
-import es.transporteslevante.modules.logistics.internal.application.usecase.RenameMunicipalityUseCase;
+import es.transporteslevante.modules.logistics.internal.application.usecase.UpdateMunicipalityUseCase;
 import es.transporteslevante.modules.logistics.internal.application.usecase.UpdateProvinceUseCase;
 
 /**
@@ -65,7 +65,7 @@ public class CatalogController {
     private final ListMunicipalitiesUseCase listMunicipalities;
     private final GetMunicipalityUseCase getMunicipality;
     private final CreateMunicipalityUseCase createMunicipality;
-    private final RenameMunicipalityUseCase renameMunicipality;
+    private final UpdateMunicipalityUseCase updateMunicipality;
     private final DeleteMunicipalityUseCase deleteMunicipality;
     private final ListZonesUseCase listZones;
 
@@ -76,7 +76,7 @@ public class CatalogController {
                              CreateProvinceUseCase createProvince, UpdateProvinceUseCase updateProvince,
                              DeleteProvinceUseCase deleteProvince, ListMunicipalitiesUseCase listMunicipalities,
                              GetMunicipalityUseCase getMunicipality, CreateMunicipalityUseCase createMunicipality,
-                             RenameMunicipalityUseCase renameMunicipality, DeleteMunicipalityUseCase deleteMunicipality,
+                             UpdateMunicipalityUseCase updateMunicipality, DeleteMunicipalityUseCase deleteMunicipality,
                              ListZonesUseCase listZones) {
         this.listCommunities = listCommunities;
         this.getCommunity = getCommunity;
@@ -92,7 +92,7 @@ public class CatalogController {
         this.listMunicipalities = listMunicipalities;
         this.getMunicipality = getMunicipality;
         this.createMunicipality = createMunicipality;
-        this.renameMunicipality = renameMunicipality;
+        this.updateMunicipality = updateMunicipality;
         this.deleteMunicipality = deleteMunicipality;
         this.listZones = listZones;
     }
@@ -153,14 +153,15 @@ public class CatalogController {
 
     @PatchMapping("/provinces/{code}")
     public ProvinceResponse updateProvince(@PathVariable String code, @RequestBody Map<String, Object> input) {
-        CatalogRequest.checkFields(input, "name", "communityCode", "zoneId", "capitalCode");
+        CatalogRequest.checkFields(input, "name", "communityCode", "zoneId", "capitalCode", "capitalId");
         String name = input.containsKey("name") ? CatalogRequest.name(input.get("name")) : null;
         String community = input.containsKey("communityCode")
                 ? CatalogRequest.territorialCode(input.get("communityCode")) : null;
         Long zone = input.containsKey("zoneId") ? CatalogRequest.zoneId(input.get("zoneId")) : null;
         Object capital = input.get("capitalCode");
         return updateProvince.execute(CatalogRequest.territorialCode(code), name, community, zone,
-                input.containsKey("capitalCode"), capital == null ? null : CatalogRequest.municipalityCode(capital));
+                input.containsKey("capitalCode"), capital == null ? null : CatalogRequest.municipalityCode(capital),
+                CatalogRequest.capitalId(input));
     }
 
     @DeleteMapping("/provinces/{code}")
@@ -183,8 +184,8 @@ public class CatalogController {
     }
 
     @GetMapping("/municipalities/{code}")
-    public MunicipalityResponse municipality(@PathVariable String code) {
-        return getMunicipality.execute(CatalogRequest.municipalityCode(code));
+    public MunicipalityResponse municipality(@PathVariable String code, @RequestParam(required = false) Long id) {
+        return getMunicipality.execute(CatalogRequest.municipalityCode(code), id == null ? null : CatalogRequest.municipalityId(id));
     }
 
     @PostMapping("/municipalities")
@@ -197,16 +198,21 @@ public class CatalogController {
     }
 
     @PatchMapping("/municipalities/{code}")
-    public MunicipalityResponse renameMunicipality(@PathVariable String code, @RequestBody Map<String, Object> input) {
-        CatalogRequest.checkFields(input, "name");
-        return renameMunicipality.execute(CatalogRequest.municipalityCode(code), CatalogRequest.name(input.get("name")));
+    public MunicipalityResponse updateMunicipality(@PathVariable String code, @RequestParam(required = false) Long id,
+                                                   @RequestBody Map<String, Object> input) {
+        CatalogRequest.checkFields(input, "name", "provinceCode");
+        return updateMunicipality.execute(CatalogRequest.municipalityCode(code),
+                input.containsKey("name") ? CatalogRequest.name(input.get("name")) : null,
+                input.containsKey("provinceCode") ? CatalogRequest.territorialCode(input.get("provinceCode")) : null,
+                id == null ? null : CatalogRequest.municipalityId(id));
     }
 
     @DeleteMapping("/municipalities/{code}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteMunicipality(@PathVariable String code,
+    public void deleteMunicipality(@PathVariable String code, @RequestParam(required = false) Long id,
                                    @RequestParam(defaultValue = "false") boolean allowLastCapital) {
-        deleteMunicipality.execute(CatalogRequest.municipalityCode(code), allowLastCapital);
+        deleteMunicipality.execute(CatalogRequest.municipalityCode(code), allowLastCapital,
+                id == null ? null : CatalogRequest.municipalityId(id));
     }
 
     @GetMapping("/logistic-zones")

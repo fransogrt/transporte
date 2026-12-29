@@ -45,7 +45,7 @@ class CatalogDetailsTest {
 
     @Test
     void detailsGatherOnlyTheirOwnChildrenAndDoNotChange() {
-        Province province = almeria().changeCapital(new MunicipalityRef(CAPITAL_DE_ALMERIA, "Almería"));
+        Province province = almeria().changeCapital(new MunicipalityRef(CAPITAL_DE_ALMERIA, "Almería", null));
         CommunityDetail community = new CommunityDetail(andalucia(), List.of(province));
         ProvinceDetail detail = new ProvinceDetail(province,
                 List.of(municipality("04013", "Almería"), municipality("04020", "Adra")));
@@ -62,7 +62,7 @@ class CatalogDetailsTest {
     void detailsRejectChildrenFromAnotherTerritory() {
         var paisVasco = new AutonomousCommunity(new CommunityCode("16"), "País Vasco");
         var alegría = new Municipality(new MunicipalityCode("01001"), "Alegría-Dulantzi",
-                new ProvinceRef(new ProvinceCode("01"), "Araba/Álava"));
+                new ProvinceRef(new ProvinceCode("01"), "Araba/Álava"), null);
 
         assertThrows(InvalidTerritory.class, () -> new CommunityDetail(paisVasco, List.of(almeria())));
         assertThrows(InvalidTerritory.class, () -> new ProvinceDetail(almeria(), List.of(alegría)));
@@ -73,7 +73,7 @@ class CatalogDetailsTest {
     }
 
     private static LogisticZone zona() {
-        return new LogisticZone(1, "Andalucía", new MunicipalityRef(new MunicipalityCode("14021"), "Córdoba"));
+        return new LogisticZone(1, "Andalucía", new MunicipalityRef(new MunicipalityCode("14021"), "Córdoba", null));
     }
 
     private static Province almeria() {
@@ -81,6 +81,6 @@ class CatalogDetailsTest {
     }
 
     private static Municipality municipality(String code, String name) {
-        return new Municipality(new MunicipalityCode(code), name, new ProvinceRef(ALMERIA, "Almería"));
+        return new Municipality(new MunicipalityCode(code), name, new ProvinceRef(ALMERIA, "Almería"), null);
     }
 }

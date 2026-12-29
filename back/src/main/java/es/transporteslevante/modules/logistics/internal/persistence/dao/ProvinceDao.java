@@ -32,16 +32,16 @@ public class ProvinceDao {
 
     /** Provincias con capital y zona resueltas y el número de sus municipios, sin cargar entidades. */
     private static final String LISTING = """
-            SELECT NEW %sProvinceListingView(p.code, p.name, p.community.code, p.zone.id, p.capitalCode,
+            SELECT NEW %sProvinceListingView(p.code, p.name, p.community.code, p.zone.id, m.code,
                    p.zone.center.code, m.name, z.name,
-                   (SELECT COUNT(x) FROM MunicipalityEntity x WHERE x.province.code = p.code))
+                   (SELECT COUNT(x) FROM MunicipalityEntity x WHERE x.province.code = p.code), m.id, z.center.id)
             FROM ProvinceEntity p JOIN p.zone z LEFT JOIN p.capital m
             """.formatted(VIEWS);
 
     /** Cabecera de provincia con los nombres de sus referencias, sin cargar entidades. */
     private static final String HEADER = """
             SELECT NEW %sProvinceView(p.code, p.name, c.code, c.name, z.id, z.name, k.code, k.name,
-                   m.code, m.name)
+                   m.code, m.name, m.id, k.id)
             FROM ProvinceEntity p JOIN p.community c JOIN p.zone z JOIN z.center k LEFT JOIN p.capital m
             """.formatted(VIEWS);
 

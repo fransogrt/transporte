@@ -42,6 +42,8 @@ const CADIZ: Provincia = {
   communityCode: '01',
   zoneId: 1,
   capitalCode: '11012',
+  capitalId: 12,
+  zoneCenterId: 21,
   zoneCenterCode: '14021',
   capitalName: 'Cádiz',
   zoneName: 'Andalucía',

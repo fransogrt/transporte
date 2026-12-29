@@ -23,7 +23,7 @@ public class ZoneDao {
 
     /** Zona logística con el centro resuelto, sin cargar entidades. */
     private static final String HEADER = """
-            SELECT NEW %sZoneView(z.id, z.name, k.code, k.name)
+            SELECT NEW %sZoneView(z.id, z.name, k.code, k.name, k.id)
             FROM LogisticZoneEntity z JOIN z.center k
             """.formatted(VIEWS);
 

@@ -59,10 +59,17 @@ sus asociaciones `@ManyToOne` son diferidas y ninguna borra en cascada. No hay
 lados inversos ni colecciones, así que abrir una tabla no carga el árbol
 completo.
 
-La capital de `ProvinceEntity` se escribe en la columna `capitalCode`. Su
-asociación es de solo lectura y se mapea únicamente por `capital_code`: una
+La migración `back/src/main/resources/db/migration/V004__municipality_identity.sql`
+asigna un identificador estable a cada municipio y resuelve las capitales y centros
+antes de retirar la unicidad del INE. `MunicipalityDao` comprueba en el alta bajo
+bloqueo si el código ya existe. Al trasladar se actualiza la misma fila, aunque su
+nuevo código coincida con otro. El identificador desempata en la paginación
+(ADR-13 de [Decisiones del backend](ADR.md)).
+
+La capital de `ProvinceEntity` se escribe en `capitalId`. Su
+asociación es de solo lectura y se mapea únicamente por `capital_id`: una
 asociación que incluye la segunda columna de la clave ajena compuesta
-`(capital_code, code) -> municipalities(code, province_code)` no puede ser
+`(capital_id, code) -> municipalities(id, province_code)` no puede ser
 diferida y obligaría a leer la capital al cargar cada provincia. La clave ajena
 compuesta se conserva en la base y sigue exigiendo que la capital sea un
 municipio de la propia provincia.
@@ -101,7 +108,7 @@ llaman las pruebas, `CatalogServiceImplTest` con un doble del repositorio y
 
 ## Escrituras, bloqueos y errores
 
-Cada edición bloquea antes su fila: el DAO la busca con `EntityManager.find`
+Cada edición bloquea antes su fila: el DAO la busca por clave primaria o, para municipios, por INE e identificador opcional
 en modo `PESSIMISTIC_WRITE`, y el SQL es un `SELECT ... FOR UPDATE` sobre una
 sola tabla, sin `JOIN`, de modo que las asociaciones diferidas no amplían el
 bloqueo. Las altas usan `persist`, las ediciones modifican la entidad bloqueada
@@ -110,8 +117,7 @@ Altas y ediciones se vuelcan con `flush()` antes de devolver, y las bajas se
 ejecutan de inmediato: la base de datos responde dentro de la operación y el
 error se traduce antes de salir de la persistencia, no al confirmar.
 
-Las bajas ordinarias no toman bloqueos: las decide la integridad referencial de
-la base. La baja excepcional de la última capital sí los toma (ADR-10 de
+La integridad referencial decide las bajas ordinarias. Si falta el identificador municipal, se bloquea la selección por INE para comprobar que es inequívoca. La baja excepcional de la última capital sí los toma (ADR-10 de
 [Decisiones del backend](ADR.md)): bloquea primero la provincia, como la edición de una
 provincia, y después el municipio; lee los hechos en una sentencia, retira
 la capital volcándola antes de la baja —la clave ajena exige ese orden— y

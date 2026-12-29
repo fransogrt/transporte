@@ -9,7 +9,7 @@ import es.transporteslevante.modules.logistics.internal.domain.model.DeletionSta
  * provincia es capital y de qué zona logística es centro. No carga entidades.
  */
 public record MunicipalityListingView(String code, String name, String provinceCode,
-                                      long municipalitiesOfProvince, long capitalOf, String centerZoneName) {
+                                      long municipalitiesOfProvince, long capitalOf, String centerZoneName, Long id, boolean sameNameAndCode) {
 
     /** Regla de eliminación evaluada sobre los hechos leídos. */
     public DeletionStatus status() {
@@ -19,6 +19,6 @@ public record MunicipalityListingView(String code, String name, String provinceC
     public MunicipalityResponse toResponse() {
         DeletionStatus status = status();
         return new MunicipalityResponse(code, name, provinceCode, status.canDelete(), status.blockedReason(),
-                status.lastCapital());
+                status.lastCapital(), id, sameNameAndCode);
     }
 }

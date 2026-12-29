@@ -8,7 +8,7 @@ import es.transporteslevante.modules.logistics.internal.domain.model.value.Terri
 /**
  * Referencia ligera a un municipio: identidad y nombre, sin su provincia.
  */
-public record MunicipalityRef(MunicipalityCode code, String name) {
+public record MunicipalityRef(MunicipalityCode code, String name, Long id) {
 
     public MunicipalityRef {
         Objects.requireNonNull(code).requirePeninsular();

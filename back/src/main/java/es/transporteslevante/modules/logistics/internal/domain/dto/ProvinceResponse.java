@@ -8,5 +8,5 @@ package es.transporteslevante.modules.logistics.internal.domain.dto;
 public record ProvinceResponse(String code, String name, String communityCode, long zoneId,
                                 String capitalCode, String zoneCenterCode, String capitalName,
                                 String zoneName, long childCount, boolean canDelete,
-                                String deleteBlockedReason) {
+                                String deleteBlockedReason, Long capitalId, Long zoneCenterId) {
 }

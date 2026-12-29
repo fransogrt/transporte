@@ -2,10 +2,11 @@
   <form class="dialogo-municipio__formulario" [formGroup]="formulario" (ngSubmit)="guardar()">
     <!-- Lo que no se edita se dice con texto, sin control -->
     <p class="dialogo-municipio__fijo">
-      Provincia: <strong>{{ data.provincia.name }}</strong> · {{ data.comunidad.name }}
+      {{ editando ? 'Provincia actual' : 'Provincia' }}:
+      <strong>{{ data.provincia.name }}</strong> · {{ data.comunidad.name }}
       @if (data.municipio; as municipio) {
         <br />
-        Código INE: <strong>{{ municipio.code }}</strong> (no se modifica)
+        Código INE: <strong>{{ municipio.code }}</strong>
       }
     </p>
 
@@ -73,6 +74,38 @@
       }
     </mat-form-field>
 
+    @if (data.municipio; as municipio) {
+      @if (!municipio.canDelete) {
+        <p class="dialogo-municipio__nota">
+          No puede cambiar de provincia porque {{ municipio.deleteBlockedReason }}.
+        </p>
+      } @else if (falloCarga()) {
+        <p role="alert" class="dialogo-municipio__error">No se han podido cargar las provincias.</p>
+        <button matButton="outlined" type="button" (click)="cargarProvincias()">Reintentar</button>
+      } @else if (provincias().length) {
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
+          <mat-label>Provincia</mat-label>
+          <mat-select formControlName="provincia">
+            @for (provincia of provincias(); track provincia.code) {
+              <mat-option [value]="provincia.code"
+                >{{ provincia.name }} ({{ provincia.code }})</mat-option
+              >
+            }
+          </mat-select>
+        </mat-form-field>
+        <p class="dialogo-municipio__nota" aria-live="polite">
+          @if (formulario.controls.provincia.value !== data.provincia.code) {
+            Nuevo código INE:
+            <strong>{{ formulario.controls.provincia.value }}{{ municipio.code.slice(2) }}</strong
+            >.
+          } @else {
+            Al cambiar de provincia se conservan las tres últimas cifras del INE.
+          }
+        </p>
+      } @else {
+        <p role="status" class="dialogo-municipio__nota">Cargando provincias…</p>
+      }
+    }
     <div class="dialogo-municipio__acciones">
       <button matButton="outlined" type="button" mat-dialog-close [disabled]="guardando()">
         Cancelar

@@ -9,13 +9,13 @@ import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCo
  * Proyección de un municipio: identidad y nombre. La provincia se conoce o no se
  * necesita, así que el mapeo la recibe como referencia ligera.
  */
-public record MunicipalityView(String code, String name) {
+public record MunicipalityView(String code, String name, Long id) {
 
     public MunicipalityRef toRef() {
-        return new MunicipalityRef(new MunicipalityCode(code), name);
+        return new MunicipalityRef(new MunicipalityCode(code), name, id);
     }
 
     public Municipality toMunicipality(ProvinceRef province) {
-        return new Municipality(new MunicipalityCode(code), name, province);
+        return new Municipality(new MunicipalityCode(code), name, province, id);
     }
 }

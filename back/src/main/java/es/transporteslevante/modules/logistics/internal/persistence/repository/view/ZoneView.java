@@ -7,9 +7,9 @@ import es.transporteslevante.modules.logistics.internal.domain.model.value.IneCo
 /**
  * Proyección de una zona logística con el centro resuelto.
  */
-public record ZoneView(Long id, String name, String centerCode, String centerName) {
+public record ZoneView(Long id, String name, String centerCode, String centerName, Long centerId) {
 
     public LogisticZone toZone() {
-        return new LogisticZone(id, name, new MunicipalityRef(new MunicipalityCode(centerCode), centerName));
+        return new LogisticZone(id, name, new MunicipalityRef(new MunicipalityCode(centerCode), centerName, centerId));
     }
 }

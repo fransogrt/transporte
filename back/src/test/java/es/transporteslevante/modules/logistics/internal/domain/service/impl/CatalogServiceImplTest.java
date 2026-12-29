@@ -60,7 +60,7 @@ class CatalogServiceImplTest {
     private static final AutonomousCommunity PAIS_VASCO = new AutonomousCommunity(new CommunityCode("16"), "País Vasco");
     private static final LogisticZone ZONA_1 = zona(1, "Andalucía", "14021");
     private static final LogisticZone ZONA_2 = zona(2, "Levante", "46250");
-    private static final MunicipalityRef CAPITAL_REF = new MunicipalityRef(CAPITAL, "Capital");
+    private static final MunicipalityRef CAPITAL_REF = new MunicipalityRef(CAPITAL, "Capital", null);
     private static final ProvinceRef PROVINCIA_REF = new ProvinceRef(PROVINCIA, "Provincia de prueba");
 
     private static final Province ACTUAL = new Province(PROVINCIA, "Provincia de prueba", ANDALUCIA, ZONA_1, CAPITAL_REF);
@@ -68,10 +68,10 @@ class CatalogServiceImplTest {
 
     /** Respuesta del listado que el repositorio devuelve tras un cambio. */
     private static final ProvinceResponse PROVINCIA_LISTADA = new ProvinceResponse("98", "Provincia de prueba",
-            "01", 1, "98001", "14021", "Capital", "Andalucía", 1, false, "tiene 1 municipio");
+            "01", 1, "98001", "14021", "Capital", "Andalucía", 1, false, "tiene 1 municipio", null, null);
 
     private static final MunicipalityResponse MUNICIPIO_LISTADO =
-            new MunicipalityResponse("98001", "Nombre nuevo", "98", true, null, false);
+            new MunicipalityResponse("98001", "Nombre nuevo", "98", true, null, false, null, false);
 
     @Mock
     private CatalogRepository catalog;
@@ -88,7 +88,7 @@ class CatalogServiceImplTest {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(ACTUAL));
         when(catalog.provinceListing("98")).thenReturn(Optional.of(PROVINCIA_LISTADA));
 
-        ProvinceResponse result = service.updateProvince("98", null, null, null, false, null);
+        ProvinceResponse result = service.updateProvince("98", null, null, null, false, null, null);
 
         assertThat(result).isEqualTo(PROVINCIA_LISTADA);
         verify(catalog).updateProvince(ACTUAL);
@@ -100,7 +100,7 @@ class CatalogServiceImplTest {
         when(catalog.zone(2L)).thenReturn(Optional.of(ZONA_2));
         when(catalog.provinceListing("98")).thenReturn(Optional.of(PROVINCIA_LISTADA));
 
-        service.updateProvince("98", "Provincia editada", null, 2L, false, null);
+        service.updateProvince("98", "Provincia editada", null, 2L, false, null, null);
 
         verify(catalog).updateProvince(new Province(PROVINCIA, "Provincia editada", ANDALUCIA, ZONA_2, CAPITAL_REF));
     }
@@ -111,7 +111,7 @@ class CatalogServiceImplTest {
         when(catalog.community(new CommunityCode("16"))).thenReturn(Optional.of(PAIS_VASCO));
         when(catalog.provinceListing("98")).thenReturn(Optional.of(PROVINCIA_LISTADA));
 
-        service.updateProvince("98", null, "16", null, false, null);
+        service.updateProvince("98", null, "16", null, false, null, null);
 
         verify(catalog).updateProvince(new Province(PROVINCIA, "Provincia de prueba", PAIS_VASCO, ZONA_1, CAPITAL_REF));
     }
@@ -120,7 +120,7 @@ class CatalogServiceImplTest {
     void rejectsRetiringAnAssignedCapitalWithoutTouchingTheProvince() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(ACTUAL));
 
-        assertInvalid(() -> service.updateProvince("98", null, null, null, true, null),
+        assertInvalid(() -> service.updateProvince("98", null, null, null, true, null, null),
                 "Una capital asignada no se retira: sustitúyela por otro municipio de la provincia.");
 
         verify(catalog, never()).updateProvince(any());
@@ -131,19 +131,19 @@ class CatalogServiceImplTest {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
         when(catalog.provinceListing("98")).thenReturn(Optional.of(PROVINCIA_LISTADA));
 
-        service.updateProvince("98", null, null, null, true, null);
+        service.updateProvince("98", null, null, null, true, null, null);
 
         verify(catalog).updateProvince(SIN_CAPITAL);
     }
 
     @Test
     void substitutesTheCapitalThePatchSends() {
-        MunicipalityRef nueva = new MunicipalityRef(new MunicipalityCode("98002"), "Nueva");
+        MunicipalityRef nueva = new MunicipalityRef(new MunicipalityCode("98002"), "Nueva", null);
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(ACTUAL));
-        when(catalog.municipalityRef(new MunicipalityCode("98002"))).thenReturn(Optional.of(nueva));
+        when(catalog.municipalityRef(new MunicipalityCode("98002"), null)).thenReturn(Optional.of(nueva));
         when(catalog.provinceListing("98")).thenReturn(Optional.of(PROVINCIA_LISTADA));
 
-        ProvinceResponse result = service.updateProvince("98", null, null, null, true, "98002");
+        ProvinceResponse result = service.updateProvince("98", null, null, null, true, "98002", null);
 
         assertThat(result).isEqualTo(PROVINCIA_LISTADA);
         verify(catalog).updateProvince(new Province(PROVINCIA, "Provincia de prueba", ANDALUCIA, ZONA_1, nueva));
@@ -153,7 +153,7 @@ class CatalogServiceImplTest {
     void reportsAMissingProvinceInsteadOfUpdatingIt() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.empty());
 
-        assertMissing(() -> service.updateProvince("98", "Provincia editada", null, null, false, null));
+        assertMissing(() -> service.updateProvince("98", "Provincia editada", null, null, false, null, null));
 
         verify(catalog, never()).updateProvince(any());
     }
@@ -162,10 +162,10 @@ class CatalogServiceImplTest {
     void rejectsACapitalOfAnotherProvinceWithoutLookingItUp() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
 
-        assertInvalidTerritory(() -> service.updateProvince("98", null, null, null, true, "03014"),
+        assertInvalidTerritory(() -> service.updateProvince("98", null, null, null, true, "03014", null),
                 "La capital debe ser un municipio de la propia provincia.");
 
-        verify(catalog, never()).municipalityRef(any());
+        verify(catalog, never()).municipalityRef(any(), org.mockito.ArgumentMatchers.isNull());
         verify(catalog, never()).updateProvince(any());
     }
 
@@ -178,7 +178,7 @@ class CatalogServiceImplTest {
 
         // Recién creada: sin municipios ni capital, con el nombre de su zona y su centro.
         assertThat(result).isEqualTo(new ProvinceResponse("98", "Provincia de prueba", "01", 1, null, "14021",
-                null, "Andalucía", 0, true, null));
+                null, "Andalucía", 0, true, null, null, null));
         verify(catalog).insertProvince(SIN_CAPITAL);
     }
 
@@ -214,9 +214,9 @@ class CatalogServiceImplTest {
     @Test
     void rejectsAProvinceWhoseCapitalDoesNotExist() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
-        when(catalog.municipalityRef(CAPITAL)).thenReturn(Optional.empty());
+        when(catalog.municipalityRef(CAPITAL, null)).thenReturn(Optional.empty());
 
-        assertInvalid(() -> service.updateProvince("98", null, null, null, true, "98001"),
+        assertInvalid(() -> service.updateProvince("98", null, null, null, true, "98001", null),
                 "La capital debe ser un municipio de la propia provincia.");
 
         verify(catalog, never()).updateProvince(any());
@@ -226,12 +226,12 @@ class CatalogServiceImplTest {
     void rejectsAForeignCapitalBeforeResolvingTheOtherReferences() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
 
-        assertInvalidTerritory(() -> service.updateProvince("98", null, "16", 99L, true, "03014"),
+        assertInvalidTerritory(() -> service.updateProvince("98", null, "16", 99L, true, "03014", null),
                 "La capital debe ser un municipio de la propia provincia.");
 
         verify(catalog, never()).community(any());
         verify(catalog, never()).zone(99L);
-        verify(catalog, never()).municipalityRef(any());
+        verify(catalog, never()).municipalityRef(any(), org.mockito.ArgumentMatchers.isNull());
         verify(catalog, never()).updateProvince(any());
     }
 
@@ -240,10 +240,10 @@ class CatalogServiceImplTest {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
         when(catalog.zone(99L)).thenReturn(Optional.empty());
 
-        assertInvalid(() -> service.updateProvince("98", null, null, 99L, true, "98001"),
+        assertInvalid(() -> service.updateProvince("98", null, null, 99L, true, "98001", null),
                 "La zona indicada no existe.");
 
-        verify(catalog, never()).municipalityRef(any());
+        verify(catalog, never()).municipalityRef(any(), org.mockito.ArgumentMatchers.isNull());
         verify(catalog, never()).updateProvince(any());
     }
 
@@ -251,10 +251,10 @@ class CatalogServiceImplTest {
     void rejectsAnExcludedCommunityBeforeTheCapitalOfThePatch() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
 
-        assertInvalidTerritory(() -> service.updateProvince("98", null, "04", null, true, "03014"),
+        assertInvalidTerritory(() -> service.updateProvince("98", null, "04", null, true, "03014", null),
                 "El territorio queda fuera de la cobertura peninsular.");
 
-        verify(catalog, never()).municipalityRef(any());
+        verify(catalog, never()).municipalityRef(any(), org.mockito.ArgumentMatchers.isNull());
         verify(catalog, never()).updateProvince(any());
     }
 
@@ -277,13 +277,14 @@ class CatalogServiceImplTest {
     @Test
     void createsAMunicipalityOfAnExistingProvince() {
         when(catalog.provinceRef(PROVINCIA)).thenReturn(Optional.of(PROVINCIA_REF));
+        when(catalog.insertMunicipality(any())).thenReturn(123L);
 
         MunicipalityResponse result = service.createMunicipality("98001", "Municipio de prueba", "98");
 
         // Recién creado: no es capital ni centro de zona.
-        assertThat(result).isEqualTo(new MunicipalityResponse("98001", "Municipio de prueba", "98", true, null, false));
+        assertThat(result).isEqualTo(new MunicipalityResponse("98001", "Municipio de prueba", "98", true, null, false, 123L, false));
         verify(catalog).insertMunicipality(
-                new Municipality(new MunicipalityCode("98001"), "Municipio de prueba", PROVINCIA_REF));
+                new Municipality(new MunicipalityCode("98001"), "Municipio de prueba", PROVINCIA_REF, null));
     }
 
     @Test
@@ -361,118 +362,118 @@ class CatalogServiceImplTest {
     void reportsAMissingRecordWhenADeleteAffectsNoRow() {
         when(catalog.deleteCommunity("98")).thenReturn(0);
         when(catalog.deleteProvince("98")).thenReturn(0);
-        when(catalog.deleteMunicipality("98001")).thenReturn(0);
+        when(catalog.deleteMunicipality("98001", null)).thenReturn(0);
 
         assertMissing(() -> service.deleteCommunity("98"));
         assertMissing(() -> service.deleteProvince("98"));
-        assertMissing(() -> service.deleteMunicipality("98001", false));
+        assertMissing(() -> service.deleteMunicipality("98001", false, null));
     }
 
     @Test
     void deletesWithoutErrorWhenARowIsAffected() {
         when(catalog.deleteCommunity("98")).thenReturn(1);
         when(catalog.deleteProvince("98")).thenReturn(1);
-        when(catalog.deleteMunicipality("98001")).thenReturn(1);
+        when(catalog.deleteMunicipality("98001", null)).thenReturn(1);
 
         service.deleteCommunity("98");
         service.deleteProvince("98");
-        service.deleteMunicipality("98001", false);
+        service.deleteMunicipality("98001", false, null);
     }
 
     @Test
     void anOrdinaryDeleteDoesNotTakeLocks() {
-        when(catalog.deleteMunicipality("98001")).thenReturn(1);
+        when(catalog.deleteMunicipality("98001", null)).thenReturn(1);
 
-        service.deleteMunicipality("98001", false);
+        service.deleteMunicipality("98001", false, null);
 
         verify(catalog, never()).lockProvince(any());
-        verify(catalog, never()).lockMunicipality(any());
+        verify(catalog, never()).lockMunicipality(any(), org.mockito.ArgumentMatchers.isNull());
         verify(catalog, never()).clearCapital(any());
     }
 
     @Test
     void deletesTheLastCapitalAfterLockingProvinceAndMunicipalityAndClearingTheCapital() {
-        Municipality municipio = new Municipality(CAPITAL, "Capital", PROVINCIA_REF);
+        Municipality municipio = new Municipality(CAPITAL, "Capital", PROVINCIA_REF, null);
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(ACTUAL));
-        when(catalog.lockMunicipality(CAPITAL)).thenReturn(Optional.of(municipio));
-        when(catalog.municipalityListing("98001"))
-                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Capital", "98", 1, 1, null)));
-        when(catalog.deleteMunicipality("98001")).thenReturn(1);
+        when(catalog.lockMunicipality(CAPITAL, null)).thenReturn(Optional.of(municipio));
+        when(catalog.municipalityListing("98001", null))
+                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Capital", "98", 1, 1, null, null, false)));
+        when(catalog.deleteMunicipality("98001", null)).thenReturn(1);
 
-        service.deleteMunicipality("98001", true);
+        service.deleteMunicipality("98001", true, null);
 
         // La provincia se bloquea antes que el municipio y la capital se retira antes de la baja.
         InOrder orden = inOrder(catalog);
         orden.verify(catalog).lockProvince(PROVINCIA);
-        orden.verify(catalog).lockMunicipality(CAPITAL);
-        orden.verify(catalog).municipalityListing("98001");
+        orden.verify(catalog).lockMunicipality(CAPITAL, null);
+        orden.verify(catalog).municipalityListing("98001", null);
         orden.verify(catalog).clearCapital(PROVINCIA);
-        orden.verify(catalog).deleteMunicipality("98001");
+        orden.verify(catalog).deleteMunicipality("98001", null);
     }
 
     @Test
     void anExceptionalRequestDeletesAnOrdinaryMunicipalityWithoutRetiringAnyCapital() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(SIN_CAPITAL));
-        when(catalog.lockMunicipality(CAPITAL)).thenReturn(Optional.of(new Municipality(CAPITAL, "Uno", PROVINCIA_REF)));
-        when(catalog.municipalityListing("98001"))
-                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Uno", "98", 2, 0, null)));
-        when(catalog.deleteMunicipality("98001")).thenReturn(1);
+        when(catalog.lockMunicipality(CAPITAL, null)).thenReturn(Optional.of(new Municipality(CAPITAL, "Uno", PROVINCIA_REF, null)));
+        when(catalog.municipalityListing("98001", null))
+                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Uno", "98", 2, 0, null, null, false)));
+        when(catalog.deleteMunicipality("98001", null)).thenReturn(1);
 
-        service.deleteMunicipality("98001", true);
+        service.deleteMunicipality("98001", true, null);
 
-        verify(catalog).deleteMunicipality("98001");
+        verify(catalog).deleteMunicipality("98001", null);
         verify(catalog, never()).clearCapital(any());
     }
 
     @Test
     void rejectsAnExceptionalRequestWhenTheCapitalIsNoLongerTheLastMunicipality() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(ACTUAL));
-        when(catalog.lockMunicipality(CAPITAL)).thenReturn(Optional.of(new Municipality(CAPITAL, "Uno", PROVINCIA_REF)));
-        when(catalog.municipalityListing("98001"))
-                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Uno", "98", 2, 1, null)));
+        when(catalog.lockMunicipality(CAPITAL, null)).thenReturn(Optional.of(new Municipality(CAPITAL, "Uno", PROVINCIA_REF, null)));
+        when(catalog.municipalityListing("98001", null))
+                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Uno", "98", 2, 1, null, null, false)));
 
-        assertConflict(() -> service.deleteMunicipality("98001", true),
+        assertConflict(() -> service.deleteMunicipality("98001", true, null),
                 "El municipio no se puede eliminar: es la capital de su provincia.");
 
         verify(catalog, never()).clearCapital(any());
-        verify(catalog, never()).deleteMunicipality(any());
+        verify(catalog, never()).deleteMunicipality(any(), org.mockito.ArgumentMatchers.isNull());
     }
 
     @Test
     void rejectsAnExceptionalRequestWhenAnotherDependencyRemains() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(ACTUAL));
-        when(catalog.lockMunicipality(CAPITAL)).thenReturn(Optional.of(new Municipality(CAPITAL, "Uno", PROVINCIA_REF)));
-        when(catalog.municipalityListing("98001"))
-                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Uno", "98", 1, 1, "Norte")));
+        when(catalog.lockMunicipality(CAPITAL, null)).thenReturn(Optional.of(new Municipality(CAPITAL, "Uno", PROVINCIA_REF, null)));
+        when(catalog.municipalityListing("98001", null))
+                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Uno", "98", 1, 1, "Norte", null, false)));
 
-        assertConflict(() -> service.deleteMunicipality("98001", true),
+        assertConflict(() -> service.deleteMunicipality("98001", true, null),
                 "El municipio no se puede eliminar: es la capital y el último municipio de su provincia"
                         + " y es el centro de la zona logística Norte.");
 
         verify(catalog, never()).clearCapital(any());
-        verify(catalog, never()).deleteMunicipality(any());
+        verify(catalog, never()).deleteMunicipality(any(), org.mockito.ArgumentMatchers.isNull());
     }
 
     @Test
     void reportsAMissingMunicipalityInsteadOfDeletingItExplicitly() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(ACTUAL));
-        when(catalog.lockMunicipality(CAPITAL)).thenReturn(Optional.empty());
+        when(catalog.lockMunicipality(CAPITAL, null)).thenReturn(Optional.empty());
 
-        assertMissing(() -> service.deleteMunicipality("98001", true));
+        assertMissing(() -> service.deleteMunicipality("98001", true, null));
 
         verify(catalog, never()).clearCapital(any());
-        verify(catalog, never()).deleteMunicipality(any());
+        verify(catalog, never()).deleteMunicipality(any(), org.mockito.ArgumentMatchers.isNull());
     }
 
     @Test
     void letsTheDeleteFailurePropagateAfterRetiringTheCapital() {
         when(catalog.lockProvince(PROVINCIA)).thenReturn(Optional.of(ACTUAL));
-        when(catalog.lockMunicipality(CAPITAL)).thenReturn(Optional.of(new Municipality(CAPITAL, "Uno", PROVINCIA_REF)));
-        when(catalog.municipalityListing("98001"))
-                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Uno", "98", 1, 1, null)));
-        doThrow(new IllegalStateException("fallo inyectado")).when(catalog).deleteMunicipality("98001");
+        when(catalog.lockMunicipality(CAPITAL, null)).thenReturn(Optional.of(new Municipality(CAPITAL, "Uno", PROVINCIA_REF, null)));
+        when(catalog.municipalityListing("98001", null))
+                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Uno", "98", 1, 1, null, null, false)));
+        doThrow(new IllegalStateException("fallo inyectado")).when(catalog).deleteMunicipality("98001", null);
 
-        assertThatThrownBy(() -> service.deleteMunicipality("98001", true)).isInstanceOf(IllegalStateException.class)
+        assertThatThrownBy(() -> service.deleteMunicipality("98001", true, null)).isInstanceOf(IllegalStateException.class)
                 .hasMessage("fallo inyectado");
 
         // La excepción sale de la operación: la transacción del caso de uso se deshace entera.
@@ -512,15 +513,15 @@ class CatalogServiceImplTest {
 
     @Test
     void renamesAMunicipalityKeepingItsProvince() {
-        when(catalog.lockMunicipality(CAPITAL))
-                .thenReturn(Optional.of(new Municipality(CAPITAL, "Nombre viejo", PROVINCIA_REF)));
-        when(catalog.municipalityListing("98001"))
-                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Nombre nuevo", "98", 2, 0, null)));
+        when(catalog.lockMunicipality(CAPITAL, null))
+                .thenReturn(Optional.of(new Municipality(CAPITAL, "Nombre viejo", PROVINCIA_REF, null)));
+        when(catalog.municipalityListing("98001", null))
+                .thenReturn(Optional.of(new MunicipalityListingView("98001", "Nombre nuevo", "98", 2, 0, null, null, false)));
 
-        MunicipalityResponse result = service.renameMunicipality("98001", "  Nombre nuevo  ");
+        MunicipalityResponse result = service.updateMunicipality("98001", "  Nombre nuevo  ", null, null);
 
         assertThat(result).isEqualTo(MUNICIPIO_LISTADO);
-        verify(catalog).renameMunicipality(new Municipality(CAPITAL, "Nombre nuevo", PROVINCIA_REF));
+        verify(catalog).updateMunicipality(new Municipality(CAPITAL, "Nombre nuevo", PROVINCIA_REF, null));
     }
 
     @Test
@@ -537,31 +538,31 @@ class CatalogServiceImplTest {
     void reportsMissingRecordsInsteadOfReadingThem() {
         when(catalog.communityListing("01")).thenReturn(Optional.empty());
         when(catalog.provinceListing("98")).thenReturn(Optional.empty());
-        when(catalog.municipalityListing("98001")).thenReturn(Optional.empty());
+        when(catalog.municipalityListing("98001", null)).thenReturn(Optional.empty());
 
         assertMissing(() -> service.community("01"));
         assertMissing(() -> service.province("98"));
-        assertMissing(() -> service.municipality("98001"));
+        assertMissing(() -> service.municipality("98001", null));
     }
 
     @Test
     void mapsAMunicipalityWithItsDeletionStatus() {
-        when(catalog.municipalityListing("98002")).thenReturn(Optional.of(
-                new MunicipalityListingView("98002", "Capital", "98", 1, 1, null)));
+        when(catalog.municipalityListing("98002", null)).thenReturn(Optional.of(
+                new MunicipalityListingView("98002", "Capital", "98", 1, 1, null, null, false)));
 
-        assertThat(service.municipality("98002"))
-                .isEqualTo(new MunicipalityResponse("98002", "Capital", "98", false, "es la capital y el último municipio de su provincia", true));
+        assertThat(service.municipality("98002", null))
+                .isEqualTo(new MunicipalityResponse("98002", "Capital", "98", false, "es la capital y el último municipio de su provincia", true, null, false));
     }
 
     @Test
     void mapsZonesToTheirResponse() {
         when(catalog.zones()).thenReturn(List.of(ZONA_1));
 
-        assertThat(service.zones()).containsExactly(new LogisticZoneResponse(1, "Andalucía", "14021"));
+        assertThat(service.zones()).containsExactly(new LogisticZoneResponse(1, "Andalucía", "14021", null));
     }
 
     private static LogisticZone zona(long id, String name, String center) {
-        return new LogisticZone(id, name, new MunicipalityRef(new MunicipalityCode(center), "Centro"));
+        return new LogisticZone(id, name, new MunicipalityRef(new MunicipalityCode(center), "Centro", null));
     }
 
     private static void assertMissing(ThrowingCallable call) {

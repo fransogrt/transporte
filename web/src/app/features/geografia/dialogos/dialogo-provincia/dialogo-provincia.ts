@@ -19,6 +19,7 @@ import { CatalogApi } from '../../../../api/catalog/catalog-api';
 import {
   Comunidad,
   Municipio,
+  nombreMunicipio,
   Provincia,
   ZonaLogistica,
 } from '../../../../api/catalog/catalog.model';
@@ -43,7 +44,7 @@ const PATRON_CODIGO = /^\d{2}$/;
 
 /** La capital tiene que ser un municipio de la lista de la propia provincia. */
 function capitalValida(
-  codigos: () => ReadonlySet<string>,
+  resolver: (valor: number | string) => Municipio | undefined,
   admiteSinCapital: () => boolean,
 ): ValidatorFn {
   return (control: AbstractControl): { capitalInvalida: true } | null => {
@@ -51,7 +52,7 @@ function capitalValida(
     if (valor === null || valor === '') {
       return admiteSinCapital() ? null : { capitalInvalida: true };
     }
-    return codigos().has(valor) ? null : { capitalInvalida: true };
+    return resolver(valor) ? null : { capitalInvalida: true };
   };
 }
 
@@ -112,11 +113,12 @@ export class DialogoProvincia {
   );
 
   /** Nombre del municipio elegido como capital; el autocompletado lo muestra en su lugar. */
-  protected readonly nombreCapital = (codigo: string | null): string => {
-    if (codigo === null || codigo === '') {
-      return '';
-    }
-    return this.municipios().find((municipio) => municipio.code === codigo)?.name ?? codigo;
+  protected readonly nombresCapital = computed(
+    () => new Map(this.municipios().map((m) => [m.id, nombreMunicipio(m)])),
+  );
+
+  protected readonly nombreCapital = (id: number | string | null): string => {
+    return typeof id === 'number' ? (this.nombresCapital().get(id) ?? '') : (id ?? '');
   };
 
   /**
@@ -132,6 +134,13 @@ export class DialogoProvincia {
   };
 
   protected readonly idNota = 'dialogo-provincia-nota';
+
+  /** Una opción aporta el id. Un INE escrito solo identifica una capital si es único. */
+  private resolverCapital(valor: number | string | null): Municipio | undefined {
+    if (typeof valor === 'number') return this.municipios().find((m) => m.id === valor);
+    const candidatas = this.municipios().filter((m) => m.code === valor);
+    return candidatas.length === 1 ? candidatas[0] : undefined;
+  }
 
   protected readonly formulario = new FormGroup({
     codigo: new FormControl(this.data.provincia?.code ?? '', {
@@ -151,10 +160,10 @@ export class DialogoProvincia {
     zona: new FormControl<number | null>(this.data.provincia?.zoneId ?? null, {
       validators: [Validators.required],
     }),
-    capital: new FormControl<string | null>(null, {
+    capital: new FormControl<number | string | null>(null, {
       validators: [
         capitalValida(
-          () => new Set(this.municipios().map((municipio) => municipio.code)),
+          (valor) => this.resolverCapital(valor),
           () => this.admiteSinCapital,
         ),
       ],
@@ -194,7 +203,7 @@ export class DialogoProvincia {
       // En el alta la capital no se elige ni se envía: su control queda deshabilitado, así
       // un rechazo que la señale se explica en el aviso y no junto a un campo que no existe
       this.formulario.controls.capital.reset(
-        { value: this.data.provincia?.capitalCode ?? null, disabled: !this.editando },
+        { value: this.data.provincia?.capitalId ?? null, disabled: !this.editando },
         { emitEvent: false },
       );
       // Lo cargado es el punto de partida: no cuenta como cambio del formulario
@@ -259,13 +268,16 @@ export class DialogoProvincia {
     this.guardando.set(true);
     this.errorServidor.set('');
     try {
+      const elegida = this.resolverCapital(valores.capital);
       const guardada = actual
         ? await this.catalogo.actualizarProvincia(valores.codigo, {
             name: valores.nombre,
             communityCode: valores.comunidad,
             zoneId: valores.zona!,
             // La capital solo se envía si cambia: se sustituye, nunca se retira
-            ...(valores.capital !== actual.capitalCode ? { capitalCode: valores.capital } : {}),
+            ...(elegida && elegida.id !== actual.capitalId
+              ? { capitalCode: elegida.code, capitalId: elegida.id }
+              : {}),
           })
         : await this.catalogo.crearProvincia({
             code: valores.codigo,

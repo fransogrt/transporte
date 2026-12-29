@@ -44,7 +44,7 @@ public interface CatalogService {
      * otro municipio de la propia provincia: no se retira.
      */
     ProvinceResponse updateProvince(String code, String name, String communityCode, Long zoneId,
-                                    boolean updateCapital, String capitalCode);
+                                    boolean updateCapital, String capitalCode, Long capitalId);
 
     void deleteProvince(String code);
 
@@ -57,18 +57,18 @@ public interface CatalogService {
     /** Municipios completos de una provincia con la forma del contrato HTTP; la provincia debe existir. */
     List<MunicipalityResponse> provinceMunicipalities(String code);
 
-    MunicipalityResponse municipality(String code);
+    MunicipalityResponse municipality(String code, Long id);
 
     MunicipalityResponse createMunicipality(String code, String name, String provinceCode);
 
-    MunicipalityResponse renameMunicipality(String code, String name);
+    MunicipalityResponse updateMunicipality(String code, String name, String provinceCode, Long id);
 
     /**
      * Elimina un municipio. Con {@code allowLastCapital} la baja es excepcional:
      * también elimina la capital cuando es el último municipio de su provincia,
      * retirando la capital en la misma transacción.
      */
-    void deleteMunicipality(String code, boolean allowLastCapital);
+    void deleteMunicipality(String code, boolean allowLastCapital, Long id);
 
     List<LogisticZoneResponse> zones();
 }

@@ -42,9 +42,9 @@ export class CatalogApi {
     await firstValueFrom(this.http.delete<void>(urlApi('communities', codigo)));
   }
 
-  /** Provincias de una comunidad, ordenadas por código ascendente. */
-  provincias(codigoComunidad: string): Promise<Provincia[]> {
-    const params = new HttpParams().set('communityCode', codigoComunidad);
+  /** Todas las provincias o solo las de una comunidad. */
+  provincias(codigoComunidad?: string): Promise<Provincia[]> {
+    const params = codigoComunidad ? { communityCode: codigoComunidad } : undefined;
     return firstValueFrom(this.http.get<Provincia[]>(urlApi('provinces'), { params }));
   }
 
@@ -91,8 +91,16 @@ export class CatalogApi {
     return firstValueFrom(this.http.post<Municipio>(urlApi('municipalities'), entrada));
   }
 
-  renombrarMunicipio(codigo: string, name: string): Promise<Municipio> {
-    return firstValueFrom(this.http.patch<Municipio>(urlApi('municipalities', codigo), { name }));
+  actualizarMunicipio(
+    codigo: string,
+    id: number,
+    name: string,
+    provinceCode?: string,
+  ): Promise<Municipio> {
+    const cambios = provinceCode ? { name, provinceCode } : { name };
+    return firstValueFrom(
+      this.http.patch<Municipio>(urlApi('municipalities', codigo), cambios, { params: { id } }),
+    );
   }
 
   /**
@@ -100,8 +108,9 @@ export class CatalogApi {
    * última capital de la provincia: el servidor retira la capital en la misma
    * transacción.
    */
-  async eliminarMunicipio(codigo: string, ultimaCapital = false): Promise<void> {
-    const params = ultimaCapital ? new HttpParams().set('allowLastCapital', 'true') : undefined;
+  async eliminarMunicipio(codigo: string, id: number, ultimaCapital = false): Promise<void> {
+    let params = new HttpParams().set('id', id);
+    if (ultimaCapital) params = params.set('allowLastCapital', 'true');
     await firstValueFrom(this.http.delete<void>(urlApi('municipalities', codigo), { params }));
   }
 

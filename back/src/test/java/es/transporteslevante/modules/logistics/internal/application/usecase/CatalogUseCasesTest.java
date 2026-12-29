@@ -54,7 +54,7 @@ class CatalogUseCasesTest {
     private static final List<Class<?>> CHANGES = List.of(
             CreateCommunityUseCase.class, RenameCommunityUseCase.class, DeleteCommunityUseCase.class,
             CreateProvinceUseCase.class, UpdateProvinceUseCase.class, DeleteProvinceUseCase.class,
-            CreateMunicipalityUseCase.class, RenameMunicipalityUseCase.class, DeleteMunicipalityUseCase.class);
+            CreateMunicipalityUseCase.class, UpdateMunicipalityUseCase.class, DeleteMunicipalityUseCase.class);
 
     @Mock
     private CatalogService catalog;
@@ -131,20 +131,20 @@ class CatalogUseCasesTest {
     @Test
     void provinceUseCasesDelegateToTheService() {
         var province = new ProvinceResponse("04", "Almería", "01", 2L, "04013", "46250", "Almería", "Levante", 1,
-                false, "tiene 1 municipio");
+                false, "tiene 1 municipio", null, null);
         var municipalities = List.of(
-                new MunicipalityResponse("04013", "Almería", "04", false, "es la capital de su provincia", false));
+                new MunicipalityResponse("04013", "Almería", "04", false, "es la capital de su provincia", false, null, false));
         when(catalog.provinces("01")).thenReturn(List.of(province));
         when(catalog.province("04")).thenReturn(province);
         when(catalog.provinceMunicipalities("04")).thenReturn(municipalities);
         when(catalog.createProvince("98", "Nueva", "01", 2L)).thenReturn(province);
-        when(catalog.updateProvince("04", "Renombrada", null, 99L, true, "04020")).thenReturn(province);
+        when(catalog.updateProvince("04", "Renombrada", null, 99L, true, "04020", null)).thenReturn(province);
 
         assertThat(new ListProvincesUseCase(catalog).execute("01")).containsExactly(province);
         assertThat(new GetProvinceUseCase(catalog).execute("04")).isSameAs(province);
         assertThat(new ListProvinceMunicipalitiesUseCase(catalog).execute("04")).isSameAs(municipalities);
         assertThat(new CreateProvinceUseCase(catalog).execute("98", "Nueva", "01", 2L)).isSameAs(province);
-        assertThat(new UpdateProvinceUseCase(catalog).execute("04", "Renombrada", null, 99L, true, "04020"))
+        assertThat(new UpdateProvinceUseCase(catalog).execute("04", "Renombrada", null, 99L, true, "04020", null))
                 .isSameAs(province);
         new DeleteProvinceUseCase(catalog).execute("04");
 
@@ -152,7 +152,7 @@ class CatalogUseCasesTest {
         verify(catalog).province("04");
         verify(catalog).provinceMunicipalities("04");
         verify(catalog).createProvince("98", "Nueva", "01", 2L);
-        verify(catalog).updateProvince("04", "Renombrada", null, 99L, true, "04020");
+        verify(catalog).updateProvince("04", "Renombrada", null, 99L, true, "04020", null);
         verify(catalog).deleteProvince("04");
         verifyNoMoreInteractions(catalog);
     }
@@ -160,29 +160,29 @@ class CatalogUseCasesTest {
     @Test
     void municipalityAndZoneUseCasesDelegateToTheService() {
         var page = new MunicipalityPage(List.of(), 3, 25, 0);
-        var municipality = new MunicipalityResponse("01001", "Alegría-Dulantzi", "01", true, null, false);
-        var zones = List.of(new LogisticZoneResponse(1, "Andalucía", "14021"));
+        var municipality = new MunicipalityResponse("01001", "Alegría-Dulantzi", "01", true, null, false, null, false);
+        var zones = List.of(new LogisticZoneResponse(1, "Andalucía", "14021", null));
         var order = MunicipalityOrder.BY_NAME;
         when(catalog.municipalities("01", "a", 3, 25, order)).thenReturn(page);
-        when(catalog.municipality("01001")).thenReturn(municipality);
+        when(catalog.municipality("01001", null)).thenReturn(municipality);
         when(catalog.createMunicipality("01002", "Nuevo", "01")).thenReturn(municipality);
-        when(catalog.renameMunicipality("01001", "Renombrado")).thenReturn(municipality);
+        when(catalog.updateMunicipality("01001", "Renombrado", null, null)).thenReturn(municipality);
         when(catalog.zones()).thenReturn(zones);
 
         assertThat(new ListMunicipalitiesUseCase(catalog).execute("01", "a", 3, 25, order)).isSameAs(page);
-        assertThat(new GetMunicipalityUseCase(catalog).execute("01001")).isSameAs(municipality);
+        assertThat(new GetMunicipalityUseCase(catalog).execute("01001", null)).isSameAs(municipality);
         assertThat(new CreateMunicipalityUseCase(catalog).execute("01002", "Nuevo", "01")).isSameAs(municipality);
-        assertThat(new RenameMunicipalityUseCase(catalog).execute("01001", "Renombrado")).isSameAs(municipality);
+        assertThat(new UpdateMunicipalityUseCase(catalog).execute("01001", "Renombrado", null, null)).isSameAs(municipality);
         assertThat(new ListZonesUseCase(catalog).execute()).containsExactlyElementsOf(zones);
         // La baja excepcional conserva la confirmación expresa del cliente.
-        new DeleteMunicipalityUseCase(catalog).execute("01001", true);
+        new DeleteMunicipalityUseCase(catalog).execute("01001", true, null);
 
         verify(catalog).municipalities("01", "a", 3, 25, order);
-        verify(catalog).municipality("01001");
+        verify(catalog).municipality("01001", null);
         verify(catalog).createMunicipality("01002", "Nuevo", "01");
-        verify(catalog).renameMunicipality("01001", "Renombrado");
+        verify(catalog).updateMunicipality("01001", "Renombrado", null, null);
         verify(catalog).zones();
-        verify(catalog).deleteMunicipality("01001", true);
+        verify(catalog).deleteMunicipality("01001", true, null);
         verifyNoMoreInteractions(catalog);
     }
 
