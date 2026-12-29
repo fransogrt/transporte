@@ -1,5 +1,5 @@
 ---
-description: Decisiones sobre módulos y carpetas internas, contrato HTTP, seguridad y catálogo territorial del backend.
+description: Decisiones sobre módulos y carpetas internas, contrato HTTP, seguridad, catálogo territorial y sus migraciones en el backend.
 ---
 
 # Decisiones del backend
@@ -107,7 +107,14 @@ No se garantiza la vigencia posterior de la lista.
 **Contexto:** Dos municipios pueden compartir INE después de un traslado. El alta sigue exigiendo un código libre.
 **Decisión:** Identificar la fila y las referencias de capital y centro por un identificador estable. Un traslado cambia solo el prefijo, sin mover capitales ni centros. Si falta el identificador, una operación singular con varias coincidencias responde 409.
 **Alternativas descartadas:** Rechazar el traslado o renumerar el sufijo incumple la regla de conservar ambos municipios con sus tres cifras. Escoger la primera coincidencia permitiría modificar el registro equivocado.
-**Consecuencias:** El cliente conserva el identificador devuelto y lo envía junto con el INE actual. La migración resuelve las referencias antes de admitir coincidencias. Véanse [Persistencia](persistencia.md) y [API](api-e-integraciones.md).
+**Consecuencias:** El cliente conserva el identificador devuelto y lo envía junto con el INE actual. Las capitales y los centros de zona referencian el identificador y no el INE; la clave ajena compuesta de la capital sigue exigiendo que sea un municipio de la propia provincia. Véanse [Persistencia](persistencia.md) y [API](api-e-integraciones.md).
+
+## ADR-14 · Las migraciones ya integradas se editan en sitio mientras todas las bases sean desechables
+
+**Contexto:** Ninguna migración se ha aplicado fuera de bases desechables: las de desarrollo las recrea `scripts/dev.sh`, CI arranca una MariaDB nueva en cada ejecución y aún no hay despliegue ([Despliegue](../comun/despliegue.md)). Flyway valida al arrancar el checksum de cada migración aplicada, así que editar una ya aplicada impide arrancar sobre esa base. Para la identidad del municipio (ADR-13) hacía falta rehacer la clave de `municipalities` y la forma de referenciar capitales y centros, decididas en la primera migración.
+**Decisión:** Mientras todas las bases donde corre una migración sean desechables, una migración ya integrada se edita en sitio en lugar de añadir otra que la corrija. Quien tenga una base con la versión anterior la recrea. Desde que exista una base persistente, las migraciones aplicadas son inmutables y toda corrección o cambio va en una migración nueva.
+**Alternativas descartadas:** Añadir siempre migraciones nuevas: deja en el historial un esquema que ninguna base conservó; es la regla correcta cuando alguna base no se puede recrear, no antes. `flyway repair`: actualiza el checksum pero deja el esquema anterior, así que solo enmascara la diferencia. Desactivar `FOREIGN_KEY_CHECKS` durante la carga para crear `zone_id` como `NOT NULL` desde el principio: ahorra un archivo a costa de prescindir de la integridad referencial.
+**Consecuencias:** El esquema definitivo nace en `back/src/main/resources/db/migration/V001__create_territorial_catalog.sql` y la carga inicial lo usa directamente. `V003__require_province_zone.sql` se conserva: `provinces.zone_id`, `logistic_zones.center_id` y `municipalities.province_code` forman un ciclo de claves ajenas obligatorias, así que la zona se asigna después de la carga y solo entonces puede ser `NOT NULL`. La regla vale hasta que exista la primera base persistente; a partir de ella solo se añaden migraciones.
 
 ## Fuentes
 

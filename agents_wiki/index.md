@@ -16,7 +16,7 @@ producto parte de la especificación unificada conservada en `fuentes/`.
 
 ## Backend
 
-- [Decisiones del backend](backend/ADR.md) — Decisiones sobre módulos y carpetas internas, contrato HTTP, seguridad y catálogo territorial del backend.
+- [Decisiones del backend](backend/ADR.md) — Decisiones sobre módulos y carpetas internas, contrato HTTP, seguridad, catálogo territorial y sus migraciones en el backend.
 - [Arquitectura del backend](backend/arquitectura.md) — Estructura de carpetas del backend modular, responsabilidades de controller, application, domain y persistence, y límites entre módulos.
 - [Persistencia](backend/persistencia.md) — Acceso JPA del catálogo con un DAO por tabla cuyas consultas llama el repositorio, entidades y proyecciones en subcarpetas de repository, listados con capacidad de eliminación y ordenación, detalles por nivel, configuración de MariaDB y reglas de integridad e históricos.
 - [API e integraciones](backend/api-e-integraciones.md) — Contratos HTTP, mensajería y reglas de idempotencia para sistemas externos.
